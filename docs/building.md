@@ -7,17 +7,18 @@ the same order, so a local build is what a release builds.
 
 ```shell
 make            # lists the targets
-make all        # every package, then the live ISO
+make all        # every package into out/repo
 ```
+
+ISO image composition has moved to
+[igosnusantara/igos-builder](https://github.com/igosnusantara/igos-builder/).
 
 ## Requirements
 
-- A Linux host with **Podman**. The packages and images are built inside an
+- A Linux host with **Podman**. The packages are built inside an
   AlmaLinux 10 container (`packaging/Containerfile`, image `bayu-builder`),
   so the host distribution does not matter.
-- **sudo** for the ISO and disk image (loop devices, a privileged container).
-- **KVM** and QEMU to boot them (`make vm`, `make iso-vm`, `make e2e`,
-  `make kernel-test`).
+- **KVM** and QEMU for `make kernel-test`.
 - Plenty of disk space: the kernel build is the largest.
 
 The first build downloads and compiles Skia (for `bayu-toolkit`) and takes a
@@ -28,9 +29,7 @@ while; later builds reuse it.
 | Path | What |
 |---|---|
 | `out/rpms/` | the Bayu RPMs (one per component, see [RPM packages](#rpm-packages)) and the .src.rpm |
-| `out/repo/` | a dnf repository of everything the system installs from this build: the RPMs above, the kernel, `wl`, `usb_modeswitch`, lapis |
-| `out/igos-bayu-live.iso` | the live ISO (`PROFILE=almalinux`: `out/alma-bayu-live.iso`) |
-| `out/igos-bayu.qcow2` | the disk image |
+| `out/repo/` | a dnf repository of everything built here: the RPMs above, the kernel, `wl`, `usb_modeswitch`, lapis |
 | `build/`, `out/stage/` | the development build of `make desktop` |
 | `~/.cache/bayu-kernel/`, `~/.cache/bayu-wl/`, ... | kernel, wl and usb_modeswitch builds, reused until their version changes |
 
@@ -83,22 +82,13 @@ packages in one transaction. A new component needs its own `%package` and
 | `make packages` | | `rpm`, `kernel`, `kernel-test` and `lapis`. |
 | `make sign` | `builder/sign-rpms.sh` | Signs `out/rpms` and `out/repo` with the IGOS repository key, from `BAYU_REPO_GPG_KEY`. Only releases need it. |
 
-### System
-
-| Target | Runs | Does |
-|---|---|---|
-| `make iso` | `builder/build-iso.sh` | The live ISO of `PROFILE` (`igos` by default, or `almalinux`), from `out/repo` and the profile's repositories. It boots on BIOS and UEFI, from a DVD or a USB stick written with `dd`, and carries its own checksum for the installer's media check. |
-| `make image` | `builder/build-image.sh` | A bootable disk image of `PROFILE`. |
-| `make all` | | `packages`, then `iso`. |
+| `make all` | | `packages`. |
 
 ### Running and testing
 
 | Target | Runs | Does |
 |---|---|---|
-| `make vm` | `builder/run-vm.sh` | Boots the disk image, screen over VNC on the Tailscale address (`VNC_ADDR`, `VNC_DISPLAY`). |
-| `make iso-vm` | `UEFI=yes builder/run-vm.sh` | Boots the live ISO with UEFI firmware, as a Mac would. |
 | `make serve` | `packaging/serve-repo.sh` | Serves `out/repo` over HTTP (port 8090), so running systems take new builds with `sudo dnf upgrade --refresh` instead of a new image. |
-| `make e2e` | `tests/installer/e2e.py` | Installs the ISO in VMs through the installer's window and checks what it installed; `SCENARIOS="blank luks"` picks scenarios (`tests/installer/e2e.py --list`). See `tests/installer/README.md`. |
 
 ### Development
 
@@ -111,18 +101,14 @@ packages in one transaction. A new component needs its own `%package` and
 
 | Variable | Default | For |
 |---|---|---|
-| `PROFILE` | `igos` | `iso`, `image`, `vm`, `iso-vm`, `e2e`: the profile in `builder/profiles/` |
-| `ISO`, `IMAGE` | from the profile's `IMAGE_NAME` | the file `vm`, `iso-vm` and `e2e` use |
 | `STAGE`, `COMPONENTS` | `out/stage`, all | `desktop` |
-| `SCENARIOS` | all | `e2e` |
-| `CONFIG`, `REPOS` | the profile's | another `profile.conf` or `repos.d` for `iso` and `image` |
 | `KERNEL`, `BUILD` | in `build-kernel.sh` | `kernel`: another Fedora kernel (Koji), or Bayu's build number of it |
 | `WL_BUILD` | in `build-wl.sh` | `kernel`: Bayu's build number of akmod-wl |
 | `ALMA_MIRROR`, `EPEL_MIRROR` | | `rpm`: mirrors for the build container |
 | `BAYU_REPO_GPG_KEY` | | `sign` |
 
-Variables go on the command line (`make iso PROFILE=almalinux`) or in the
-environment; the scripts read the same names.
+Variables go on the command line (`make rpm`) or in the environment; the
+scripts read the same names.
 
 ## Changing the kernel
 
@@ -153,14 +139,15 @@ systems get the new akmod-wl.
 
 ## Releases
 
-A `vX.Y.Z` tag starts the release workflow on the self-hosted runner. It runs
-`make packages`, `make sign` and `make iso` in effect, then:
+A `vX.Y.Z` tag starts the release workflow on the runner. It runs
+`make packages` and `make sign` in effect, then:
 
 - publishes the RPMs as a GitHub release;
-- uploads the ISO to R2 as `iso/nightly/ign26-bayu-harian-<timestamp>.iso`
-  and `ign26-bayu-harian-latest.iso` (`builder/publish-nightly.sh`);
 - adds the RPMs to the Bayu dnf repository, `repo/26/bayu` on R2, which the
   IGOS mirror host then pulls (`builder/publish-repo.sh`).
+
+Live ISO composition and publishing have moved to
+[igosnusantara/igos-builder](https://github.com/igosnusantara/igos-builder/).
 
 Publishing needs the R2 credentials and the signing key, which only the
 workflow has.

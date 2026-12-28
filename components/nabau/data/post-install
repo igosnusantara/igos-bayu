@@ -20,10 +20,24 @@ if [[ -n $LIVE_USER && $LIVE_USER != "$USER_NAME" ]]; then
 fi
 
 echo "progress Setting up $USER_NAME's sign-in"
-if [[ $AUTOLOGIN == 1 && -n $USER_NAME ]]; then
-    printf '[Autologin]\nUser=%s\n' "$USER_NAME" > "$root/etc/bayu-dm.conf"
-else
-    rm -f "$root/etc/bayu-dm.conf"
+if chroot "$root" rpm -q bayu-dm >/dev/null 2>&1; then
+    if [[ $AUTOLOGIN == 1 && -n $USER_NAME ]]; then
+        printf '[Autologin]\nUser=%s\n' "$USER_NAME" > "$root/etc/bayu-dm.conf"
+    else
+        rm -f "$root/etc/bayu-dm.conf"
+    fi
+elif chroot "$root" rpm -q gdm >/dev/null 2>&1; then
+    if [[ $AUTOLOGIN == 1 && -n $USER_NAME ]]; then
+        printf '[daemon]\nAutomaticLoginEnable=True\nAutomaticLogin=%s\n' "$USER_NAME" > "$root/etc/gdm.conf"
+    else
+        rm -f "$root/etc/gdm.conf"
+    fi
+elif chroot "$root" rpm -q sddm >/dev/null 2>&1; then
+    if [[ $AUTOLOGIN == 1 && -n $USER_NAME ]]; then
+        printf '[Autologin]\nUser=%s\n' "$USER_NAME" > "$root/etc/sddm.conf"
+    else
+        rm -f "$root/etc/sddm.conf"
+    fi
 fi
 if [[ -n $PICTURE && -r $PICTURE && -n $USER_NAME ]]; then
     mkdir -p "$root/var/lib/AccountsService/icons" "$root/var/lib/AccountsService/users"

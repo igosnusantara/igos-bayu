@@ -1,15 +1,13 @@
 # A vX.Y.Z tag publishes the Bayu .rpm and .src.rpm as a GitHub release
-# and the live ISO to R2 (repo/iso/nightly/ign26-bayu-harian-<timestamp>.iso,
-# copied to ign26-bayu-harian-latest.iso, with the index pages rebuilt).
-# A tag also adds its RPMs to the Bayu dnf repository on R2, repo/26/bayu, and
-# the IGOS mirror host pulls it (builder/publish-repo.sh, over SSH).
+# and adds its RPMs to the Bayu dnf repository on R2, repo/26/bayu, which the
+# IGOS mirror host pulls (builder/publish-repo.sh, over SSH).
+# ISO image composition has moved to https://github.com/igosnusantara/igos-builder/.
 #
 # Runs on a GitHub-hosted runner (4 vCPU, ~14 GB free disk before the
-# free-disk step, 6 h job limit). The ISO needs a privileged container and
-# loop devices: builder/build-iso.sh runs it with sudo podman.
+# free-disk step, 6 h job limit).
 #
 # The kernel is not rebuilt here: a Fedora kernel takes most of the job's
-# time on a hosted runner, next to the RPMs and the ISO. kernel.yml builds
+# time on a hosted runner, next to the RPMs. kernel.yml builds
 # and tests every new one and keeps it in the Actions cache (main's caches
 # are readable from a tag); otherwise the kernel, wl and usb_modeswitch RPMs
 # a release published before come from https://r2.igos-nusantara.or.id/26/bayu/.
@@ -162,8 +160,8 @@ jobs:
             "^usb_modeswitch-($(esc "${MS%.fc*}").el10\.bayu\.x86_64|data-$(esc "${MS_DATA%.fc*}").el10\.bayu\.noarch)\.rpm\$"
 
       # AlmaLinux's kernel with binder, akmod-wl that builds for it, and
-      # usb_modeswitch, into out/repo: the ISO boots them, and a tag publishes
-      # them with the other RPMs. Each script reuses its cache directory.
+      # usb_modeswitch, into out/repo: a tag publishes them with the other RPMs.
+      # Each script reuses its cache directory.
       - name: Build kernel
         run: |
           packaging/kernel/build-kernel.sh
@@ -225,21 +223,13 @@ jobs:
           path: ~/.cache/bayu-tested
           key: ${{ steps.tested.outputs.cache-primary-key }}
 
-      # build-iso.sh runs the builder as root (sudo podman: loop devices,
-      # mounts, chroots); root's podman gets the image built above instead of
-      # building its own.
-      - name: Build ISO
+      # Fetch lapis and sign all RPMs in out/repo before publishing.
+      - name: Fetch lapis and sign RPMs
         env:
           BAYU_REPO_GPG_KEY: ${{ secrets.BAYU_REPO_GPG_KEY }}
         run: |
-          podman save localhost/bayu-builder | sudo podman load
           packaging/fetch-lapis.sh
           builder/sign-rpms.sh
-          PROFILE=igos builder/build-iso.sh
-          df -h /
-
-      - name: Publish ISO
-        run: builder/publish-nightly.sh
 
       # The dnf repository installed systems update Bayu from.
       - name: Publish to the Bayu repository

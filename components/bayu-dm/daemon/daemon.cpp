@@ -4,6 +4,8 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <pwd.h>
+#include <shadow.h>
+#include <string_view>
 #include <unistd.h>
 
 #include "base/event_loop.h"
@@ -35,6 +37,50 @@ static std::optional<uid_t> uidOf(const std::string &user)
         return std::nullopt;
 
     return entry->pw_uid;
+}
+
+static bool isLoginShell(const char *shell)
+{
+    if (!shell || shell[0] == '\0')
+        return false;
+    const std::string_view s(shell);
+    return !s.ends_with("/nologin") && !s.ends_with("/false");
+}
+
+// Returns the username when the system has exactly one regular user account
+// and that account has no password set (empty password field, not locked).
+static std::optional<std::string> singlePasswordlessUser()
+{
+    std::string candidate;
+    std::string pwPasswd;
+    int count = 0;
+
+    setpwent();
+    while (const passwd *entry = getpwent()) {
+        if (entry->pw_uid < 1000 || entry->pw_uid >= 65534)
+            continue;
+        if (!entry->pw_name || entry->pw_name[0] == '\0' || !isLoginShell(entry->pw_shell))
+            continue;
+        if (++count > 1) {
+            endpwent();
+            return std::nullopt;
+        }
+        candidate = entry->pw_name;
+        pwPasswd = entry->pw_passwd ? entry->pw_passwd : "";
+    }
+    endpwent();
+
+    if (count != 1)
+        return std::nullopt;
+
+    if (pwPasswd.empty())
+        return candidate;
+    if (pwPasswd == "x") {
+        const spwd *sp = getspnam(candidate.c_str());
+        if (sp && sp->sp_pwdp && sp->sp_pwdp[0] == '\0')
+            return candidate;
+    }
+    return std::nullopt;
 }
 
 // Runs a program to its end with this process's output; its exit code, or -2
@@ -140,7 +186,15 @@ bool Daemon::start()
 
 bool Daemon::autologin()
 {
-    if (m_config.autologinUser.empty())
+    std::string user = m_config.autologinUser;
+    if (user.empty()) {
+        if (const auto single = singlePasswordlessUser()) {
+            user = *single;
+            CF_INFO(base::LogCategory::defaultCategory())
+                    << "Automatic login: single passwordless user" << user;
+        }
+    }
+    if (user.empty())
         return false;
 
     // The runtime directory is emptied at boot, so a restarted daemon shows the
@@ -184,7 +238,7 @@ bool Daemon::autologin()
         }
     };
 
-    login->login(m_config.sessionService, m_config.autologinUser, false, m_config.sessionVt);
+    login->login(m_config.sessionService, user, false, m_config.sessionVt);
     return true;
 }
 

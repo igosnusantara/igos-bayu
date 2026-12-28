@@ -1,7 +1,9 @@
 # Bayu
 
-Bayu is a Wayland desktop environment, and the tooling to ship it as an
-operating system on IGOS Nusantara 26 or AlmaLinux 10.
+Bayu is a Wayland desktop environment for IGOS Nusantara 26 and AlmaLinux 10.
+This repository focuses on packaging and building RPMs (`nabau`, `bayu-desktop`,
+and related packages); ISO image building and composition live in
+[igosnusantara/igos-builder](https://github.com/igosnusantara/igos-builder/).
 
 Bayu is a fork of [Cutefish](https://github.com/cutefishos). The desktop
 components were forked from the Cutefish repositories and renamed
@@ -50,14 +52,13 @@ logging out:
 | `components/` | Desktop source: toolkit, compositor and shell, session, display manager, file manager, settings, terminal and applications |
 | `build.sh` | Builds every component in dependency order |
 | `packaging/` | RPM packaging: build container, the spec that builds a package per component (`bayu-desktop` is the metapackage), kernel, Android support |
-| `builder/` | Live ISO and disk image builder, with one profile per distribution |
-| `.github/workflows/` | Continuous integration and releases |
+| `builder/` | RPM signing and repository publishing helpers (`sign-rpms.sh`, `publish-repo.sh`, `rclone.sh`, `mkindex.py`) |
+| `.github/workflows/` | Continuous integration and RPM releases |
 
 ## Requirements
 
 A Linux host with Podman. Everything is built inside an AlmaLinux 10
-container, so the host distribution does not matter. Building disk images
-and ISOs needs `sudo` for loop devices; running them needs KVM.
+container, so the host distribution does not matter.
 
 ## Building
 
@@ -65,9 +66,8 @@ and ISOs needs `sudo` for loop devices; running them needs KVM.
 describes the targets, their outputs and variables, and how releases are made.
 
 ```shell
-make all                                  # every package, then the live ISO
-make rpm iso                              # after a desktop change
-make iso-vm                               # boot the ISO
+make all                                  # build all RPM packages into out/repo
+make rpm                                  # after a desktop change
 ```
 
 ### Packages
@@ -78,31 +78,13 @@ packaging/kernel/build-kernel.sh          # kernel with binder, for Android apps
 packaging/fetch-lapis.sh                  # lapis, from its latest release
 ```
 
-Each script adds its packages to `out/repo`, a local dnf repository the
-builder installs from. The first desktop build downloads and compiles Skia
-and takes a while.
+Each script adds its packages to `out/repo`, a local dnf repository.
+The first desktop build downloads and compiles Skia and takes a while.
 
-### Operating system
+### Operating system ISO
 
-```shell
-builder/build-iso.sh                      # IGOS Nusantara: out/igos-bayu-live.iso
-PROFILE=almalinux builder/build-iso.sh    # AlmaLinux: out/alma-bayu-live.iso
-builder/build-image.sh                    # disk image: out/igos-bayu.qcow2
-builder/run-vm.sh                         # boot the image, VNC on the Tailscale address
-UEFI=yes builder/run-vm.sh out/igos-bayu-live.iso   # boot the ISO as a Mac would
-```
-
-The live ISO boots on BIOS and UEFI machines, from optical media or from a
-USB stick written with `dd`, and starts the desktop with the profile's user
-logged in.
-
-It needs an x86-64-v3 processor (AVX2: Intel Haswell, AMD Excavator and
-later), as AlmaLinux 10 does. In a virtual machine that emulates the
-processor, such as UTM on an Apple Silicon Mac, choose one that has it
-(UTM: System > CPU, `max` or a Haswell or newer model; QEMU: `-cpu max`):
-with the default (`qemu64`) the kernel does not start (#86). Under
-virtualization (KVM, UTM on an Intel Mac, VirtualBox, VMware), the host's
-processor is used.
+Live ISO and disk image composition has moved to
+[igosnusantara/igos-builder](https://github.com/igosnusantara/igos-builder/).
 
 ### Testing packages on a running system
 
@@ -114,40 +96,8 @@ packaging/serve-repo.sh                   # http://<tailscale address>:8090/
 sudo dnf upgrade --refresh bayu-desktop   # on the running system
 ```
 
-Images and ISOs built with `BAYU_REPO_URL=http://<address>:8090/` in
-`profile.conf` come with that repository; on another system, add it as a
-repo file (see `packaging/serve-repo.sh`).
-
-## Profiles
-
-`PROFILE` picks the distribution the system is built from:
-
-| Profile | Base | Repositories |
-|---|---|---|
-| `igos` (default) | IGOS Nusantara 26 | IGOS mirror on R2 |
-| `almalinux` | AlmaLinux 10 | AlmaLinux, EPEL, RPM Fusion |
-
-Both ship the same desktop, drivers and Android support. A profile is a
-directory in `builder/profiles/`:
-
-| File | Contents |
-|---|---|
-| `profile.conf` | Packages, user, locale, image and ISO names |
-| `repos.d/` | dnf repositories to install from, plus Bayu's `out/repo` |
-| `rootfs/` | Files copied over the system |
-
-The logo Bayu shows in the panel, in Settings' About and in Nabau is the
-theme icon that `LOGO=` names in `rootfs/etc/bayu/branding.conf`, its files
-under `rootfs/usr/share/icons/hicolor/`; without it, `LOGO=` of
-`/etc/os-release`. The `igos` profile ships the IGOS Nusantara logo.
-
-The repository files are installed into the system too, so it updates from
-the same place. To use another mirror or an internal repository, edit
-`repos.d/`, or point the builder at other files:
-
-```shell
-CONFIG=/path/to/profile.conf REPOS=/path/to/repos.d builder/build-iso.sh
-```
+To use the served repository on a running system, add it as a repo file
+(see `packaging/serve-repo.sh`).
 
 ## Applications
 
@@ -225,9 +175,8 @@ lapis restart                                 # start it now; later logins start
 Set `LAPIS_ENABLED=yes` in `profile.conf` to ship it enabled.
 
 The Android images, Waydroid's LineageOS, come from IGOS Nusantara's copy on
-R2, https://r2.igos-nusantara.or.id/android/ota/, which the **Android images**
-workflow keeps up to date every day (`builder/mirror-android.sh`); Waydroid's
-own server is the fallback.
+R2, https://r2.igos-nusantara.or.id/android/ota/; Waydroid's own server is the
+fallback.
 
 Bayu Store does the same from **Store settings → Android apps** (or when an
 F-Droid app is installed), showing the download as it goes. Its **Turn off**
@@ -241,13 +190,12 @@ starts.
 Pushing a `vX.Y.Z` tag builds Bayu X.Y.Z on AlmaLinux 10, a package per
 component with `bayu-desktop` the metapackage that installs them all
 ([docs/building.md](docs/building.md#rpm-packages) lists them), and
-attaches the `.rpm`s and `.src.rpm` to a GitHub release. It also builds
-the live ISO and uploads it to `repo/iso/nightly/ign26-bayu-harian-<timestamp>.iso`,
-copied to `ign26-bayu-harian-latest.iso`, with the last 14 days kept,
-on R2 (`.github/workflows/release.yml`, on the self-hosted runner). It also
-adds the RPMs to the Bayu dnf repository on R2,
-https://r2.igos-nusantara.or.id/26/bayu/, which the IGOS mirror host then
-pulls into its `/var/www/html/26/bayu` (`builder/publish-repo.sh`):
+attaches the `.rpm`s and `.src.rpm` to a GitHub release
+(`.github/workflows/release.yml`). It also adds the RPMs to the Bayu dnf
+repository on R2, https://r2.igos-nusantara.or.id/26/bayu/, which the IGOS
+mirror host then pulls into its `/var/www/html/26/bayu`
+(`builder/publish-repo.sh`). Live ISO builds are handled separately in
+[igosnusantara/igos-builder](https://github.com/igosnusantara/igos-builder/).
 
 ```shell
 git tag -a v0.2.0 -m "Bayu 0.2.0" && git push origin v0.2.0
