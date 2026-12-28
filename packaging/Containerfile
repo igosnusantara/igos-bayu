@@ -2,15 +2,77 @@
 # the tools builder/ uses.
 ARG BASE=docker.io/almalinux/10-base:latest
 FROM ${BASE}
-# Empty: use the mirrorlists. Otherwise base URLs of an AlmaLinux / EPEL mirror.
+# no (default): pakai packaging/repo-igos.conf
+# yes: pakai packaging/repo-mirror.conf
+ARG MIRROR=no
+# Opsional: override manual URL mirror AlmaLinux / EPEL
 ARG ALMA_MIRROR=
 ARG EPEL_MIRROR=
-COPY bayu-desktop.spec /tmp/
-RUN if [ -n "$ALMA_MIRROR" ]; then sed -i -e 's/^mirrorlist=/#mirrorlist=/' \
-      -e "s|^# *baseurl=https://repo.almalinux.org/almalinux|baseurl=$ALMA_MIRROR|" /etc/yum.repos.d/almalinux*.repo; fi && \
-    dnf -y install epel-release dnf-plugins-core && dnf config-manager --set-enabled crb && \
-    if [ -n "$EPEL_MIRROR" ]; then sed -i -e 's/^metalink=/#metalink=/' \
-      -e "s|^# *baseurl=https://download.example/pub/epel|baseurl=$EPEL_MIRROR|" /etc/yum.repos.d/epel*.repo; fi && \
-    dnf -y install rpm-build createrepo_c qemu-img gdisk xfsprogs && \
-    dnf -y builddep /tmp/bayu-desktop.spec && \
-    dnf clean all
+# 0 (default): fetch from repositories and save RPMs to /var/cache/dnf.
+# 1: try /var/cache/dnf first (--cacheonly), falling back to network if any RPM is missing.
+ARG DNF_OFFLINE=0
+COPY bayu-desktop.spec repo-igos.conf repo-mirror.conf /tmp/
+RUN set -e; \
+    get_conf() { sed -n "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*//p" "$1" | sed 's/[[:space:]]*$//' | tail -1; }; \
+    dnf_run() { \
+      if [ "$DNF_OFFLINE" = "1" ]; then \
+        echo "[dnf] Mencoba cache lokal (--cacheonly): dnf $*"; \
+        dnf -y --cacheonly --setopt=keepcache=True "$@" || { \
+          echo "[dnf] Ada RPM belum ada di cache lokal, mengambil dari repositori internet..."; \
+          dnf -y --setopt=keepcache=True "$@"; \
+        }; \
+      else \
+        dnf -y --setopt=keepcache=True "$@"; \
+      fi; \
+    }; \
+    if [ "$MIRROR" = "yes" ] || [ -n "$ALMA_MIRROR" ]; then \
+      alma_url="${ALMA_MIRROR:-$(get_conf /tmp/repo-mirror.conf repo-almalinux)}"; \
+      epel_url="${EPEL_MIRROR:-$(get_conf /tmp/repo-mirror.conf repo-epel)}"; \
+      if [ -n "$alma_url" ]; then \
+        sed -i -e 's/^mirrorlist=/#mirrorlist=/' \
+          -e "s|^# *baseurl=https://repo.almalinux.org/almalinux|baseurl=$alma_url|" /etc/yum.repos.d/almalinux*.repo; \
+      fi; \
+      dnf_run install epel-release dnf-plugins-core && dnf config-manager --set-enabled crb; \
+      if [ -n "$epel_url" ]; then \
+        sed -i -e 's/^metalink=/#metalink=/' \
+          -e "s|^# *baseurl=https://download.example/pub/epel|baseurl=$epel_url|" /etc/yum.repos.d/epel*.repo; \
+      fi; \
+    else \
+      rm -f /etc/yum.repos.d/almalinux*.repo; \
+      baseos_url="$(get_conf /tmp/repo-igos.conf repo-baseos)"; \
+      appstream_url="$(get_conf /tmp/repo-igos.conf repo-appstream)"; \
+      crb_url="$(get_conf /tmp/repo-igos.conf repo-crb)"; \
+      devel_url="$(get_conf /tmp/repo-igos.conf repo-devel)"; \
+      printf '%s\n' \
+        '[igos-baseos]' \
+        'name=IGOS Nusantara 26 - BaseOS' \
+        "baseurl=$baseos_url" \
+        'enabled=1' \
+        'gpgcheck=0' \
+        '' \
+        '[igos-appstream]' \
+        'name=IGOS Nusantara 26 - AppStream' \
+        "baseurl=$appstream_url" \
+        'enabled=1' \
+        'gpgcheck=0' \
+        '' \
+        '[igos-crb]' \
+        'name=IGOS Nusantara 26 - CRB' \
+        "baseurl=$crb_url" \
+        'enabled=1' \
+        'gpgcheck=0' \
+        '' \
+        '[igos-devel]' \
+        'name=IGOS Nusantara 26 - devel' \
+        "baseurl=$devel_url" \
+        'enabled=1' \
+        'gpgcheck=0' \
+        > /etc/yum.repos.d/igos.repo; \
+      dnf_run install epel-release dnf-plugins-core; \
+      if [ -n "$EPEL_MIRROR" ]; then \
+        sed -i -e 's/^metalink=/#metalink=/' \
+          -e "s|^# *baseurl=https://download.example/pub/epel|baseurl=$EPEL_MIRROR|" /etc/yum.repos.d/epel*.repo; \
+      fi; \
+    fi && \
+    dnf_run install rpm-build createrepo_c qemu-img gdisk xfsprogs && \
+    dnf_run builddep /tmp/bayu-desktop.spec

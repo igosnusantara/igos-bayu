@@ -27,11 +27,20 @@ Variabel lingkungan:
                    bayu     : seluruh desktop Bayu tanpa nabau
   BAYU_VERSION   Override versi RPM (default: dari git tag / snapshot)
   BAYU_RELEASE   Override release RPM
-  ALMA_MIRROR    URL mirror AlmaLinux untuk build container
-  EPEL_MIRROR    URL mirror EPEL untuk build container
+  DNF_OFFLINE    0 (default): ambil RPM dari repositori & simpan ke cache lokal
+                 1: pakai cache lokal dulu (--cacheonly); jika ada RPM kurang,
+                    otomatis ambil kekurangannya dari repositori internet
+  DNF_CACHE_DIR  Direktori cache dnf lokal (default: ~/.cache/bayu-dnf)
+  MIRROR         no (default): pakai packaging/repo-igos.conf
+                 yes: pakai packaging/repo-mirror.conf
+  ALMA_MIRROR    Opsional: override manual URL mirror AlmaLinux
+  EPEL_MIRROR    Opsional: override manual URL mirror EPEL
 
 Contoh:
   packaging/build-rpm.sh
+  MIRROR=yes packaging/build-rpm.sh
+  MIRROR=no packaging/build-rpm.sh
+  DNF_OFFLINE=1 ONLY=nabau packaging/build-rpm.sh
   ONLY=nabau packaging/build-rpm.sh
   packaging/build-rpm.sh --only bayu-dm
   ONLY=bayu BAYU_VERSION=0.3.38 BAYU_RELEASE=1 packaging/build-rpm.sh
@@ -39,6 +48,9 @@ EOF
 }
 
 ONLY=${ONLY:-all}
+DNF_OFFLINE=${DNF_OFFLINE:-0}
+DNF_CACHE_DIR=${DNF_CACHE_DIR:-$HOME/.cache/bayu-dnf}
+MIRROR=${MIRROR:-no}
 while (($#)); do
   case "$1" in
     -h|--help)
@@ -69,11 +81,34 @@ case "$ONLY" in
     ;;
 esac
 
+case "$DNF_OFFLINE" in
+  0|1) ;;
+  *)
+    echo "ERROR: Nilai DNF_OFFLINE tidak valid: '$DNF_OFFLINE' (pilihan: 0 atau 1)" >&2
+    exit 1
+    ;;
+esac
+
+case "$MIRROR" in
+  yes|no) ;;
+  *)
+    echo "ERROR: Nilai MIRROR tidak valid: '$MIRROR' (pilihan: yes atau no)" >&2
+    exit 1
+    ;;
+esac
+
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
-log "[1/4] Build container image bayu-builder (tahap 'COMMIT bayu-builder' di akhir bisa memakan beberapa menit di WSL2)..."
-podman build --progress=plain -t bayu-builder ${ALMA_MIRROR:+--build-arg ALMA_MIRROR=$ALMA_MIRROR} \
-  ${EPEL_MIRROR:+--build-arg EPEL_MIRROR=$EPEL_MIRROR} -f packaging/Containerfile packaging
+mkdir -p "$DNF_CACHE_DIR"
+log "[1/4] Build container image bayu-builder (MIRROR=$MIRROR, DNF_OFFLINE=$DNF_OFFLINE, cache=$DNF_CACHE_DIR)..."
+log "      (tahap 'COMMIT bayu-builder' di akhir bisa memakan beberapa menit di WSL2)"
+podman build --progress=plain -t bayu-builder \
+  --build-arg MIRROR="$MIRROR" \
+  --build-arg DNF_OFFLINE="$DNF_OFFLINE" \
+  ${ALMA_MIRROR:+--build-arg ALMA_MIRROR=$ALMA_MIRROR} \
+  ${EPEL_MIRROR:+--build-arg EPEL_MIRROR=$EPEL_MIRROR} \
+  -v "$DNF_CACHE_DIR":/var/cache/dnf:Z \
+  -f packaging/Containerfile packaging
 
 log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (ONLY=$ONLY)..."
 podman run --rm -e ONLY="$ONLY" \

@@ -104,7 +104,7 @@ packages in one transaction. A new component needs its own `%package` and
 | `STAGE`, `COMPONENTS` | `out/stage`, all | `desktop` |
 | `KERNEL`, `BUILD` | in `build-kernel.sh` | `kernel`: another Fedora kernel (Koji), or Bayu's build number of it |
 | `WL_BUILD` | in `build-wl.sh` | `kernel`: Bayu's build number of akmod-wl |
-| `ALMA_MIRROR`, `EPEL_MIRROR` | | `rpm`: mirrors for the build container |
+| `ALMA_MIRROR`, `EPEL_MIRROR` | | `rpm`: optional mirror overrides for the build container (default uses `repo.igos-nusantara.or.id/26`) |
 | `BAYU_REPO_GPG_KEY` | | `sign` |
 
 Variables go on the command line (`make rpm`) or in the environment; the
