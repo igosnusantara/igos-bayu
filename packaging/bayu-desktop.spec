@@ -15,8 +15,28 @@
 # Every component package needs the libraries of the same build: their ABI is
 # not versioned, so the soname alone does not say which build they come from.
 %global same_build %{version}-%{release}
-%global toolkit_req Requires: bayu-toolkit%{?_isa} = %{same_build}
+%global toolkit_req Requires: bayu-toolkit%{?_isa} >= %{same_build}
 %global framework_req Requires: bayu-framework%{?_isa} = %{same_build}
+# Subset build mode via --define "bayu_only <all|nabau|bayu-dm|bayu>".
+%global only_mode %{?bayu_only}%{!?bayu_only:all}
+%global build_bayu 0
+%global build_nabau 0
+%global build_dm 0
+%if "%{only_mode}" == "all"
+%global build_bayu 1
+%global build_nabau 1
+%global build_dm 1
+%endif
+%if "%{only_mode}" == "bayu"
+%global build_bayu 1
+%global build_dm 1
+%endif
+%if "%{only_mode}" == "nabau"
+%global build_nabau 1
+%endif
+%if "%{only_mode}" == "bayu-dm"
+%global build_dm 1
+%endif
 # The old single bayu-desktop owned every file: install a component package
 # only together with the bayu-desktop of its build, never beside an old one.
 %global split_conflicts Conflicts: bayu-desktop < %{same_build}
@@ -30,7 +50,9 @@ License:        GPL-3.0-or-later AND BSD-3-Clause
 URL:            https://github.com/igos-nusantara/bayu
 Source0:        bayu-%{version}.tar.gz
 Source1:        skia.tar.gz
+%if %{build_bayu}
 Source2:        computer-use-vendor.tar.gz
+%endif
 
 BuildRequires:  git cmake ninja-build pkgconf clang gcc-c++ python3 gettext
 BuildRequires:  gtk-update-icon-cache libxcrypt-devel libzip-devel pam-devel
@@ -113,6 +135,7 @@ Summary:        Bayu's UI toolkit: the libraries every Bayu application links
 bayu-toolkit draws Bayu's applications with Skia on Wayland: widgets, text,
 images and the protocols the compositor offers them.
 
+%if %{build_bayu}
 %package -n bayu-toolkit-devel
 Summary:        Headers and CMake configuration of bayu-toolkit
 Requires:       bayu-toolkit%{?_isa} = %{same_build}
@@ -175,7 +198,9 @@ Requires:       xorg-x11-server-Xwayland mesa-dri-drivers mesa-libEGL mesa-libgb
 %description -n bayu-compositor
 The Bayu compositor: windows, the bar, the dock, the launcher, the control
 center, notifications, screenshots and the lock screen.
+%endif
 
+%if %{build_dm}
 %package -n bayu-dm
 Summary:        Bayu's display manager and login screen
 %{toolkit_req}
@@ -191,7 +216,9 @@ Requires:       xorg-x11-server-Xorg xorg-x11-drv-libinput xorg-x11-xinit xorg-x
 %description -n bayu-dm
 bayu-dm, the display manager: the login screen, its PAM configuration and
 the bayu-greeter user it runs as.
+%endif
 
+%if %{build_bayu}
 %package -n bayu-filemanager
 Summary:        Bayu's file manager
 %{toolkit_req}
@@ -301,7 +328,9 @@ BuildArch:      noarch
 
 %description -n bayu-wallpapers
 The wallpapers of Bayu, the dynamic ones among them.
+%endif
 
+%if %{build_nabau}
 %package -n nabau
 Summary:        Installs the system from Bayu live media
 # The live system has bayu-desktop (the image's PACKAGES); nabau itself only
@@ -318,11 +347,13 @@ Recommends:     ntfsprogs
 Nabau, the installer of Bayu live media: a native frontend for Anaconda's
 installation modules. It copies the live system to a disk, beside Windows
 or alone, and removes itself from the installed system.
+%endif
 
 %prep
 %autosetup -n bayu-%{version}
 mkdir -p components/bayu-toolkit/third_party
 tar -xzf %{SOURCE1} -C components/bayu-toolkit/third_party
+%if %{build_bayu}
 # The vendored crates instead of Debian's, offline.
 tar -xzf %{SOURCE2} -C components/bayu-computer-use
 cat > components/bayu-computer-use/.cargo/config.toml <<'EOF'
@@ -335,18 +366,32 @@ directory = "vendor"
 [net]
 offline = true
 EOF
+%endif
 
 %build
+%if "%{only_mode}" == "nabau"
+BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit nabau" ./build.sh
+%elif "%{only_mode}" == "bayu-dm"
+BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-dm" ./build.sh
+%elif "%{only_mode}" == "bayu"
+BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-framework qt-plugins icons bayu-core bayu-dm filemanager terminal xdg-desktop-portal-bayu settings system-monitor text-editor calendar bayu-compositor wallpapers gtk-theme bayu-store" ./build.sh
+(cd components/bayu-computer-use && cargo build --release --locked)
+%else
 BUILD=$PWD/_build STAGE=$PWD/_stage ./build.sh
 (cd components/bayu-computer-use && cargo build --release --locked)
+%endif
 
 %install
 cp -a _stage/. %{buildroot}/
+%if %{build_dm}
+install -d %{buildroot}%{_sysconfdir}/pam.d
+install -m 644 packaging/pam/bayu-dm packaging/pam/bayu-dm-greeter %{buildroot}%{_sysconfdir}/pam.d/
+%endif
+%if %{build_bayu}
 # The only path the compositor lets drive the desktop (computerControlClients).
 install -Dm 755 components/bayu-computer-use/target/release/bayu-computer-use \
   %{buildroot}%{_bindir}/bayu-computer-use
-install -m 644 packaging/pam/bayu-dm packaging/pam/bayu-dm-greeter packaging/pam/bayu-auth \
-  %{buildroot}%{_sysconfdir}/pam.d/
+install -m 644 packaging/pam/bayu-auth %{buildroot}%{_sysconfdir}/pam.d/
 # What the devices of a computer need from the repositories, for Settings >
 # Drivers & Hardware (packaging/kernel/driver-db.sh).
 install -Dm 644 packaging/kernel/drivers.db %{buildroot}%{_datadir}/bayu/drivers.db
@@ -355,12 +400,16 @@ install -Dm 644 packaging/fontconfig/60-bayu-noto-mono.conf \
 mkdir -p %{buildroot}%{_sysconfdir}/fonts/conf.d
 ln -s ../../..%{_datadir}/fontconfig/conf.avail/60-bayu-noto-mono.conf \
   %{buildroot}%{_sysconfdir}/fonts/conf.d/60-bayu-noto-mono.conf
+%endif
 
+%if %{build_dm}
 %pre -n bayu-dm
 getent passwd bayu-greeter >/dev/null || \
   useradd --system --user-group --home-dir /var/lib/bayu-greeter --create-home bayu-greeter
 :
+%endif
 
+%if %{build_bayu}
 # The system-wide fixes and services stay with the metapackage.
 %post
 # Images up to 0.3.2 copied their profile overlay with its owner: / and /etc,
@@ -401,6 +450,7 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %files
 %license LICENSE LICENSE.cutefish
 %doc README.md FORK.md
+%endif
 
 %files -n bayu-toolkit
 %license LICENSE LICENSE.cutefish
@@ -408,6 +458,7 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_libdir}/libbayu-toolkit-base.so.*
 %{_datadir}/locale/*/LC_MESSAGES/bayu-toolkit.mo
 
+%if %{build_bayu}
 %files -n bayu-toolkit-devel
 %{_includedir}/bayu-toolkit/
 %{_libdir}/cmake/BayuToolkit/
@@ -481,7 +532,9 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_datadir}/applications/bayu-screenshot.desktop
 %{_datadir}/bayu-compositor/
 %{_datadir}/locale/*/LC_MESSAGES/bayu-compositor.mo
+%endif
 
+%if %{build_dm}
 %files -n bayu-dm
 %license LICENSE
 %config(noreplace) %{_sysconfdir}/pam.d/bayu-dm
@@ -495,7 +548,9 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_userunitdir}/*.socket.d/bayu-dm.conf
 %{_datadir}/dbus-1/system.d/org.bayu.DisplayManager.conf
 %{_datadir}/locale/*/LC_MESSAGES/bayu-dm.mo
+%endif
 
+%if %{build_bayu}
 %files -n bayu-filemanager
 %license LICENSE
 %{_bindir}/bayu-filemanager
@@ -590,7 +645,9 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %files -n bayu-wallpapers
 %license LICENSE
 %{_datadir}/backgrounds/bayuos/
+%endif
 
+%if %{build_nabau}
 %files -n nabau
 %license LICENSE
 %config(noreplace) %{_sysconfdir}/xdg/autostart/nabau.desktop
@@ -602,3 +659,4 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_datadir}/locale/*/LC_MESSAGES/nabau.mo
 %{_datadir}/polkit-1/actions/org.bayu.nabau.policy
 %{_datadir}/polkit-1/rules.d/50-nabau.rules
+%endif
