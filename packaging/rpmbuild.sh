@@ -22,24 +22,35 @@ fi
 version=${BAYU_VERSION:-$version}
 release=${BAYU_RELEASE:-$release}
 
+log() { echo "[$(date '+%H:%M:%S')] $*"; }
+
+log "Versi target: bayu-$version-$release"
 top=$(mktemp -d)
 mkdir -p "$top/SOURCES"
+log "Membuat tarball source dari HEAD (git archive)..."
 git archive --format=tar.gz --prefix="bayu-$version/" -o "$top/SOURCES/bayu-$version.tar.gz" HEAD
 skia=components/bayu-toolkit/third_party
-[[ -d $skia/skia ]] || components/bayu-toolkit/scripts/fetch-skia.sh
+if [[ ! -d $skia/skia ]]; then
+  log "Skia belum ada, menjalankan fetch-skia.sh..."
+  components/bayu-toolkit/scripts/fetch-skia.sh
+fi
+log "Mengemas Skia ke SOURCES/skia.tar.gz..."
 tar -C "$skia" --exclude=.git -czf "$top/SOURCES/skia.tar.gz" skia
 # bayu-computer-use's crates, with the Cargo.lock that pins them, so the
 # .src.rpm builds offline. Its .cargo/config.toml is for Debian's packages.
+log "Melakukan cargo vendor untuk bayu-computer-use..."
 cu=$(mktemp -d)
 cp -a components/bayu-computer-use/. "$cu"
 rm -rf "$cu/.cargo" "$cu/target"
-(cd "$cu" && cargo vendor --quiet vendor >/dev/null)
+(cd "$cu" && cargo vendor vendor >/dev/null)
 tar -C "$cu" -czf "$top/SOURCES/computer-use-vendor.tar.gz" vendor Cargo.lock
 rm -rf "$cu"
 
+log "Menjalankan rpmbuild -ba packaging/bayu-desktop.spec..."
 rpmbuild -ba packaging/bayu-desktop.spec --define "_topdir $top" \
   --define "bayu_version $version" --define "bayu_release $release"
+log "Menyalin hasil SRPM/RPM ke out/rpms/..."
 mkdir -p out/rpms
-cp "$top"/SRPMS/*.src.rpm "$top"/RPMS/*/*.rpm out/rpms/
+cp -v "$top"/SRPMS/*.src.rpm "$top"/RPMS/*/*.rpm out/rpms/
 rm -rf "$top"
-ls -l out/rpms
+ls -lh out/rpms
