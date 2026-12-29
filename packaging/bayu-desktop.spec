@@ -17,24 +17,28 @@
 %global same_build %{version}-%{release}
 %global toolkit_req Requires: bayu-toolkit%{?_isa} >= %{same_build}
 %global framework_req Requires: bayu-framework%{?_isa} = %{same_build}
-# Subset build mode via --define "bayu_only <all|nabau|bayu-dm|bayu>".
-%global only_mode %{?bayu_only}%{!?bayu_only:all}
+# Build target via --define "bayu_target <all|nabau|bayu-dm|bayu|bayu-dm-nabau>".
+%global bayu_target %{?bayu_target}%{!?bayu_target:all}
 %global build_bayu 0
 %global build_nabau 0
 %global build_dm 0
-%if "%{only_mode}" == "all"
+%if "%{bayu_target}" == "all"
 %global build_bayu 1
 %global build_nabau 1
 %global build_dm 1
 %endif
-%if "%{only_mode}" == "bayu"
+%if "%{bayu_target}" == "bayu"
 %global build_bayu 1
 %global build_dm 1
 %endif
-%if "%{only_mode}" == "nabau"
+%if "%{bayu_target}" == "nabau"
 %global build_nabau 1
 %endif
-%if "%{only_mode}" == "bayu-dm"
+%if "%{bayu_target}" == "bayu-dm"
+%global build_dm 1
+%endif
+%if "%{bayu_target}" == "bayu-dm-nabau"
+%global build_nabau 1
 %global build_dm 1
 %endif
 # The old single bayu-desktop owned every file: install a component package
@@ -369,11 +373,13 @@ EOF
 %endif
 
 %build
-%if "%{only_mode}" == "nabau"
+%if "%{bayu_target}" == "nabau"
 BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit nabau" ./build.sh
-%elif "%{only_mode}" == "bayu-dm"
+%elif "%{bayu_target}" == "bayu-dm"
 BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-dm" ./build.sh
-%elif "%{only_mode}" == "bayu"
+%elif "%{bayu_target}" == "bayu-dm-nabau"
+BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-dm nabau" ./build.sh
+%elif "%{bayu_target}" == "bayu"
 BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-framework qt-plugins icons bayu-core bayu-dm filemanager terminal xdg-desktop-portal-bayu settings system-monitor text-editor calendar bayu-compositor wallpapers gtk-theme bayu-store" ./build.sh
 (cd components/bayu-computer-use && cargo build --release --locked)
 %else

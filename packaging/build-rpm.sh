@@ -16,11 +16,11 @@ Deskripsi:
   menyalin hasilnya ke out/rpms/ dan out/repo/, lalu memperbarui repodata.
 
 Opsi:
-  --only MODE    Target build subset: all (default), nabau, bayu-dm, bayu
+  --target TARGET  Target build: all, bayu, nabau, bayu-dm, atau daftar koma
   -h, --help     Tampilkan bantuan ini dan keluar
 
 Variabel lingkungan:
-  ONLY           Sama dengan --only (default: all)
+  TARGET         Target build (default: all); target dapat digabung dengan koma
                    all      : seluruh subpackage Bayu + nabau
                    nabau    : hanya bayu-toolkit + nabau
                    bayu-dm  : hanya bayu-toolkit + bayu-dm
@@ -31,38 +31,31 @@ Variabel lingkungan:
                  1: pakai cache lokal dulu (--cacheonly); jika ada RPM kurang,
                     otomatis ambil kekurangannya dari repositori internet
   DNF_CACHE_DIR  Direktori cache dnf lokal (default: ~/.cache/bayu-dnf)
-  MIRROR         no (default): pakai packaging/repo-igos.conf
-                 yes: pakai packaging/repo-mirror.conf
-  ALMA_MIRROR    Opsional: override manual URL mirror AlmaLinux
-  EPEL_MIRROR    Opsional: override manual URL mirror EPEL
 
 Contoh:
   packaging/build-rpm.sh
-  MIRROR=yes packaging/build-rpm.sh
-  MIRROR=no packaging/build-rpm.sh
-  DNF_OFFLINE=1 ONLY=nabau packaging/build-rpm.sh
-  ONLY=nabau packaging/build-rpm.sh
-  packaging/build-rpm.sh --only bayu-dm
-  ONLY=bayu BAYU_VERSION=0.3.39 BAYU_RELEASE=1 packaging/build-rpm.sh
+  DNF_OFFLINE=1 TARGET=nabau packaging/build-rpm.sh
+  TARGET=nabau packaging/build-rpm.sh
+  packaging/build-rpm.sh --target bayu-dm
+  TARGET=bayu,nabau BAYU_VERSION=0.3.39 BAYU_RELEASE=1 packaging/build-rpm.sh
 EOF
 }
 
-ONLY=${ONLY:-all}
+TARGET=${TARGET:-all}
 DNF_OFFLINE=${DNF_OFFLINE:-0}
 DNF_CACHE_DIR=${DNF_CACHE_DIR:-$HOME/.cache/bayu-dnf}
-MIRROR=${MIRROR:-no}
 while (($#)); do
   case "$1" in
     -h|--help)
       usage
       exit 0
       ;;
-    --only)
-      ONLY=${2:?--only membutuhkan nilai: all, nabau, bayu-dm, atau bayu}
+    --target)
+      TARGET=${2:?--target membutuhkan nilai target}
       shift 2
       ;;
-    --only=*)
-      ONLY=${1#*=}
+    --target=*)
+      TARGET=${1#*=}
       shift
       ;;
     *)
@@ -73,13 +66,17 @@ while (($#)); do
   esac
 done
 
-case "$ONLY" in
-  all|nabau|bayu-dm|bayu) ;;
-  *)
-    echo "ERROR: Nilai ONLY tidak valid: '$ONLY' (pilihan: all, nabau, bayu-dm, bayu)" >&2
-    exit 1
-    ;;
-esac
+TARGET=${TARGET//[[:space:]]/}
+if [[ $TARGET != all ]]; then
+  IFS=, read -r -a target_items <<< "$TARGET"
+  ((${#target_items[@]} > 0)) || { echo "ERROR: TARGET tidak boleh kosong" >&2; exit 1; }
+  for item in "${target_items[@]}"; do
+    case "$item" in
+      bayu|nabau|bayu-dm) ;;
+      *) echo "ERROR: Target tidak valid: '$item' (pilihan: bayu, nabau, bayu-dm, all)" >&2; exit 1 ;;
+    esac
+  done
+fi
 
 case "$DNF_OFFLINE" in
   0|1) ;;
@@ -89,29 +86,38 @@ case "$DNF_OFFLINE" in
     ;;
 esac
 
-case "$MIRROR" in
-  yes|no) ;;
-  *)
-    echo "ERROR: Nilai MIRROR tidak valid: '$MIRROR' (pilihan: yes atau no)" >&2
-    exit 1
-    ;;
-esac
-
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
 mkdir -p "$DNF_CACHE_DIR"
-log "[1/4] Build container image bayu-builder (MIRROR=$MIRROR, DNF_OFFLINE=$DNF_OFFLINE, cache=$DNF_CACHE_DIR)..."
+build_context=$(mktemp -d)
+trap 'rm -rf "$build_context"' EXIT
+cp packaging/Containerfile packaging/bayu-desktop.spec "$build_context/"
+mkdir -p "$build_context/repos.d"
+shopt -s nullglob
+repo_configs=(builder/repos.d/*.repo builder/repos.d/*.conf)
+if ((${#repo_configs[@]} == 0)); then
+  echo "ERROR: Tidak ada file repositori .repo atau .conf di builder/repos.d/" >&2
+  exit 1
+fi
+declare -A repo_names=()
+for repo_config in "${repo_configs[@]}"; do
+  repo_name=$(basename "${repo_config%.*}")
+  if [[ -n ${repo_names[$repo_name]+x} ]]; then
+    echo "ERROR: Konfigurasi duplikat untuk repo '$repo_name' (.repo dan .conf)" >&2
+    exit 1
+  fi
+  repo_names[$repo_name]=1
+  cp "$repo_config" "$build_context/repos.d/$repo_name.repo"
+done
+log "[1/4] Build container image bayu-builder (repos dari builder/repos.d/*.repo dan *.conf, DNF_OFFLINE=$DNF_OFFLINE, cache=$DNF_CACHE_DIR)..."
 log "      (tahap 'COMMIT bayu-builder' di akhir bisa memakan beberapa menit di WSL2)"
 podman build --progress=plain -t bayu-builder \
-  --build-arg MIRROR="$MIRROR" \
   --build-arg DNF_OFFLINE="$DNF_OFFLINE" \
-  ${ALMA_MIRROR:+--build-arg ALMA_MIRROR=$ALMA_MIRROR} \
-  ${EPEL_MIRROR:+--build-arg EPEL_MIRROR=$EPEL_MIRROR} \
   -v "$DNF_CACHE_DIR":/var/cache/dnf:Z \
-  -f packaging/Containerfile packaging
+  -f "$build_context/Containerfile" "$build_context"
 
-log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (ONLY=$ONLY)..."
-podman run --rm -e ONLY="$ONLY" \
+log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (TARGET=$TARGET)..."
+podman run --rm -e TARGET="$TARGET" \
   ${BAYU_VERSION:+-e BAYU_VERSION="$BAYU_VERSION"} \
   ${BAYU_RELEASE:+-e BAYU_RELEASE="$BAYU_RELEASE"} \
   -v "$ROOT":/src:Z -w /src bayu-builder packaging/rpmbuild.sh

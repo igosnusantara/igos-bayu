@@ -22,29 +22,29 @@ Deskripsi:
   Biasanya dijalankan di dalam container AlmaLinux 10 (packaging/build-rpm.sh).
 
 Opsi:
-  --only MODE    Target build subset: all (default), nabau, bayu-dm, bayu
+  --target TARGET  Target build: all, bayu, nabau, bayu-dm, atau daftar koma
   -h, --help     Tampilkan bantuan ini dan keluar
 
 Variabel lingkungan:
-  ONLY           Sama dengan --only (default: all)
+  TARGET         Target build (default: all); contoh: bayu,nabau
   BAYU_VERSION   Override versi RPM (default: dari git tag / snapshot)
   BAYU_RELEASE   Override release RPM
 EOF
 }
 
-ONLY=${ONLY:-all}
+TARGET=${TARGET:-all}
 while (($#)); do
   case "$1" in
     -h|--help)
       usage
       exit 0
       ;;
-    --only)
-      ONLY=${2:?--only membutuhkan nilai: all, nabau, bayu-dm, atau bayu}
+    --target)
+      TARGET=${2:?--target membutuhkan nilai target}
       shift 2
       ;;
-    --only=*)
-      ONLY=${1#*=}
+    --target=*)
+      TARGET=${1#*=}
       shift
       ;;
     *)
@@ -55,13 +55,32 @@ while (($#)); do
   esac
 done
 
-case "$ONLY" in
-  all|nabau|bayu-dm|bayu) ;;
-  *)
-    echo "ERROR: Nilai ONLY tidak valid: '$ONLY' (pilihan: all, nabau, bayu-dm, bayu)" >&2
-    exit 1
-    ;;
-esac
+TARGET=${TARGET//[[:space:]]/}
+if [[ $TARGET == all ]]; then
+  BAYU_TARGET=all
+  HAS_BAYU=1
+else
+  HAS_BAYU=0
+  HAS_NABAU=0
+  HAS_DM=0
+  IFS=, read -r -a target_items <<< "$TARGET"
+  for item in "${target_items[@]}"; do
+    case "$item" in
+      bayu) HAS_BAYU=1; HAS_DM=1 ;;
+      nabau) HAS_NABAU=1 ;;
+      bayu-dm) HAS_DM=1 ;;
+      *) echo "ERROR: Target tidak valid: '$item' (pilihan: bayu, nabau, bayu-dm, all)" >&2; exit 1 ;;
+    esac
+  done
+  ((${#target_items[@]} > 0)) || { echo "ERROR: TARGET tidak boleh kosong" >&2; exit 1; }
+  if ((HAS_BAYU && HAS_NABAU)); then BAYU_TARGET=all
+  elif ((HAS_BAYU)); then BAYU_TARGET=bayu
+  elif ((HAS_NABAU && HAS_DM)); then BAYU_TARGET=bayu-dm-nabau
+  elif ((HAS_NABAU)); then BAYU_TARGET=nabau
+  elif ((HAS_DM)); then BAYU_TARGET=bayu-dm
+  else echo "ERROR: TARGET tidak boleh kosong" >&2; exit 1
+  fi
+fi
 
 git config --global --add safe.directory "$ROOT"
 
@@ -76,7 +95,7 @@ release=${BAYU_RELEASE:-$release}
 
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
-log "Versi target: bayu-$version-$release (ONLY=$ONLY)"
+log "Versi target: bayu-$version-$release (TARGET=$TARGET)"
 top=$(mktemp -d)
 mkdir -p "$top/SOURCES"
 log "Membuat tarball source dari HEAD (git archive)..."
@@ -90,7 +109,7 @@ log "Mengemas Skia ke SOURCES/skia.tar.gz..."
 tar -C "$skia" --exclude=.git -czf "$top/SOURCES/skia.tar.gz" skia
 # bayu-computer-use's crates, with the Cargo.lock that pins them, so the
 # .src.rpm builds offline. Its .cargo/config.toml is for Debian's packages.
-if [[ $ONLY == all || $ONLY == bayu ]]; then
+if ((HAS_BAYU)) || [[ $BAYU_TARGET == all ]]; then
   log "Melakukan cargo vendor untuk bayu-computer-use..."
   cu=$(mktemp -d)
   cp -a components/bayu-computer-use/. "$cu"
@@ -99,13 +118,13 @@ if [[ $ONLY == all || $ONLY == bayu ]]; then
   tar -C "$cu" -czf "$top/SOURCES/computer-use-vendor.tar.gz" vendor Cargo.lock
   rm -rf "$cu"
 else
-  log "Melewati cargo vendor bayu-computer-use (ONLY=$ONLY)"
+  log "Melewati cargo vendor bayu-computer-use (TARGET=$TARGET)"
 fi
 
-log "Menjalankan rpmbuild -ba packaging/bayu-desktop.spec (bayu_only=$ONLY)..."
+log "Menjalankan rpmbuild -ba packaging/bayu-desktop.spec (bayu_target=$BAYU_TARGET)..."
 rpmbuild -ba packaging/bayu-desktop.spec --define "_topdir $top" \
   --define "bayu_version $version" --define "bayu_release $release" \
-  --define "bayu_only $ONLY"
+  --define "bayu_target $BAYU_TARGET"
 log "Menyalin hasil SRPM/RPM ke out/rpms/..."
 mkdir -p out/rpms
 cp -v "$top"/SRPMS/*.src.rpm "$top"/RPMS/*/*.rpm out/rpms/

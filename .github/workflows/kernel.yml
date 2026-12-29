@@ -99,7 +99,27 @@ jobs:
         env:
           KERNEL: ${{ steps.find.outputs.new }}
         run: |
-          podman build -t bayu-builder -f packaging/Containerfile packaging
+          build_context=$(mktemp -d)
+          trap 'rm -rf "$build_context"' EXIT
+          cp packaging/Containerfile packaging/bayu-desktop.spec "$build_context/"
+          mkdir -p "$build_context/repos.d"
+          shopt -s nullglob
+          repo_configs=(builder/repos.d/*.repo builder/repos.d/*.conf)
+          if ((${#repo_configs[@]} == 0)); then
+            echo "No .repo or .conf repository files in builder/repos.d/" >&2
+            exit 1
+          fi
+          declare -A repo_names=()
+          for repo_config in "${repo_configs[@]}"; do
+            repo_name=$(basename "${repo_config%.*}")
+            if [[ -n ${repo_names[$repo_name]+x} ]]; then
+              echo "Duplicate repository config for '$repo_name'" >&2
+              exit 1
+            fi
+            repo_names[$repo_name]=1
+            cp "$repo_config" "$build_context/repos.d/$repo_name.repo"
+          done
+          podman build -t bayu-builder -f "$build_context/Containerfile" "$build_context"
           packaging/kernel/build-kernel.sh
           packaging/wl/build-wl.sh
           df -h /
