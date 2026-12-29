@@ -109,9 +109,9 @@ private:
     base::dbus::Match m_languageChanged;
     base::Job m_load;
     base::Job m_language;
-    bool m_twentyFourTime = false;
+    bool m_twentyFourTime = true;
     bool m_twentyFourTimeSet = false;
-    bool m_showSeconds = false;
+    bool m_showSeconds = true;
     bool m_showSecondsSet = false;
     std::string m_timeLocale;
     std::string m_timeFormat;

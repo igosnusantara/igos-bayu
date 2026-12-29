@@ -56,8 +56,8 @@ StatusBar::StatusBar(dbus::Connection *sessionBus, dbus::Connection *systemBus, 
     m_load = runOnFileThread(
             [path = m_settingsPath] {
                 const base::Settings settings(path);
-                return std::pair(settings.boolValue("Statusbar/TwentyFourTime", false),
-                                 settings.boolValue("Statusbar/ShowSeconds", false));
+                return std::pair(settings.boolValue("Statusbar/TwentyFourTime", true),
+                                 settings.boolValue("Statusbar/ShowSeconds", true));
             },
             [this](std::pair<bool, bool> saved) {
                 // A choice made while the file was read stays.

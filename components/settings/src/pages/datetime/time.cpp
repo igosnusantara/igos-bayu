@@ -19,8 +19,8 @@ TimeSettings::TimeSettings(timedate::TimeDate& timeDate)
     , m_useNtp(timeDate.ntp())
 {
     const Settings shell(paths::bayuConfig("shell"));
-    m_twentyFour = shell.boolValue("Statusbar/TwentyFourTime", false);
-    m_showSeconds = shell.boolValue("Statusbar/ShowSeconds", false);
+    m_twentyFour = shell.boolValue("Statusbar/TwentyFourTime", true);
+    m_showSeconds = shell.boolValue("Statusbar/ShowSeconds", true);
     m_timeDateChanged = m_timeDate.changed.connect([this] {
         if (m_timeDate.ntp() != m_useNtp) {
             m_useNtp = m_timeDate.ntp();

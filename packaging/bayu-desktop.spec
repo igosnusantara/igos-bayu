@@ -335,7 +335,7 @@ The wallpapers of Bayu, the dynamic ones among them.
 Summary:        Installs the system from Bayu live media
 # The live system has bayu-desktop (the image's PACKAGES); nabau itself only
 # links bayu-toolkit, and post-install removes it with --noautoremove.
-%{toolkit_req}
+Requires:       bayu-toolkit%{?_isa} >= 0.3.38
 Requires:       anaconda-live anaconda-core polkit redhat-mono-fonts rsync kbd chrony
 # checkisomd5: the medium is checked before a disk is changed.
 Requires:       isomd5sum

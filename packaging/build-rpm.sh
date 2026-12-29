@@ -43,7 +43,7 @@ Contoh:
   DNF_OFFLINE=1 ONLY=nabau packaging/build-rpm.sh
   ONLY=nabau packaging/build-rpm.sh
   packaging/build-rpm.sh --only bayu-dm
-  ONLY=bayu BAYU_VERSION=0.3.38 BAYU_RELEASE=1 packaging/build-rpm.sh
+  ONLY=bayu BAYU_VERSION=0.3.39 BAYU_RELEASE=1 packaging/build-rpm.sh
 EOF
 }
 
