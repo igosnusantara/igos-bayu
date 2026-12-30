@@ -2,3 +2,6 @@ build/
 out/
 components/bayu-toolkit/third_party/
 __pycache__/
+AGENTS.md
+GEMINI.md
+CLAUDE.md

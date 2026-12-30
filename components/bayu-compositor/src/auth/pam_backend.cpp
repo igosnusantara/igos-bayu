@@ -36,7 +36,7 @@ void PamBackend::authenticate(const std::string &userName, Secret secret)
 {
     if (m_pending || (m_process && m_process->isRunning()))
         return;
-    if (userName != defaultUserName() || secret.size() > 4096 || secret.isEmpty()) {
+    if (userName != defaultUserName() || secret.size() > 4096) {
         failed(tr("Authentication failed"));
         return;
     }

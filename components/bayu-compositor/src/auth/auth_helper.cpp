@@ -80,7 +80,7 @@ int main()
         if (size >= credential.bytes.size())
             return 1;
     }
-    if (!size || memchr(credential.bytes.data(), 0, size))
+    if (memchr(credential.bytes.data(), 0, size))
         return 1;
     pam_conv conv {conversation, &credential};
     pam_handle_t *handle = nullptr;

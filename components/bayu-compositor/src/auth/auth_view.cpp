@@ -1125,8 +1125,9 @@ private:
 class PasswordField final : public ui::View
 {
 public:
-    explicit PasswordField(ui::Window *window)
-        : m_fill(window, 140, ui::Animation::Easing::Linear, colorInterpolation(),
+    PasswordField(ui::Window *window, bool allowEmptySubmit)
+        : m_allowEmptySubmit(allowEmptySubmit)
+        , m_fill(window, 140, ui::Animation::Easing::Linear, colorInterpolation(),
                  [this] { m_pill->requestPaint(); })
         , m_border(window, 140, ui::Animation::Easing::Linear, colorInterpolation(),
                    [this] { m_pill->requestPaint(); })
@@ -1147,7 +1148,7 @@ public:
         m_input->onAccepted = [this] {
             // The text stays, greyed out while the field is disabled; only a
             // rejection clears it (LoginAuthUserView::OnAuthComplete).
-            if (m_input->text().empty() || !onAccepted)
+            if ((!m_allowEmptySubmit && m_input->text().empty()) || !onAccepted)
                 return;
             onAccepted(m_input->text());
         };
@@ -1267,7 +1268,8 @@ private:
 
         void update()
         {
-            const bool active = m_field->m_enabled && !m_field->m_input->text().empty();
+            const bool active = m_field->m_enabled
+                    && (m_field->m_allowEmptySubmit || !m_field->m_input->text().empty());
             setEnabled(active);
             m_color.setTarget(white(containsMouse() && active ? 0.32 : 0.22));
             m_opacity.setTarget(active ? 1 : 0.35);
@@ -1320,6 +1322,7 @@ private:
         requestLayout();
     }
 
+    bool m_allowEmptySubmit;
     Pill *m_pill = nullptr;
     ui::Label *m_prompt = nullptr;
     PasswordInput *m_input = nullptr;
@@ -1399,7 +1402,8 @@ AuthScreen::AuthScreen(ui::Window *window, AuthController *controller)
         hints.fillWidth = true;
         m_userName->setLayoutHints(hints);
     }
-    m_password = m_pod->addChild<PasswordField>(window);
+    m_password = m_pod->addChild<PasswordField>(
+            window, m_controller->mode() == AuthController::Lock);
     m_password->setName("password-field");
     m_password->setLayoutHints(centred(true));
     m_password->setPlaceholder(tr("Enter Password"));
