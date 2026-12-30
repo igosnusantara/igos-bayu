@@ -223,13 +223,13 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
     m_subscriptions.push_back(m_statusBar->timeFormatChanged.connect([this] { updateClock(); }));
     m_subscriptions.push_back(m_statusBar->layoutChanged.connect([this] { updateLayoutMode(); }));
     m_subscriptions.push_back(m_statusBar->panelChanged.connect([this] {
+        updatePanelGlass();
         if (!isPanel())
             return;
         if (m_panelTasks) {
             m_panelTasks->setTileSize(m_statusBar->panelIconSize() - (m_floating ? 0 : 4));
             m_panelTasks->setWindowTitles(m_statusBar->panelWindowTitles());
         }
-        updatePanelGlass();
         updateFloating(true);
     }));
 
@@ -288,6 +288,7 @@ void StatusBarWindow::updateGeometry()
     }
     m_window->setGeometry(base::Rect(output->bounds.x(), output->bounds.y(), output->bounds.width(), kHeight));
     m_window->setExclusiveZone(wm::ScreenEdge::Top, kHeight);
+    updatePanelGlass();
 }
 
 void StatusBarWindow::setUpdates(UpdateMonitor *updates)
@@ -498,10 +499,10 @@ void StatusBarWindow::paintPanel(ui::Painter &painter)
 
 void StatusBarWindow::updatePanelGlass()
 {
-    if (!isPanel() || !m_glass)
+    if (!m_glass)
         return;
     const base::Rect geometry = m_window->geometry();
-    const double radius = kFloatingRadius * m_floatProgress;
+    const double radius = isPanel() ? kFloatingRadius * m_floatProgress : 0.0;
     const ui::RectF rect {0, 0, double(geometry.width()), double(geometry.height())};
     ui::Path shape;
     shape.addRoundedRect(rect, radius, radius);
@@ -607,7 +608,7 @@ void StatusBarWindow::updatePlateBlur()
         return;
     m_blurPlate = plate;
     if (plate.width <= 0) {
-        m_window->setBackgroundBlur(base::Rect(), 0);
+        updatePanelGlass();
         return;
     }
     // The rectangle in whole logical pixels; the shape clips the blur to the
