@@ -224,11 +224,6 @@ void Application::initEnvironments()
     // Qt
     setenv("QT_QPA_PLATFORM", "wayland", 1);
     setenv("GDK_BACKEND", "wayland", 1);
-    setenv("GDK_SCALE", "1", 1);
-    setenv("GDK_DPI_SCALE", "1.0", 1);
-    setenv("QT_AUTO_SCREEN_SCALE_FACTOR", "0", 1);
-    setenv("QT_FONT_DPI", "96", 1);
-    setenv("QT_SCALE_FACTOR", "1.0", 1);
     if (isEmptyVariable("WAYLAND_DISPLAY"))
         setenv("WAYLAND_DISPLAY", "bayu-0", 1);
     setenv("QT_QPA_PLATFORMTHEME", "bayu", 1);

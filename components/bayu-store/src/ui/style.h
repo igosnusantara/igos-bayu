@@ -19,7 +19,7 @@ namespace store::style {
 
 // The store's typefaces: Red Hat Display for titles, Red Hat Text for the
 // rest. Text the families lack falls back to the desktop font.
-inline constexpr const char* kFontFamily = "Noto Sans";
+inline constexpr const char* kFontFamily = "Red Hat Text";
 inline constexpr const char* kDisplayFamily = "Red Hat Display";
 
 // Window and columns, logical pixels.

@@ -34,10 +34,6 @@ public:
     virtual int openDevice(const std::string& path, int* deviceId) = 0;
     virtual void closeDevice(int deviceId) = 0;
 
-    // Requests a switch to virtual terminal `vt` (1-based). Returns false if
-    // the session backend cannot switch or the request failed.
-    virtual bool switchVt(int vt) { (void)vt; return false; }
-
     // Whether the seat is now active; emitted before it is actually released,
     // so listeners can stop touching devices first.
     base::Signal<bool> activeChanged;

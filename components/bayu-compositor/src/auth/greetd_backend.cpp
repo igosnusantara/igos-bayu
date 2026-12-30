@@ -79,7 +79,7 @@ void GreetdBackend::authenticate(const std::string &userName, Secret secret)
     if (m_phase == Phase::Authenticating || m_phase == Phase::Starting
         || m_phase == Phase::Complete)
         return;
-    if (userName.empty() || m_socket < 0) {
+    if (userName.empty() || secret.isEmpty() || m_socket < 0) {
         fail();
         return;
     }
@@ -99,7 +99,6 @@ void GreetdBackend::authenticate(const std::string &userName, Secret secret)
 void GreetdBackend::createSession()
 {
     m_retry = false;
-    m_secretAnswered = false;
     m_sessionOpen = true;
     m_phase = Phase::Authenticating;
     send(base::json::Value::object({{"type", "create_session"}, {"username", m_userName}}));
@@ -228,8 +227,7 @@ void GreetdBackend::handleResponse(const base::json::Value &response)
     }
     const std::string kind = response["auth_message_type"].toString();
     base::json::Value answer;
-    if (kind == "secret" && !m_secretAnswered) {
-        m_secretAnswered = true;
+    if (kind == "secret" && !m_pending.isEmpty()) {
         answer = base::json::Value(std::string_view(m_pending.constData(), m_pending.size()));
         m_pending.clear();
     } else if (kind == "visible") {

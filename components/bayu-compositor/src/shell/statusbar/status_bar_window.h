@@ -16,11 +16,6 @@
 #include "render/glass.h"
 #include "shell/shell.h"
 #include "shell/statusbar/bar_item.h"
-#include "shell/statusbar/caffeine_controller.h"
-#include "shell/statusbar/clipboard_history.h"
-#include "shell/statusbar/network_speed_monitor.h"
-#include "shell/statusbar/panel_config.h"
-#include "shell/statusbar/system_stats_monitor.h"
 #include "shell/statusbar/status_bar_menu_bar.h"
 #include "shell/statusbar/status_bar_panels.h"
 
@@ -182,15 +177,6 @@ private:
     StopItem *m_agentControl = nullptr;
     SystemTrayView *m_tray = nullptr;
     StatusIcon *m_tiling = nullptr;
-    PanelConfig m_panelConfig;
-    std::unique_ptr<CaffeineController> m_caffeine;
-    std::unique_ptr<SystemStatsMonitor> m_systemStats;
-    std::unique_ptr<NetworkSpeedMonitor> m_networkSpeed;
-    std::unique_ptr<ClipboardHistory> m_clipboardHistory;
-    StatusIcon *m_systemStatsIcon = nullptr;
-    StatusIcon *m_networkSpeedIcon = nullptr;
-    StatusIcon *m_clipboardIcon = nullptr;
-    StatusIcon *m_caffeineIcon = nullptr;
     StatusIcon *m_volume = nullptr;
     StatusIcon *m_network = nullptr;
     StatusIcon *m_battery = nullptr;

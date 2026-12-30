@@ -152,18 +152,6 @@ void LibseatSession::closeDevice(int deviceId)
     }
 }
 
-bool LibseatSession::switchVt(int vt)
-{
-    if (!m_seat || vt < 1)
-        return false;
-    if (libseat_switch_session(m_seat, vt) < 0) {
-        CF_WARNING(cfSession) << "Failed to switch to VT" << vt << ":" << strerror(errno);
-        return false;
-    }
-    CF_INFO(cfSession) << "Switched to VT" << vt;
-    return true;
-}
-
 void LibseatSession::onEnableSeat(libseat*, void* userData)
 {
     auto* self = static_cast<LibseatSession*>(userData);
