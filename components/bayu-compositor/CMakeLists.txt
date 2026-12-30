@@ -897,6 +897,8 @@ target_link_libraries(bayu-shell PUBLIC bayu-wm bayu-input bayu-display
 target_compile_definitions(bayu-shell PRIVATE
     BAYU_SHELL_DATA_DIR="${CMAKE_INSTALL_FULL_DATADIR}/bayu-compositor/shell")
 install(DIRECTORY data/shell/ DESTINATION ${CMAKE_INSTALL_DATADIR}/bayu-compositor/shell)
+install(FILES data/panel.toml DESTINATION ${CMAKE_INSTALL_DATADIR}/bayu-compositor/applets)
+install(DIRECTORY data/applets/ DESTINATION ${CMAKE_INSTALL_DATADIR}/bayu-compositor/applets)
 
 # The synthetic display: outputs and a presentation clock with no hardware.
 add_library(bayu-headless STATIC

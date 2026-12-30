@@ -59,6 +59,7 @@ private:
     Phase m_phase = Phase::Idle;
     bool m_sessionOpen = false;
     bool m_retry = false;
+    bool m_secretAnswered = false;
 };
 } // namespace bayu::auth
 #endif

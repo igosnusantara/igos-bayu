@@ -191,6 +191,41 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
     };
     m_tiling->onPreferredWidthChanged = [this] { layoutRow(); };
 
+    // Panel applets configured via ~/.config/bayu/panel.toml.
+    m_panelConfig = PanelConfig::load();
+    m_caffeine = std::make_unique<CaffeineController>(base::dbus::Connection::system(core::mainLoop()));
+    m_systemStats = std::make_unique<SystemStatsMonitor>(m_panelConfig.systemStats.intervalMs,
+                                                         m_panelConfig.systemStats.showTemp);
+    m_networkSpeed = std::make_unique<NetworkSpeedMonitor>(m_panelConfig.networkSpeed.intervalMs);
+    m_clipboardHistory = std::make_unique<ClipboardHistory>(
+            size_t(std::max(5, m_panelConfig.clipboard.maxItems)),
+            m_panelConfig.clipboard.persistHistory);
+
+    const auto appletIcon = [this](const char *name, const char *iconName, bool visible) {
+        StatusIcon *icon = m_root->addChild<StatusIcon>(this);
+        icon->setName(name);
+        icon->setIconName(iconName);
+        icon->setVisible(visible);
+        icon->onPreferredWidthChanged = [this] { layoutRow(); };
+        return icon;
+    };
+    m_systemStatsIcon = appletIcon("system-stats", "bayu-system-stats-symbolic",
+                                   m_panelConfig.systemStats.enabled);
+    m_networkSpeedIcon = appletIcon("network-speed", "bayu-network-speed-symbolic",
+                                    m_panelConfig.networkSpeed.enabled);
+    m_clipboardIcon = appletIcon("clipboard", "bayu-clipboard-symbolic",
+                                 m_panelConfig.clipboard.enabled);
+    m_caffeineIcon = appletIcon("caffeine", "bayu-caffeine-symbolic",
+                                m_panelConfig.caffeine.enabled);
+    m_caffeineIcon->onClicked = [this](const ui::PointerEvent &) {
+        if (m_caffeine)
+            m_caffeine->toggle();
+    };
+    if (m_panelConfig.systemStats.enabled)
+        m_systemStats->start();
+    if (m_panelConfig.networkSpeed.enabled)
+        m_networkSpeed->start();
+
     const auto statusIcon = [this](const char *name, Panel panel) {
         StatusIcon *icon = m_root->addChild<StatusIcon>(this);
         icon->setName(name);
@@ -498,7 +533,7 @@ void StatusBarWindow::paintPanel(ui::Painter &painter)
 
 void StatusBarWindow::updatePanelGlass()
 {
-    if (!isPanel() || !m_glass)
+    if (!m_glass)
         return;
     const base::Rect geometry = m_window->geometry();
     const double radius = kFloatingRadius * m_floatProgress;
@@ -706,7 +741,8 @@ void StatusBarWindow::layoutRow()
     m_tray->setVisible(m_tray->count() > 0);
     preferred(m_tray, m_tray->preferredWidth());
     preferred(m_updates, m_updates->preferredWidth());
-    for (StatusIcon *icon : {m_tiling, m_volume, m_network, m_battery, m_control})
+    for (StatusIcon *icon : {m_tiling, m_systemStatsIcon, m_networkSpeedIcon, m_clipboardIcon,
+                             m_caffeineIcon, m_volume, m_network, m_battery, m_control})
         preferred(icon, icon->preferredWidth());
     preferred(m_clock, m_clock->preferredWidth());
     m_root->requestLayout();

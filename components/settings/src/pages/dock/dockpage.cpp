@@ -7,6 +7,7 @@
 
 #include "base/i18n.h"
 #include "pages/dock/docksettings.h"
+#include "pages/panel/panelsettings.h"
 #include "ui/layout.h"
 #include "ui/cell_layout.h"
 #include "ui/segmented_control.h"
@@ -51,6 +52,21 @@ public:
             m_layouts.push_back(tile);
         }
         content()->addChild<Footnote>(tr("Takes effect right away."));
+
+        // Panel Applets section (~/.config/bayu/panel.toml).
+        m_panelSettings.load();
+        Section* applets = content()->addChild<Section>(tr("Panel Applets"));
+        Card* appletsCard = applets->addChild<Card>(Card::Style::List);
+        for (const auto& entry : m_panelSettings.applets()) {
+            SwitchRow* row = appletsCard->addChild<SwitchRow>(tr(entry.title.c_str()));
+            row->setName("applet:" + entry.id);
+            row->setChecked(entry.enabled);
+            const std::string id = entry.id;
+            row->onToggled = [this, id](bool checked) {
+                m_panelSettings.setEnabled(id, checked);
+                m_panelSettings.save();
+            };
+        }
 
         // The panel's.
         Section* panel = content()->addChild<Section>(tr("Panel"));
@@ -191,6 +207,7 @@ private:
     }
 
     DockSettings m_settings;
+    PanelSettings m_panelSettings;
     std::vector<ImageSelectionItem*> m_directions;
     std::vector<ImageSelectionItem*> m_layouts;
     std::vector<View*> m_panelViews;

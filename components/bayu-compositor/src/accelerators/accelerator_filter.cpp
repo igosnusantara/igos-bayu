@@ -13,6 +13,7 @@
 
 #include <string>
 
+#include <linux/input-event-codes.h>
 #include <xkbcommon/xkbcommon.h>
 
 #include "accelerators/accelerator_controller.h"
@@ -99,6 +100,34 @@ void AcceleratorFilter::setKeyRepeatSettings(const input::KeyRepeatSettings &set
         stopRepeat();
 }
 
+void AcceleratorFilter::setVtSwitchHandler(std::function<bool(int)> handler)
+{
+    m_vtSwitchHandler = std::move(handler);
+}
+
+bool AcceleratorFilter::trySwitchVt(const Accelerator &accelerator)
+{
+    if (!m_vtSwitchHandler || !accelerator.isPressed())
+        return false;
+    const uint32_t keysym = accelerator.keysym();
+    int vt = 0;
+    if (keysym >= XKB_KEY_XF86Switch_VT_1 && keysym <= XKB_KEY_XF86Switch_VT_12) {
+        vt = int(keysym - XKB_KEY_XF86Switch_VT_1) + 1;
+    } else if (accelerator.isControlDown() && accelerator.isAltDown() && !accelerator.isMetaDown()) {
+        if (keysym >= XKB_KEY_F1 && keysym <= XKB_KEY_F12)
+            vt = int(keysym - XKB_KEY_F1) + 1;
+        else if (accelerator.evdevCode() >= KEY_F1 && accelerator.evdevCode() <= KEY_F10)
+            vt = int(accelerator.evdevCode() - KEY_F1) + 1;
+        else if (accelerator.evdevCode() == KEY_F11)
+            vt = 11;
+        else if (accelerator.evdevCode() == KEY_F12)
+            vt = 12;
+    }
+    if (vt <= 0)
+        return false;
+    return m_vtSwitchHandler(vt);
+}
+
 void AcceleratorFilter::startRepeat(const Accelerator &accelerator)
 {
     if (!m_repeatSettings.enabled || !m_controller->isRepeatable(accelerator))
@@ -177,6 +206,11 @@ bool AcceleratorFilter::onKey(input::Timestamp timestamp, uint32_t evdevCode, bo
     if (pressed || evdevCode == m_repeatAccelerator.evdevCode())
         stopRepeat();
 
+    // VT switching (Ctrl+Alt+F1..F12 / XF86Switch_VT_1..12) always takes
+    // priority over fullscreen windows and shortcut inhibitors.
+    if (trySwitchVt(accelerator))
+        return true;
+
     // Ash registers these on aura::Env, ahead of every other pre-target
     // handler, so they see the key whatever happens to it afterwards.
     m_controller->history()->storeCurrentAccelerator(accelerator);
@@ -222,6 +256,8 @@ bool AcceleratorFilter::onSecureKey(input::Timestamp, uint32_t evdevCode, bool p
     const Accelerator accelerator = acceleratorForKey(evdevCode, pressed);
     if (pressed || evdevCode == m_repeatAccelerator.evdevCode())
         stopRepeat();
+    if (trySwitchVt(accelerator))
+        return true;
     if (!isSystemKey(accelerator.keysym()))
         return false;
     m_controller->process(accelerator);

@@ -400,6 +400,9 @@ void CompositorShell::initAccelerators()
             m_acceleratorController.get(), m_seat.xkbTracker(), &m_windowManager,
             m_windowCycle.get(), m_inputManager.eventSink());
     m_acceleratorFilter->setKeyRepeatSettings(m_seat.keyRepeatSettings());
+    m_acceleratorFilter->setVtSwitchHandler([this](int vt) {
+        return m_session && m_session->switchVt(vt);
+    });
     m_inputManager.setEventSink(m_acceleratorFilter.get());
 
     m_acceleratorService = std::make_unique<accelerators::AcceleratorService>(

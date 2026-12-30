@@ -14,6 +14,8 @@
 #ifndef BAYU_ACCELERATORS_ACCELERATOR_FILTER_H_
 #define BAYU_ACCELERATORS_ACCELERATOR_FILTER_H_
 
+#include <functional>
+
 #include "accelerators/accelerator.h"
 #include "base/geometry.h"
 #include "base/timer.h"
@@ -55,6 +57,10 @@ public:
     // again at the keyboard's own rate, the way the seat repeats for clients.
     void setKeyRepeatSettings(const input::KeyRepeatSettings &settings);
 
+    // Called for VT switch requests (XKB_KEY_XF86Switch_VT_1..12 or
+    // Ctrl+Alt+F1..F12). Handled ahead of shortcuts inhibition and fullscreen.
+    void setVtSwitchHandler(std::function<bool(int)> handler);
+
     // input::EventSink:
     bool onPointerMotion(input::Timestamp timestamp, const base::PointF &location) override;
     bool onPointerButton(input::Timestamp timestamp, const base::PointF &location,
@@ -73,6 +79,7 @@ public:
 
 private:
     // PreTargetAcceleratorHandler::ProcessAccelerator.
+    bool trySwitchVt(const Accelerator &accelerator);
     bool processAccelerator(const Accelerator &accelerator);
     bool shouldProcessAcceleratorNow(const Accelerator &accelerator) const;
     bool canConsumeSystemKeys() const;
@@ -92,6 +99,7 @@ private:
     input::KeyRepeatSettings m_repeatSettings;
     base::Timer m_repeatTimer;
     Accelerator m_repeatAccelerator;
+    std::function<bool(int)> m_vtSwitchHandler;
 };
 
 } // namespace bayu::accelerators
