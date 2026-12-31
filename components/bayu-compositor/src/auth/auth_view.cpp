@@ -1402,8 +1402,7 @@ AuthScreen::AuthScreen(ui::Window *window, AuthController *controller)
         hints.fillWidth = true;
         m_userName->setLayoutHints(hints);
     }
-    m_password = m_pod->addChild<PasswordField>(
-            window, m_controller->mode() == AuthController::Lock);
+    m_password = m_pod->addChild<PasswordField>(window, true);
     m_password->setName("password-field");
     m_password->setLayoutHints(centred(true));
     m_password->setPlaceholder(tr("Enter Password"));

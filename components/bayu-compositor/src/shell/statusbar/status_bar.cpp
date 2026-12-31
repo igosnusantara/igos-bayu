@@ -50,7 +50,9 @@ StatusBar::StatusBar(dbus::Connection *sessionBus, dbus::Connection *systemBus, 
                 ? kSmallPanelIcons
                 : kMediumPanelIcons;
         m_panelGlassTint = std::clamp(settings.doubleValue("Panel/GlassTint", 0.5), 0.0, 1.0);
+        m_panelBackgroundEnabled = settings.boolValue("Panel/BackgroundEnabled", true);
         m_panelWindowTitles = settings.boolValue("Panel/WindowTitles", false);
+        m_panelConfig = PanelConfig::load();
     }
 
     m_load = runOnFileThread(
@@ -115,6 +117,16 @@ bool StatusBar::registerServices()
                           dbus::ArgumentNames{{"size"}, {}});
         object->addMethod("setPanelGlassTint", [this](double tint) { setPanelGlassTint(tint); },
                           dbus::ArgumentNames{{"tint"}, {}});
+        object->addMethod("setPanelBackgroundEnabled", [this](bool enabled) { setPanelBackgroundEnabled(enabled); },
+                          dbus::ArgumentNames{{"enabled"}, {}});
+        object->addMethod("setAppletEnabled", [this](const std::string &id, bool enabled) {
+                              setAppletEnabled(id, enabled);
+                          },
+                          dbus::ArgumentNames{{"id", "enabled"}, {}});
+        object->addMethod("setAppletInterval", [this](const std::string &id, int32_t intervalMs) {
+                              setAppletInterval(id, intervalMs);
+                          },
+                          dbus::ArgumentNames{{"id", "intervalMs"}, {}});
         object->addMethod("setPanelWindowTitles", [this](bool titles) { setPanelWindowTitles(titles); },
                           dbus::ArgumentNames{{"titles"}, {}});
         // The same as the menu's: the user is asked first. The session's
@@ -205,6 +217,38 @@ void StatusBar::setPanelGlassTint(double tint)
     m_panelGlassTint = tint;
     writeSettings(m_settingsPath, [tint](base::Settings &settings) { settings.setValue("Panel/GlassTint", tint); });
     panelChanged();
+}
+
+void StatusBar::setPanelBackgroundEnabled(bool enabled)
+{
+    if (m_panelBackgroundEnabled == enabled)
+        return;
+    m_panelBackgroundEnabled = enabled;
+    writeSettings(m_settingsPath, [enabled](base::Settings &settings) {
+        settings.setValue("Panel/BackgroundEnabled", enabled);
+    });
+    panelChanged();
+}
+
+void StatusBar::setAppletEnabled(const std::string &id, bool enabled)
+{
+    m_panelConfig.setEnabled(id, enabled);
+    m_panelConfig.save();
+    panelConfigChanged();
+}
+
+void StatusBar::setAppletInterval(const std::string &id, int intervalMs)
+{
+    m_panelConfig.setIntervalMs(id, intervalMs);
+    m_panelConfig.save();
+    panelConfigChanged();
+}
+
+void StatusBar::setAppletOrder(const std::vector<std::string> &order)
+{
+    m_panelConfig.setOrder(order);
+    m_panelConfig.save();
+    panelConfigChanged();
 }
 
 void StatusBar::setPanelWindowTitles(bool titles)

@@ -87,6 +87,9 @@ public:
             m_settings.setPanelGlassTint(value);
             panelGlass->setValue(m_settings.panelGlassTint());
         };
+        SwitchRow* panelBg = panelCard->addChild<SwitchRow>(tr("Panel background"));
+        panelBg->setName("panel:background");
+        panelBg->setChecked(m_settings.panelBackgroundEnabled());
         m_floatingNote = content()->addChild<Footnote>();
         m_panelViews.push_back(m_floatingNote);
         Card* panelCorners = content()->addChild<Card>(Card::Style::List);
@@ -141,7 +144,19 @@ public:
         glass->setValue(m_settings.glassTint());
         glass->onMoved = [this, glass](double value) {
             m_settings.setGlassTint(value);
+            m_settings.setPanelGlassTint(value);
             glass->setValue(m_settings.glassTint());
+        };
+        SwitchRow* dockPanelBg = sliders->addChild<SwitchRow>(tr("Panel background"));
+        dockPanelBg->setName("dock:panel-background");
+        dockPanelBg->setChecked(m_settings.panelBackgroundEnabled());
+        panelBg->onToggled = [this, dockPanelBg](bool checked) {
+            m_settings.setPanelBackgroundEnabled(checked);
+            dockPanelBg->setChecked(checked);
+        };
+        dockPanelBg->onToggled = [this, panelBg](bool checked) {
+            m_settings.setPanelBackgroundEnabled(checked);
+            panelBg->setChecked(checked);
         };
 
         Section* mode = content()->addChild<Section>(tr("Display mode"));
@@ -164,6 +179,35 @@ public:
         SwitchRow* area = minimized->addChild<SwitchRow>(tr("Minimized windows area"));
         area->setChecked(m_settings.minimizedArea());
         area->onToggled = [this](bool checked) { m_settings.setMinimizedArea(checked); };
+
+        // Panel Applets section (Stage 1 & 2: System Stats, Network Speed, Clipboard, Caffeine).
+        Section* applets = content()->addChild<Section>(tr("Applets"));
+        Card* appletsCard = applets->addChild<Card>(Card::Style::List);
+        SwitchRow* sysStats = appletsCard->addChild<SwitchRow>(tr("System Stats"));
+        sysStats->setName("applet:system-stats");
+        sysStats->setChecked(true);
+        sysStats->onToggled = [this](bool checked) { m_settings.setAppletEnabled("system-stats", checked); };
+        SwitchRow* netSpeed = appletsCard->addChild<SwitchRow>(tr("Network Speed"));
+        netSpeed->setName("applet:network-speed");
+        netSpeed->setChecked(m_settings.networkSpeedEnabled());
+        netSpeed->onToggled = [this](bool checked) { m_settings.setNetworkSpeedEnabled(checked); };
+        ListRow* netInterval = appletsCard->addChild<ListRow>(tr("Network Speed interval"));
+        netInterval->setInteractive(false);
+        auto* intervals = netInterval->addContent<SegmentedControl>(std::vector<std::string>{"1 s", "2 s"});
+        intervals->setName("applet:network-speed:interval");
+        intervals->setLayoutHints({.preferredWidth = std::max(160.0, intervals->sizeHint().width)});
+        intervals->setCurrentIndex(m_settings.networkSpeedIntervalMs() >= 2000 ? 1 : 0);
+        intervals->onCurrentChanged = [this](int index) {
+            m_settings.setNetworkSpeedIntervalMs(index == 1 ? 2000 : 1000);
+        };
+        SwitchRow* clipboardApplet = appletsCard->addChild<SwitchRow>(tr("Clipboard"));
+        clipboardApplet->setName("applet:clipboard");
+        clipboardApplet->setChecked(true);
+        clipboardApplet->onToggled = [this](bool checked) { m_settings.setAppletEnabled("clipboard", checked); };
+        SwitchRow* caffeineApplet = appletsCard->addChild<SwitchRow>(tr("Caffeine"));
+        caffeineApplet->setName("applet:caffeine");
+        caffeineApplet->setChecked(true);
+        caffeineApplet->onToggled = [this](bool checked) { m_settings.setAppletEnabled("caffeine", checked); };
 
         updateLayout();
     }

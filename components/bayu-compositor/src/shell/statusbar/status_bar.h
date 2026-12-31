@@ -15,6 +15,7 @@
 #include "shell/statusbar/battery.h"
 #include "shell/statusbar/brightness.h"
 #include "shell/statusbar/mpris.h"
+#include "shell/statusbar/panel_config.h"
 #include "shell/statusbar/power_actions.h"
 #include "shell/statusbar/status_notifier_watcher.h"
 #include "shell/statusbar/system_tray_model.h"
@@ -83,6 +84,15 @@ public:
     // Panel/GlassTint, from clear (0) to tinted (1), as the dock's.
     double panelGlassTint() const { return m_panelGlassTint; }
     void setPanelGlassTint(double tint);
+    // Panel/BackgroundEnabled: false hides the panel's glass background and border.
+    bool panelBackgroundEnabled() const { return m_panelBackgroundEnabled; }
+    void setPanelBackgroundEnabled(bool enabled);
+    // ~/.config/bayu/panel.toml declarative applets config.
+    const PanelConfig &panelConfig() const { return m_panelConfig; }
+    void setAppletEnabled(const std::string &id, bool enabled);
+    void setAppletInterval(const std::string &id, int intervalMs);
+    void setAppletOrder(const std::vector<std::string> &order);
+    base::Signal<> panelConfigChanged;
     // Panel/WindowTitles: a button with its title for each window, instead
     // of the applications' icons.
     bool panelWindowTitles() const { return m_panelWindowTitles; }
@@ -119,7 +129,9 @@ private:
     bool m_panelFloating = true;
     int m_panelIconSize = kMediumPanelIcons;
     double m_panelGlassTint = 0.5;
+    bool m_panelBackgroundEnabled = true;
     bool m_panelWindowTitles = false;
+    PanelConfig m_panelConfig;
 };
 
 } // namespace bayu::shell

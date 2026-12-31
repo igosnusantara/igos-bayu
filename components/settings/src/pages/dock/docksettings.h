@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <string>
+
 #include "base/dbus.h"
 
 namespace settings {
@@ -42,6 +44,14 @@ public:
     void setPanelIconSize(int size);
     double panelGlassTint() const { return m_panelGlassTint; }
     void setPanelGlassTint(double tint);
+    bool panelBackgroundEnabled() const { return m_panelBackgroundEnabled; }
+    void setPanelBackgroundEnabled(bool enabled);
+    // ~/.config/bayu/panel.toml applet settings.
+    bool networkSpeedEnabled() const { return m_networkSpeedEnabled; }
+    void setNetworkSpeedEnabled(bool enabled);
+    int networkSpeedIntervalMs() const { return m_networkSpeedIntervalMs; }
+    void setNetworkSpeedIntervalMs(int intervalMs);
+    void setAppletEnabled(const std::string& id, bool enabled);
     // The open applications as icons (false) or a button with each window's title.
     bool panelWindowTitles() const { return m_panelWindowTitles; }
     void setPanelWindowTitles(bool titles);
@@ -53,6 +63,9 @@ private:
     bool m_panelFloating = true;
     int m_panelIconSize = 36;
     double m_panelGlassTint = 0.5;
+    bool m_panelBackgroundEnabled = true;
+    bool m_networkSpeedEnabled = true;
+    int m_networkSpeedIntervalMs = 1000;
     bool m_panelWindowTitles = false;
     int m_iconSize = 0;
     int m_direction = 0;

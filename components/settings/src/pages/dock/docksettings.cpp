@@ -27,6 +27,7 @@ DockSettings::DockSettings()
     m_panelFloating = shell.boolValue("Panel/Floating", true);
     m_panelIconSize = shell.intValue("Panel/IconSize", 36) == 32 ? 32 : 36;
     m_panelGlassTint = std::clamp(shell.doubleValue("Panel/GlassTint", 0.5), 0.0, 1.0);
+    m_panelBackgroundEnabled = shell.boolValue("Panel/BackgroundEnabled", true);
     m_panelWindowTitles = shell.boolValue("Panel/WindowTitles", false);
 }
 
@@ -103,6 +104,36 @@ void DockSettings::setPanelGlassTint(double tint)
         return;
     m_statusbar.send("setPanelGlassTint", tint);
     m_panelGlassTint = tint;
+}
+
+void DockSettings::setPanelBackgroundEnabled(bool enabled)
+{
+    if (enabled == m_panelBackgroundEnabled)
+        return;
+    m_statusbar.send("setPanelBackgroundEnabled", enabled);
+    m_panelBackgroundEnabled = enabled;
+}
+
+void DockSettings::setNetworkSpeedEnabled(bool enabled)
+{
+    if (enabled == m_networkSpeedEnabled)
+        return;
+    m_statusbar.send("setAppletEnabled", std::string("network-speed"), enabled);
+    m_networkSpeedEnabled = enabled;
+}
+
+void DockSettings::setNetworkSpeedIntervalMs(int intervalMs)
+{
+    intervalMs = std::clamp(intervalMs, 500, 10000);
+    if (intervalMs == m_networkSpeedIntervalMs)
+        return;
+    m_statusbar.send("setAppletInterval", std::string("network-speed"), int32_t(intervalMs));
+    m_networkSpeedIntervalMs = intervalMs;
+}
+
+void DockSettings::setAppletEnabled(const std::string& id, bool enabled)
+{
+    m_statusbar.send("setAppletEnabled", id, enabled);
 }
 
 void DockSettings::setPanelWindowTitles(bool titles)

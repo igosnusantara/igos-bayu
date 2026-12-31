@@ -485,6 +485,8 @@ base::Rect StatusBarWindow::panelRect(double floating) const
 
 void StatusBarWindow::paintPanel(ui::Painter &painter)
 {
+    if (!m_statusBar->panelBackgroundEnabled())
+        return;
     // A 1 px --pit-border: all round while off the edge, along the top on it.
     const bool dark = ui::Theme::current().darkMode;
     const char *hex = dark ? PITALOKA_BORDER_DARK : PITALOKA_BORDER_LIGHT;
@@ -501,6 +503,10 @@ void StatusBarWindow::updatePanelGlass()
 {
     if (!m_glass)
         return;
+    if (!m_statusBar->panelBackgroundEnabled()) {
+        m_window->setBackgroundBlur(base::Rect(), 0);
+        return;
+    }
     const base::Rect geometry = m_window->geometry();
     const double radius = isPanel() ? kFloatingRadius * m_floatProgress : 0.0;
     const ui::RectF rect {0, 0, double(geometry.width()), double(geometry.height())};

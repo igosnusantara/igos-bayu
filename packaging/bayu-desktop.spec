@@ -47,7 +47,7 @@
 %global __brp_mangle_shebangs %{nil}
 
 Name:           bayu-desktop
-Version:        %{?bayu_version}%{!?bayu_version:0.1.0}
+Version:        %{?bayu_version}%{!?bayu_version:0.3.42}
 Release:        %{?bayu_release}%{!?bayu_release:1}%{?dist}
 Summary:        Bayu desktop environment (metapackage)
 License:        GPL-3.0-or-later AND BSD-3-Clause
@@ -666,3 +666,9 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_datadir}/polkit-1/actions/org.bayu.nabau.policy
 %{_datadir}/polkit-1/rules.d/50-nabau.rules
 %endif
+
+%changelog
+* Thu Dec 31 2026 Nana Suryana <suryana@gmail.com> - 0.3.42-1
+- Perbaiki kaitan slider Settings -> Desktop -> Glass Effect ke latar belakang panel atas (status_bar_window.cpp)
+- Pastikan perubahan transparansi dan efek blur diperbarui secara real-time (live reload)
+- Pertahankan teks, jam, logo IGN, dan ikon applet tetap solid (100% tajam)
