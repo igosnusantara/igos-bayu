@@ -11,6 +11,10 @@ add_library(bayu-shell-statusbar STATIC
     battery.h
     brightness.cpp
     brightness.h
+    caffeine.cpp
+    caffeine.h
+    clipboard.cpp
+    clipboard.h
     clock_format.cpp
     clock_format.h
     dbus_menu.cpp

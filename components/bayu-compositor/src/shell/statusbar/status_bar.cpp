@@ -53,6 +53,11 @@ StatusBar::StatusBar(dbus::Connection *sessionBus, dbus::Connection *systemBus, 
         m_panelBackgroundEnabled = settings.boolValue("Panel/BackgroundEnabled", true);
         m_panelWindowTitles = settings.boolValue("Panel/WindowTitles", false);
         m_panelConfig = PanelConfig::load();
+        CF_INFO(cfStatusBar) << "Loaded panel config from " << PanelConfig::defaultPath()
+                             << " (system-stats=" << m_panelConfig.isEnabled(PanelConfig::kSystemStatsId)
+                             << ", network-speed=" << m_panelConfig.isEnabled(PanelConfig::kNetworkSpeedId)
+                             << ", clipboard=" << m_panelConfig.isEnabled(PanelConfig::kClipboardId)
+                             << ", caffeine=" << m_panelConfig.isEnabled(PanelConfig::kCaffeineId) << ")";
     }
 
     m_load = runOnFileThread(
@@ -232,6 +237,7 @@ void StatusBar::setPanelBackgroundEnabled(bool enabled)
 
 void StatusBar::setAppletEnabled(const std::string &id, bool enabled)
 {
+    CF_INFO(cfStatusBar) << "setAppletEnabled: id=" << id << " enabled=" << enabled;
     m_panelConfig.setEnabled(id, enabled);
     m_panelConfig.save();
     panelConfigChanged();
@@ -239,6 +245,7 @@ void StatusBar::setAppletEnabled(const std::string &id, bool enabled)
 
 void StatusBar::setAppletInterval(const std::string &id, int intervalMs)
 {
+    CF_INFO(cfStatusBar) << "setAppletInterval: id=" << id << " intervalMs=" << intervalMs;
     m_panelConfig.setIntervalMs(id, intervalMs);
     m_panelConfig.save();
     panelConfigChanged();

@@ -16,8 +16,12 @@
 #include "render/glass.h"
 #include "shell/shell.h"
 #include "shell/statusbar/bar_item.h"
+#include "shell/statusbar/caffeine.h"
+#include "shell/statusbar/clipboard.h"
+#include "shell/statusbar/network_speed.h"
 #include "shell/statusbar/status_bar_menu_bar.h"
 #include "shell/statusbar/status_bar_panels.h"
+#include "shell/statusbar/system_stats.h"
 
 namespace bayu::ui {
 class Animation;
@@ -156,6 +160,9 @@ private:
     void updateBattery();
     void layoutRow();
     void armClock();
+    void updateApplets();
+    void sampleApplets();
+    void armApplets();
     StatusBarPanels *panelsFor(StatusBarPanels::Panel panel) const;
     BarItem *itemFor(StatusBarPanels::Panel panel) const;
     void updateChecked();
@@ -176,6 +183,16 @@ private:
     StopItem *m_recording = nullptr;
     StopItem *m_agentControl = nullptr;
     SystemTrayView *m_tray = nullptr;
+    ClockItem *m_systemStatsItem = nullptr;
+    ClockItem *m_networkSpeedItem = nullptr;
+    ClockItem *m_clipboardItem = nullptr;
+    ClockItem *m_caffeineItem = nullptr;
+    SystemStatsMonitor m_systemStats;
+    NetworkSpeedMonitor m_networkSpeed;
+    ClipboardManager m_clipboard;
+    CaffeineController m_caffeine;
+    int m_appletFd = -1;
+    int m_appletWatch = 0;
     StatusIcon *m_tiling = nullptr;
     StatusIcon *m_volume = nullptr;
     StatusIcon *m_network = nullptr;

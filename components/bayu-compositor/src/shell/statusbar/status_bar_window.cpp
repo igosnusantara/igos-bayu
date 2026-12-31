@@ -174,6 +174,29 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
     m_tray->setName("tray");
     m_tray->onCountChanged = [this] { layoutRow(); };
 
+    m_systemStatsItem = m_root->addChild<ClockItem>(this);
+    m_systemStatsItem->setName("applet:system-stats");
+    m_systemStatsItem->onPreferredWidthChanged = [this] { layoutRow(); };
+
+    m_networkSpeedItem = m_root->addChild<ClockItem>(this);
+    m_networkSpeedItem->setName("applet:network-speed");
+    m_networkSpeedItem->onPreferredWidthChanged = [this] { layoutRow(); };
+
+    m_clipboardItem = m_root->addChild<ClockItem>(this);
+    m_clipboardItem->setName("applet:clipboard");
+    m_clipboardItem->setText("Clip");
+    m_clipboardItem->onPreferredWidthChanged = [this] { layoutRow(); };
+
+    m_caffeineItem = m_root->addChild<ClockItem>(this);
+    m_caffeineItem->setName("applet:caffeine");
+    m_caffeineItem->setText(m_caffeine.statusText());
+    m_caffeineItem->onClicked = [this](const ui::PointerEvent &) {
+        m_caffeine.toggle();
+        m_caffeineItem->setText(m_caffeine.statusText());
+        layoutRow();
+    };
+    m_caffeineItem->onPreferredWidthChanged = [this] { layoutRow(); };
+
     // Shown while updates wait (setUpdates).
     m_updates = m_root->addChild<StatusIcon>(this);
     m_updates->setName("updates");
@@ -233,6 +256,17 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
         updateFloating(true);
     }));
 
+    m_appletFd = timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC | TFD_NONBLOCK);
+    if (m_appletFd >= 0) {
+        m_appletWatch = core::mainLoop()->watch(m_appletFd, EPOLLIN, [this](uint32_t) {
+            uint64_t expirations = 0;
+            [[maybe_unused]] const ssize_t size = read(m_appletFd, &expirations, sizeof(expirations));
+            sampleApplets();
+        });
+    }
+    m_subscriptions.push_back(m_statusBar->panelConfigChanged.connect([this] { updateApplets(); }));
+    updateApplets();
+
     Battery &battery = m_statusBar->battery();
     m_subscriptions.push_back(battery.changed.connect([this] { updateBattery(); }));
     m_subscriptions.push_back(battery.showPercentageChanged.connect([this] { updateBattery(); }));
@@ -269,6 +303,10 @@ StatusBarWindow::~StatusBarWindow()
         core::mainLoop()->unwatch(m_clockWatch);
     if (m_clockFd >= 0)
         close(m_clockFd);
+    if (m_appletWatch)
+        core::mainLoop()->unwatch(m_appletWatch);
+    if (m_appletFd >= 0)
+        close(m_appletFd);
 }
 
 void StatusBarWindow::updateGeometry()
@@ -568,6 +606,14 @@ void StatusBarWindow::updateLook()
     if (m_menuBar)
         m_menuBar->barChanged();
     m_tray->barChanged();
+    if (m_systemStatsItem)
+        m_systemStatsItem->updateLook();
+    if (m_networkSpeedItem)
+        m_networkSpeedItem->updateLook();
+    if (m_clipboardItem)
+        m_clipboardItem->updateLook();
+    if (m_caffeineItem)
+        m_caffeineItem->updateLook();
     for (StatusIcon *icon : {m_updates, m_tiling, m_volume, m_network, m_battery, m_control})
         icon->updateLook();
     m_clock->updateLook();
@@ -712,6 +758,14 @@ void StatusBarWindow::layoutRow()
     preferred(m_agentControl, m_agentControl->preferredWidth());
     m_tray->setVisible(m_tray->count() > 0);
     preferred(m_tray, m_tray->preferredWidth());
+    if (m_systemStatsItem)
+        preferred(m_systemStatsItem, m_systemStatsItem->preferredWidth());
+    if (m_networkSpeedItem)
+        preferred(m_networkSpeedItem, m_networkSpeedItem->preferredWidth());
+    if (m_clipboardItem)
+        preferred(m_clipboardItem, m_clipboardItem->preferredWidth());
+    if (m_caffeineItem)
+        preferred(m_caffeineItem, m_caffeineItem->preferredWidth());
     preferred(m_updates, m_updates->preferredWidth());
     for (StatusIcon *icon : {m_tiling, m_volume, m_network, m_battery, m_control})
         preferred(icon, icon->preferredWidth());
@@ -738,6 +792,80 @@ void StatusBarWindow::armClock()
     itimerspec spec {};
     spec.it_value.tv_sec = (now.tv_sec / period + 1) * period;
     timerfd_settime(m_clockFd, TFD_TIMER_ABSTIME | TFD_TIMER_CANCEL_ON_SET, &spec, nullptr);
+}
+
+void StatusBarWindow::updateApplets()
+{
+    const PanelConfig &cfg = m_statusBar->panelConfig();
+    const bool showStats = cfg.isEnabled(PanelConfig::kSystemStatsId);
+    const bool showNet = cfg.isEnabled(PanelConfig::kNetworkSpeedId);
+    const bool showClip = cfg.isEnabled(PanelConfig::kClipboardId);
+    const bool showCaff = cfg.isEnabled(PanelConfig::kCaffeineId);
+    if (m_systemStatsItem)
+        m_systemStatsItem->setVisible(showStats);
+    if (m_networkSpeedItem)
+        m_networkSpeedItem->setVisible(showNet);
+    if (m_clipboardItem) {
+        const auto it = cfg.applets.find(PanelConfig::kClipboardId);
+        if (it != cfg.applets.end())
+            m_clipboard.configure(it->second.maxItems, it->second.persistHistory);
+        m_clipboardItem->setVisible(showClip);
+    }
+    if (m_caffeineItem) {
+        m_caffeineItem->setVisible(showCaff);
+        m_caffeineItem->setText(m_caffeine.statusText());
+    }
+    if (showStats || showNet || showCaff) {
+        sampleApplets();
+    } else if (m_appletFd >= 0) {
+        itimerspec spec {};
+        timerfd_settime(m_appletFd, 0, &spec, nullptr);
+    }
+    layoutRow();
+}
+
+void StatusBarWindow::sampleApplets()
+{
+    const PanelConfig &cfg = m_statusBar->panelConfig();
+    const bool showStats = cfg.isEnabled(PanelConfig::kSystemStatsId);
+    const bool showNet = cfg.isEnabled(PanelConfig::kNetworkSpeedId);
+    const bool showCaff = cfg.isEnabled(PanelConfig::kCaffeineId);
+    if (showStats && m_systemStatsItem) {
+        m_systemStats.sample();
+        const auto it = cfg.applets.find(PanelConfig::kSystemStatsId);
+        const bool showTemp = (it == cfg.applets.end()) ? true : it->second.showTemp;
+        m_systemStatsItem->setText(m_systemStats.formatPanelText(showTemp));
+    }
+    if (showNet && m_networkSpeedItem) {
+        const NetworkSpeedStats stats = m_networkSpeed.sample();
+        m_networkSpeedItem->setText("↓ " + NetworkSpeedMonitor::formatRate(stats.rxBytesPerSec) +
+                                    " ↑ " + NetworkSpeedMonitor::formatRate(stats.txBytesPerSec));
+    }
+    if (showCaff && m_caffeineItem && m_caffeine.checkExpired()) {
+        m_caffeineItem->setText(m_caffeine.statusText());
+    }
+    armApplets();
+}
+
+void StatusBarWindow::armApplets()
+{
+    if (m_appletFd < 0)
+        return;
+    const PanelConfig &cfg = m_statusBar->panelConfig();
+    const bool showStats = cfg.isEnabled(PanelConfig::kSystemStatsId);
+    const bool showNet = cfg.isEnabled(PanelConfig::kNetworkSpeedId);
+    if (!showStats && !showNet)
+        return;
+    int intervalMs = 2000;
+    if (showNet)
+        intervalMs = cfg.intervalMs(PanelConfig::kNetworkSpeedId);
+    if (showStats)
+        intervalMs = std::min(intervalMs, cfg.intervalMs(PanelConfig::kSystemStatsId));
+    intervalMs = std::clamp(intervalMs, 500, 10000);
+    itimerspec spec {};
+    spec.it_value.tv_sec = intervalMs / 1000;
+    spec.it_value.tv_nsec = (intervalMs % 1000) * 1000000L;
+    timerfd_settime(m_appletFd, 0, &spec, nullptr);
 }
 
 void StatusBarWindow::addPanels(StatusBarPanels *panels)
