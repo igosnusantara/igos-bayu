@@ -10,7 +10,7 @@
 
 namespace bayu::shell {
 
-struct ClipboardEntry
+struct StatusClipboardEntry
 {
     std::string text;
     bool pinned = false;
@@ -35,7 +35,7 @@ public:
     void removeEntry(size_t index);
     void clear(bool keepPinned = true);
 
-    const std::vector<ClipboardEntry> &entries() const { return m_entries; }
+    const std::vector<StatusClipboardEntry> &entries() const { return m_entries; }
     std::vector<size_t> search(const std::string &query) const;
 
     static std::string cachePath();
@@ -49,7 +49,7 @@ private:
 
     int m_maxItems = 30;
     bool m_persistHistory = false;
-    std::vector<ClipboardEntry> m_entries;
+    std::vector<StatusClipboardEntry> m_entries;
 };
 
 } // namespace bayu::shell

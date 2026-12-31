@@ -109,13 +109,13 @@ bool ClipboardManager::addEntry(const std::string &text, const std::string &mime
 
     bool pinned = false;
     const auto it = std::find_if(m_entries.begin(), m_entries.end(),
-                                 [&text](const ClipboardEntry &e) { return e.text == text; });
+                                 [&text](const StatusClipboardEntry &e) { return e.text == text; });
     if (it != m_entries.end()) {
         pinned = it->pinned;
         m_entries.erase(it);
     }
 
-    ClipboardEntry entry;
+    StatusClipboardEntry entry;
     entry.text = text;
     entry.pinned = pinned;
     entry.timestamp = nowSeconds();
@@ -151,7 +151,7 @@ void ClipboardManager::clear(bool keepPinned)
         m_entries.clear();
     } else {
         m_entries.erase(std::remove_if(m_entries.begin(), m_entries.end(),
-                                       [](const ClipboardEntry &e) { return !e.pinned; }),
+                                       [](const StatusClipboardEntry &e) { return !e.pinned; }),
                         m_entries.end());
     }
     if (m_persistHistory)
@@ -189,11 +189,11 @@ bool ClipboardManager::load(const std::string &path)
 
     m_entries.clear();
     std::string line;
-    ClipboardEntry current;
+    StatusClipboardEntry current;
     bool inObject = false;
     while (std::getline(in, line)) {
         if (line.find('{') != std::string::npos) {
-            current = ClipboardEntry{};
+            current = StatusClipboardEntry{};
             inObject = true;
             continue;
         }
