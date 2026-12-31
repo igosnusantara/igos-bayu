@@ -152,6 +152,24 @@ void LibseatSession::closeDevice(int deviceId)
     }
 }
 
+bool LibseatSession::switchSession(int session)
+{
+    if (!m_seat) {
+        CF_WARNING(cfSession) << "Cannot switch to VT" << session << ": no seat handle";
+        return false;
+    }
+    if (!m_active) {
+        CF_WARNING(cfSession) << "Cannot switch to VT" << session << ": seat is not active";
+        return false;
+    }
+    if (libseat_switch_session(m_seat, session) < 0) {
+        CF_WARNING(cfSession) << "Failed to switch to VT" << session << ":" << std::strerror(errno);
+        return false;
+    }
+    CF_INFO(cfSession) << "Switched to VT" << session;
+    return true;
+}
+
 void LibseatSession::onEnableSeat(libseat*, void* userData)
 {
     auto* self = static_cast<LibseatSession*>(userData);

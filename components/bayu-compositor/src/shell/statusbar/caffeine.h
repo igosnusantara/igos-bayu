@@ -5,7 +5,9 @@
 #define BAYU_SHELL_STATUSBAR_CAFFEINE_H_
 
 #include <chrono>
+#include <functional>
 #include <string>
+#include <utility>
 
 namespace bayu::shell {
 
@@ -28,6 +30,11 @@ public:
     bool isActive() const { return m_active; }
     int durationSeconds() const { return m_durationSeconds; }
     int remainingSeconds() const;
+    void setInhibitionCallbacks(std::function<void()> acquire, std::function<void()> release)
+    {
+        m_acquire = std::move(acquire);
+        m_release = std::move(release);
+    }
 
     // Returns true if an active timer expired and Caffeine was turned off.
     bool checkExpired();
@@ -38,7 +45,8 @@ private:
     bool m_active = false;
     int m_durationSeconds = 0;
     std::chrono::steady_clock::time_point m_expiresAt {};
-    int m_inhibitFd = -1;
+    std::function<void()> m_acquire;
+    std::function<void()> m_release;
 };
 
 } // namespace bayu::shell

@@ -29,6 +29,12 @@ DockSettings::DockSettings()
     m_panelGlassTint = std::clamp(shell.doubleValue("Panel/GlassTint", 0.5), 0.0, 1.0);
     m_panelBackgroundEnabled = shell.boolValue("Panel/BackgroundEnabled", true);
     m_panelWindowTitles = shell.boolValue("Panel/WindowTitles", false);
+    bool enabled = true;
+    if (m_statusbar.call("appletEnabled", std::string("network-speed")).read(enabled))
+        m_networkSpeedEnabled = enabled;
+    int32_t intervalMs = m_networkSpeedIntervalMs;
+    if (m_statusbar.call("appletIntervalMs", std::string("network-speed")).read(intervalMs))
+        m_networkSpeedIntervalMs = std::clamp(intervalMs, 500, 10000);
 }
 
 // Called on every slider move; none of these waits for the dock.
@@ -134,6 +140,13 @@ void DockSettings::setNetworkSpeedIntervalMs(int intervalMs)
 void DockSettings::setAppletEnabled(const std::string& id, bool enabled)
 {
     m_statusbar.send("setAppletEnabled", id, enabled);
+}
+
+bool DockSettings::appletEnabled(const std::string &id) const
+{
+    bool enabled = true;
+    m_statusbar.call("appletEnabled", id).read(enabled);
+    return enabled;
 }
 
 void DockSettings::setPanelWindowTitles(bool titles)

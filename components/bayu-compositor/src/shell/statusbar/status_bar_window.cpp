@@ -184,7 +184,12 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
 
     m_clipboardItem = m_root->addChild<ClockItem>(this);
     m_clipboardItem->setName("applet:clipboard");
-    m_clipboardItem->setText("Clip");
+    m_clipboardItem->setText("Clipboard");
+    m_clipboardItem->onClicked = [this](const ui::PointerEvent &) {
+        closePopups();
+        if (m_clipboardToggle)
+            m_clipboardToggle();
+    };
     m_clipboardItem->onPreferredWidthChanged = [this] { layoutRow(); };
 
     m_caffeineItem = m_root->addChild<ClockItem>(this);
@@ -542,7 +547,12 @@ void StatusBarWindow::updatePanelGlass()
     if (!m_glass)
         return;
     if (!m_statusBar->panelBackgroundEnabled()) {
-        m_window->setBackgroundBlur(base::Rect(), 0);
+        // Clear both the sampling region and its material. In particular, do
+        // not leave the previous full-width panel blur cached after a toggle.
+        m_blurPlate = {};
+        render::GlassParams transparent;
+        transparent.opacity = 0.0f;
+        m_window->setBackgroundBlur(base::Rect(), 0, transparent, {});
         return;
     }
     const base::Rect geometry = m_window->geometry();
@@ -806,9 +816,6 @@ void StatusBarWindow::updateApplets()
     if (m_networkSpeedItem)
         m_networkSpeedItem->setVisible(showNet);
     if (m_clipboardItem) {
-        const auto it = cfg.applets.find(PanelConfig::kClipboardId);
-        if (it != cfg.applets.end())
-            m_clipboard.configure(it->second.maxItems, it->second.persistHistory);
         m_clipboardItem->setVisible(showClip);
     }
     if (m_caffeineItem) {

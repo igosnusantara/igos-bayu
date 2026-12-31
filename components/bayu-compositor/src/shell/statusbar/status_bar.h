@@ -89,6 +89,8 @@ public:
     void setPanelBackgroundEnabled(bool enabled);
     // ~/.config/bayu/panel.toml declarative applets config.
     const PanelConfig &panelConfig() const { return m_panelConfig; }
+    bool appletEnabled(const std::string &id) const { return m_panelConfig.isEnabled(id); }
+    int appletIntervalMs(const std::string &id) const { return m_panelConfig.intervalMs(id); }
     void setAppletEnabled(const std::string &id, bool enabled);
     void setAppletInterval(const std::string &id, int intervalMs);
     void setAppletOrder(const std::vector<std::string> &order);

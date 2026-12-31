@@ -10,34 +10,64 @@ usage() {
   cat <<'EOF'
 Penggunaan:
   packaging/build-rpm.sh [OPSI]
+  packaging/build-rpm.sh --target TARGET
 
 Deskripsi:
-  Membangun paket RPM Bayu di dalam container AlmaLinux 10 (bayu-builder),
-  menyalin hasilnya ke out/rpms/ dan out/repo/, lalu memperbarui repodata.
+  Membangun RPM Bayu di container AlmaLinux 10 bernama bayu-builder. Skrip
+  menyiapkan image builder bila perlu, membangun target yang dipilih,
+  menyalin RPM ke out/rpms/, lalu memperbarui repositori lokal out/repo/.
+  Tanpa TARGET atau --target, skrip membangun semua paket.
 
 Opsi:
-  --target TARGET  Target build: all, bayu, nabau, bayu-dm, atau daftar koma
-  -h, --help     Tampilkan bantuan ini dan keluar
+  --target TARGET  Pilih target tunggal atau daftar target dipisahkan koma.
+                   Bentuk --target TARGET dan --target=TARGET sama-sama berlaku.
+  -h, --help       Tampilkan bantuan ini dan keluar tanpa menjalankan build.
+
+Target build:
+  all             Seluruh subpackage desktop Bayu dan Nabau (default).
+  bayu            Seluruh desktop Bayu tanpa Nabau.
+  bayu-applets    toolkit, framework, compositor, dan Settings.
+  bayu-compositor toolkit, framework, dan compositor saja.
+  bayu-dm         toolkit dan Bayu Display Manager.
+  nabau           toolkit dan installer Nabau.
+  bayu,nabau      Build penuh; setara dengan all.
+  bayu-dm,nabau   Build parsial toolkit, Bayu Display Manager, dan Nabau.
 
 Variabel lingkungan:
-  TARGET         Target build (default: all); target dapat digabung dengan koma
-                   all      : seluruh subpackage Bayu + nabau
-                   nabau    : hanya bayu-toolkit + nabau
-                   bayu-dm  : hanya bayu-toolkit + bayu-dm
-                   bayu     : seluruh desktop Bayu tanpa nabau
-  BAYU_VERSION   Override versi RPM (default: dari git tag / snapshot)
-  BAYU_RELEASE   Override release RPM
-  DNF_OFFLINE    0 (default): ambil RPM dari repositori & simpan ke cache lokal
-                 1: pakai cache lokal dulu (--cacheonly); jika ada RPM kurang,
-                    otomatis ambil kekurangannya dari repositori internet
-  DNF_CACHE_DIR  Direktori cache dnf lokal (default: ~/.cache/bayu-dnf)
+  TARGET         Target build; setara dengan --target (default: all).
+  BAYU_VERSION   Versi RPM (default: dari tag/snapshot repository).
+  BAYU_RELEASE   Release RPM (default: dari tag/snapshot repository).
+  DNF_OFFLINE    0: gunakan repositori DNF dan cache lokal (default).
+                 1: gunakan cache lebih dulu; paket yang kurang masih dapat
+                    diunduh dari repositori yang dikonfigurasi.
+  DNF_CACHE_DIR  Cache RPM DNF (default: ~/.cache/bayu-dnf).
 
 Contoh:
+  # Bantuan
+  packaging/build-rpm.sh --help
+  packaging/build-rpm.sh -h
+
+  # Build penuh
   packaging/build-rpm.sh
-  DNF_OFFLINE=1 TARGET=nabau packaging/build-rpm.sh
+  packaging/build-rpm.sh --target all
+
+  # Build desktop Bayu, tanpa Nabau
+  TARGET=bayu packaging/build-rpm.sh
+  packaging/build-rpm.sh --target=bayu
+
+  # Build target satu per satu
+  TARGET=bayu-applets packaging/build-rpm.sh
+  TARGET=bayu-compositor packaging/build-rpm.sh
+  TARGET=bayu-dm packaging/build-rpm.sh
   TARGET=nabau packaging/build-rpm.sh
-  packaging/build-rpm.sh --target bayu-dm
-  TARGET=bayu,nabau BAYU_VERSION=0.3.39 BAYU_RELEASE=1 packaging/build-rpm.sh
+
+  # Build parsial gabungan yang didukung
+  TARGET=bayu-dm,nabau packaging/build-rpm.sh
+  packaging/build-rpm.sh --target bayu,nabau
+
+  # Build offline-first dengan versi/release yang ditentukan
+  DNF_OFFLINE=1 TARGET=bayu-applets BAYU_VERSION=0.3.44 BAYU_RELEASE=1 \
+    packaging/build-rpm.sh
 EOF
 }
 
@@ -72,8 +102,8 @@ if [[ $TARGET != all ]]; then
   ((${#target_items[@]} > 0)) || { echo "ERROR: TARGET tidak boleh kosong" >&2; exit 1; }
   for item in "${target_items[@]}"; do
     case "$item" in
-      bayu|nabau|bayu-dm) ;;
-      *) echo "ERROR: Target tidak valid: '$item' (pilihan: bayu, nabau, bayu-dm, all)" >&2; exit 1 ;;
+      bayu|nabau|bayu-dm|bayu-applets|bayu-compositor) ;;
+      *) echo "ERROR: Target tidak valid: '$item' (pilihan: bayu, bayu-applets, bayu-compositor, nabau, bayu-dm, all)" >&2; exit 1 ;;
     esac
   done
 fi

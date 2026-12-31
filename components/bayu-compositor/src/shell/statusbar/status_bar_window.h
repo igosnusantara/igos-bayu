@@ -9,6 +9,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "base/geometry.h"
@@ -17,7 +18,6 @@
 #include "shell/shell.h"
 #include "shell/statusbar/bar_item.h"
 #include "shell/statusbar/caffeine.h"
-#include "shell/statusbar/clipboard.h"
 #include "shell/statusbar/network_speed.h"
 #include "shell/statusbar/status_bar_menu_bar.h"
 #include "shell/statusbar/status_bar_panels.h"
@@ -113,6 +113,11 @@ public:
     std::function<void()> onStopRecording;
     void setAgentControl(bool active);
     std::function<void()> onStopAgentControl;
+    void setClipboardToggle(std::function<void()> toggle) { m_clipboardToggle = std::move(toggle); }
+    void setCaffeineInhibition(std::function<void()> acquire, std::function<void()> release)
+    {
+        m_caffeine.setInhibitionCallbacks(std::move(acquire), std::move(release));
+    }
 
     // --- The panel layout ---
     // The dock's pinned applications, the launcher's toggle and the dock's
@@ -189,8 +194,8 @@ private:
     ClockItem *m_caffeineItem = nullptr;
     SystemStatsMonitor m_systemStats;
     NetworkSpeedMonitor m_networkSpeed;
-    ClipboardManager m_clipboard;
     CaffeineController m_caffeine;
+    std::function<void()> m_clipboardToggle;
     int m_appletFd = -1;
     int m_appletWatch = 0;
     StatusIcon *m_tiling = nullptr;

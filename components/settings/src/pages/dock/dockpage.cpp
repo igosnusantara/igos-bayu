@@ -90,6 +90,7 @@ public:
         SwitchRow* panelBg = panelCard->addChild<SwitchRow>(tr("Panel background"));
         panelBg->setName("panel:background");
         panelBg->setChecked(m_settings.panelBackgroundEnabled());
+        panelBg->onToggled = [this](bool checked) { m_settings.setPanelBackgroundEnabled(checked); };
         m_floatingNote = content()->addChild<Footnote>();
         m_panelViews.push_back(m_floatingNote);
         Card* panelCorners = content()->addChild<Card>(Card::Style::List);
@@ -147,18 +148,6 @@ public:
             m_settings.setPanelGlassTint(value);
             glass->setValue(m_settings.glassTint());
         };
-        SwitchRow* dockPanelBg = sliders->addChild<SwitchRow>(tr("Panel background"));
-        dockPanelBg->setName("dock:panel-background");
-        dockPanelBg->setChecked(m_settings.panelBackgroundEnabled());
-        panelBg->onToggled = [this, dockPanelBg](bool checked) {
-            m_settings.setPanelBackgroundEnabled(checked);
-            dockPanelBg->setChecked(checked);
-        };
-        dockPanelBg->onToggled = [this, panelBg](bool checked) {
-            m_settings.setPanelBackgroundEnabled(checked);
-            panelBg->setChecked(checked);
-        };
-
         Section* mode = content()->addChild<Section>(tr("Display mode"));
         m_dockViews.push_back(mode);
         auto* visibility = mode->addChild<SegmentedControl>(
@@ -185,7 +174,7 @@ public:
         Card* appletsCard = applets->addChild<Card>(Card::Style::List);
         SwitchRow* sysStats = appletsCard->addChild<SwitchRow>(tr("System Stats"));
         sysStats->setName("applet:system-stats");
-        sysStats->setChecked(true);
+        sysStats->setChecked(m_settings.appletEnabled("system-stats"));
         sysStats->onToggled = [this](bool checked) { m_settings.setAppletEnabled("system-stats", checked); };
         SwitchRow* netSpeed = appletsCard->addChild<SwitchRow>(tr("Network Speed"));
         netSpeed->setName("applet:network-speed");
@@ -202,11 +191,11 @@ public:
         };
         SwitchRow* clipboardApplet = appletsCard->addChild<SwitchRow>(tr("Clipboard"));
         clipboardApplet->setName("applet:clipboard");
-        clipboardApplet->setChecked(true);
+        clipboardApplet->setChecked(m_settings.appletEnabled("clipboard"));
         clipboardApplet->onToggled = [this](bool checked) { m_settings.setAppletEnabled("clipboard", checked); };
         SwitchRow* caffeineApplet = appletsCard->addChild<SwitchRow>(tr("Caffeine"));
         caffeineApplet->setName("applet:caffeine");
-        caffeineApplet->setChecked(true);
+        caffeineApplet->setChecked(m_settings.appletEnabled("caffeine"));
         caffeineApplet->onToggled = [this](bool checked) { m_settings.setAppletEnabled("caffeine", checked); };
 
         updateLayout();

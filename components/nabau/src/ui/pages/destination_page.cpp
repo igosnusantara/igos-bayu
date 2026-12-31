@@ -316,7 +316,7 @@ public:
     {
         if (m_editing)
             return m_editor->hasRoot();
-        return selectedDisk() != nullptr && !m_planning && !m_tooSmall
+        return selectedDisk() != nullptr && (m_method != Method::Automatic || (!m_planning && !m_tooSmall))
             && (!m_existing->isVisible() || m_existing->chosen());
     }
 
@@ -475,6 +475,9 @@ private:
     void replan()
     {
         if (m_method != Method::Automatic || m_selected.empty()) {
+            ++m_planGeneration;
+            m_tooSmall = false;
+            m_space->setVisible(false);
             m_layout->setParts({});
             m_layoutNote->setText(m_method == Method::Automatic
                                       ? std::string()
@@ -487,11 +490,14 @@ private:
     void plan()
     {
         const StoragePlan plan = currentPlan();
+        const uint64_t generation = ++m_planGeneration;
         m_planning = true;
         m_layoutNote->setText(tr("Working out the layout…"));
         changed();
-        installer().backend().planStorage(plan, [this](const std::vector<LayoutPart>& layout,
+        installer().backend().planStorage(plan, [this, generation](const std::vector<LayoutPart>& layout,
                                                        const ValidationReport& report) {
+            if (generation != m_planGeneration || m_method != Method::Automatic)
+                return;
             m_planning = false;
             showLayout(layout, report);
             changed();
@@ -533,7 +539,26 @@ private:
         uint64_t root = 0;
         for (const LayoutPart& part : layout)
             root = part.mountPoint == "/" ? part.size : root;
-        m_tooSmall = !layout.empty() && root < m_required;
+        // Also accept an existing Linux or unformatted partition on the disk
+        // (e.g. non-LVM dual-boot layouts such as /dev/nvme0n1p5).
+        auto isCandidateLinuxFormat = [](const std::string& fmt) {
+            return fmt.empty() || fmt == "ext4" || fmt == "ext3" || fmt == "ext2" || fmt == "btrfs" || fmt == "xfs"
+                || fmt == "f2fs";
+        };
+        const DiskSegment* targetPart = nullptr;
+        if (disk) {
+            for (const DiskSegment& segment : disk->segments) {
+                if (segment.free || segment.encrypted || segment.device.empty() || segment.size < m_required)
+                    continue;
+                if (isCandidateLinuxFormat(segment.format)) {
+                    if (!targetPart || segment.size > targetPart->size)
+                        targetPart = &segment;
+                }
+            }
+        }
+        const bool reclaimableEnough = disk && disk->reclaimableSpace >= m_required;
+        m_tooSmall = m_method == Method::Automatic && !reclaimableEnough && !layout.empty() && root < m_required
+            && targetPart == nullptr;
         const std::string space = format(tr("Too little space: {product} needs at least {size} for its system."),
                                          {{"product", installer().backend().systemInfo().productShortName},
                                           {"size", style::formatSize(m_required)}});
@@ -541,14 +566,22 @@ private:
         m_space->setVisible(m_tooSmall);
         if (m_tooSmall)
             m_layoutNote->setText(space);
+        else if (root < m_required && targetPart != nullptr)
+            m_layoutNote->setText(
+                format(tr("Usable partition detected: /dev/{device} ({size}, {format}). Select Custom to assign / "
+                          "and check \"Format it (erases what is on it)\"."),
+                       {{"device", targetPart->device},
+                        {"size", style::formatSize(targetPart->size)},
+                        {"format", targetPart->format.empty() ? tr("unformatted") : targetPart->format}}));
         else if (!report.errors.empty())
             m_layoutNote->setText(report.errors.front());
         else if (!report.warnings.empty())
             m_layoutNote->setText(report.warnings.front());
         else
             m_layoutNote->setText({});
-        m_layoutNote->setColor(report.errors.empty() && !m_tooSmall ? style::color(Role::SecondaryText)
-                                                                    : style::color(Role::Danger));
+        m_layoutNote->setColor((report.errors.empty() || (root < m_required && targetPart != nullptr)) && !m_tooSmall
+                                   ? style::color(Role::SecondaryText)
+                                   : style::color(Role::Danger));
     }
 
     void explainSpecialized()
@@ -587,6 +620,7 @@ private:
     bool m_planning = false;
     uint64_t m_required = 0;
     bool m_tooSmall = false;
+    uint64_t m_planGeneration = 0;
     Banner* m_space;
     bayu::base::Timer m_replan;
     std::unique_ptr<DialogWindow> m_dialog;

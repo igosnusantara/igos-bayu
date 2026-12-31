@@ -400,6 +400,13 @@ void CompositorShell::initAccelerators()
             m_acceleratorController.get(), m_seat.xkbTracker(), &m_windowManager,
             m_windowCycle.get(), m_inputManager.eventSink());
     m_acceleratorFilter->setKeyRepeatSettings(m_seat.keyRepeatSettings());
+    m_acceleratorFilter->setVtSwitchHandler([this](int vt) {
+        if (!m_session) {
+            CF_WARNING(cfSession) << "Cannot switch to VT" << vt << ": no compositor session";
+            return;
+        }
+        m_session->switchSession(vt);
+    });
     m_inputManager.setEventSink(m_acceleratorFilter.get());
 
     m_acceleratorService = std::make_unique<accelerators::AcceleratorService>(
@@ -703,6 +710,17 @@ void CompositorShell::initShell()
     shell::StatusBar *statusBarService = statusBar.get();
     auto *bar = m_shell->addComponent(
             std::make_unique<shell::StatusBarWindow>(m_shell.get(), std::move(statusBar)));
+    bar->setClipboardToggle([clipboard] { clipboard->toggle(); });
+    const auto idleInhibition = m_globals->idleInhibition()->weakPtr();
+    bar->setCaffeineInhibition(
+            [idleInhibition] {
+                if (idleInhibition)
+                    idleInhibition->acquire();
+            },
+            [idleInhibition] {
+                if (idleInhibition)
+                    idleInhibition->release();
+            });
     bar->setWallpaper(wallpaper);
     if (m_computerControl) {
         bar->setAgentControl(m_computerControl->isActive());

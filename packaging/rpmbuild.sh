@@ -22,7 +22,7 @@ Deskripsi:
   Biasanya dijalankan di dalam container AlmaLinux 10 (packaging/build-rpm.sh).
 
 Opsi:
-  --target TARGET  Target build: all, bayu, nabau, bayu-dm, atau daftar koma
+  --target TARGET  Target build: all, bayu, nabau, bayu-dm, bayu-compositor, atau daftar koma
   -h, --help     Tampilkan bantuan ini dan keluar
 
 Variabel lingkungan:
@@ -63,17 +63,27 @@ else
   HAS_BAYU=0
   HAS_NABAU=0
   HAS_DM=0
+  HAS_COMPOSITOR=0
+  HAS_APPLETS=0
   IFS=, read -r -a target_items <<< "$TARGET"
   for item in "${target_items[@]}"; do
     case "$item" in
       bayu) HAS_BAYU=1; HAS_DM=1 ;;
       nabau) HAS_NABAU=1 ;;
       bayu-dm) HAS_DM=1 ;;
-      *) echo "ERROR: Target tidak valid: '$item' (pilihan: bayu, nabau, bayu-dm, all)" >&2; exit 1 ;;
+      bayu-compositor) HAS_COMPOSITOR=1 ;;
+      bayu-applets) HAS_APPLETS=1 ;;
+      *) echo "ERROR: Target tidak valid: '$item' (pilihan: bayu, bayu-applets, bayu-compositor, nabau, bayu-dm, all)" >&2; exit 1 ;;
     esac
   done
   ((${#target_items[@]} > 0)) || { echo "ERROR: TARGET tidak boleh kosong" >&2; exit 1; }
-  if ((HAS_BAYU && HAS_NABAU)); then BAYU_TARGET=all
+  if ((HAS_COMPOSITOR && (HAS_BAYU || HAS_NABAU || HAS_DM || HAS_APPLETS))); then
+    echo "ERROR: bayu-compositor harus dibangun sebagai target tunggal" >&2; exit 1
+  elif ((HAS_COMPOSITOR)); then BAYU_TARGET=bayu-compositor
+  elif ((HAS_APPLETS && (HAS_BAYU || HAS_NABAU || HAS_DM))); then
+    echo "ERROR: bayu-applets harus dibangun sebagai target tunggal" >&2; exit 1
+  elif ((HAS_APPLETS)); then BAYU_TARGET=bayu-applets
+  elif ((HAS_BAYU && HAS_NABAU)); then BAYU_TARGET=all
   elif ((HAS_BAYU)); then BAYU_TARGET=bayu
   elif ((HAS_NABAU && HAS_DM)); then BAYU_TARGET=bayu-dm-nabau
   elif ((HAS_NABAU)); then BAYU_TARGET=nabau

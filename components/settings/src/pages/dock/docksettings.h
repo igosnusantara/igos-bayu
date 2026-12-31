@@ -51,6 +51,7 @@ public:
     void setNetworkSpeedEnabled(bool enabled);
     int networkSpeedIntervalMs() const { return m_networkSpeedIntervalMs; }
     void setNetworkSpeedIntervalMs(int intervalMs);
+    bool appletEnabled(const std::string &id) const;
     void setAppletEnabled(const std::string& id, bool enabled);
     // The open applications as icons (false) or a button with each window's title.
     bool panelWindowTitles() const { return m_panelWindowTitles; }

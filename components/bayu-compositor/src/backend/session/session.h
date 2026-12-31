@@ -34,6 +34,13 @@ public:
     virtual int openDevice(const std::string& path, int* deviceId) = 0;
     virtual void closeDevice(int deviceId) = 0;
 
+    // Requests a VT switch to the given session number (1-based).
+    virtual bool switchSession(int session)
+    {
+        (void)session;
+        return false;
+    }
+
     // Whether the seat is now active; emitted before it is actually released,
     // so listeners can stop touching devices first.
     base::Signal<bool> activeChanged;

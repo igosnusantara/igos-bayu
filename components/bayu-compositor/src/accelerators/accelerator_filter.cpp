@@ -11,6 +11,8 @@
 
 #include "accelerators/accelerator_filter.h"
 
+#include <linux/input-event-codes.h>
+
 #include <string>
 
 #include <xkbcommon/xkbcommon.h>
@@ -28,6 +30,29 @@
 namespace bayu::accelerators {
 
 namespace {
+
+int functionKeyVt(uint32_t evdevCode)
+{
+    if (evdevCode >= KEY_F1 && evdevCode <= KEY_F10)
+        return int(evdevCode - KEY_F1) + 1;
+    if (evdevCode == KEY_F11)
+        return 11;
+    if (evdevCode == KEY_F12)
+        return 12;
+    return 0;
+}
+
+int vtForAccelerator(const Accelerator &accelerator, uint32_t evdevCode)
+{
+    const xkb_keysym_t keysym = accelerator.keysym();
+    if (keysym >= XKB_KEY_XF86Switch_VT_1 && keysym <= XKB_KEY_XF86Switch_VT_12)
+        return int(keysym - XKB_KEY_XF86Switch_VT_1) + 1;
+    if (!accelerator.isControlDown() || !accelerator.isAltDown())
+        return 0;
+    if (keysym >= XKB_KEY_F1 && keysym <= XKB_KEY_F12)
+        return int(keysym - XKB_KEY_F1) + 1;
+    return functionKeyVt(evdevCode);
+}
 
 // ash::AcceleratorController::IsSystemKey, less the media keys, which have no
 // action here and so stay with the applications.
@@ -97,6 +122,11 @@ void AcceleratorFilter::setKeyRepeatSettings(const input::KeyRepeatSettings &set
     m_repeatSettings = settings;
     if (!settings.enabled)
         stopRepeat();
+}
+
+void AcceleratorFilter::setVtSwitchHandler(std::function<void(int)> handler)
+{
+    m_vtSwitchHandler = std::move(handler);
 }
 
 void AcceleratorFilter::startRepeat(const Accelerator &accelerator)
@@ -177,6 +207,15 @@ bool AcceleratorFilter::onKey(input::Timestamp timestamp, uint32_t evdevCode, bo
     if (pressed || evdevCode == m_repeatAccelerator.evdevCode())
         stopRepeat();
 
+    // VT switching (XF86Switch_VT_1..12 or Ctrl+Alt+F1..F12).
+    if (pressed && m_vtSwitchHandler) {
+        const int vt = vtForAccelerator(accelerator, evdevCode);
+        if (vt > 0) {
+            m_vtSwitchHandler(vt);
+            return true;
+        }
+    }
+
     // Ash registers these on aura::Env, ahead of every other pre-target
     // handler, so they see the key whatever happens to it afterwards.
     m_controller->history()->storeCurrentAccelerator(accelerator);
@@ -222,6 +261,13 @@ bool AcceleratorFilter::onSecureKey(input::Timestamp, uint32_t evdevCode, bool p
     const Accelerator accelerator = acceleratorForKey(evdevCode, pressed);
     if (pressed || evdevCode == m_repeatAccelerator.evdevCode())
         stopRepeat();
+    if (pressed && m_vtSwitchHandler) {
+        const int vt = vtForAccelerator(accelerator, evdevCode);
+        if (vt > 0) {
+            m_vtSwitchHandler(vt);
+            return true;
+        }
+    }
     if (!isSystemKey(accelerator.keysym()))
         return false;
     m_controller->process(accelerator);

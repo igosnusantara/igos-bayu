@@ -14,6 +14,8 @@
 #ifndef BAYU_ACCELERATORS_ACCELERATOR_FILTER_H_
 #define BAYU_ACCELERATORS_ACCELERATOR_FILTER_H_
 
+#include <functional>
+
 #include "accelerators/accelerator.h"
 #include "base/geometry.h"
 #include "base/timer.h"
@@ -54,6 +56,7 @@ public:
     // libinput sends no repeats, so a held repeatable accelerator is performed
     // again at the keyboard's own rate, the way the seat repeats for clients.
     void setKeyRepeatSettings(const input::KeyRepeatSettings &settings);
+    void setVtSwitchHandler(std::function<void(int)> handler);
 
     // input::EventSink:
     bool onPointerMotion(input::Timestamp timestamp, const base::PointF &location) override;
@@ -88,6 +91,7 @@ private:
     wm::WindowManager *m_windowManager = nullptr;
     wm::WindowCycleController *m_windowCycle = nullptr;
     input::EventSink *m_next = nullptr;
+    std::function<void(int)> m_vtSwitchHandler;
 
     input::KeyRepeatSettings m_repeatSettings;
     base::Timer m_repeatTimer;

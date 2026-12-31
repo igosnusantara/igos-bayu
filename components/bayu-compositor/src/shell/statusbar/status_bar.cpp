@@ -128,10 +128,14 @@ bool StatusBar::registerServices()
                               setAppletEnabled(id, enabled);
                           },
                           dbus::ArgumentNames{{"id", "enabled"}, {}});
+        object->addMethod("appletEnabled", [this](const std::string &id) { return appletEnabled(id); },
+                          dbus::ArgumentNames{{"id"}, {"enabled"}});
         object->addMethod("setAppletInterval", [this](const std::string &id, int32_t intervalMs) {
                               setAppletInterval(id, intervalMs);
                           },
                           dbus::ArgumentNames{{"id", "intervalMs"}, {}});
+        object->addMethod("appletIntervalMs", [this](const std::string &id) { return appletIntervalMs(id); },
+                          dbus::ArgumentNames{{"id"}, {"intervalMs"}});
         object->addMethod("setPanelWindowTitles", [this](bool titles) { setPanelWindowTitles(titles); },
                           dbus::ArgumentNames{{"titles"}, {}});
         // The same as the menu's: the user is asked first. The session's

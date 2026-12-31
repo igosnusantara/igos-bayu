@@ -17,19 +17,33 @@
 %global same_build %{version}-%{release}
 %global toolkit_req Requires: bayu-toolkit%{?_isa} >= %{same_build}
 %global framework_req Requires: bayu-framework%{?_isa} = %{same_build}
-# Build target via --define "bayu_target <all|nabau|bayu-dm|bayu|bayu-dm-nabau>".
+# Build target via --define "bayu_target <all|nabau|bayu-dm|bayu-dm-nabau|bayu-compositor|bayu-applets|bayu>".
 %global bayu_target %{?bayu_target}%{!?bayu_target:all}
 %global build_bayu 0
 %global build_nabau 0
 %global build_dm 0
+%global build_applets 0
+%global build_framework 0
+%global build_compositor 0
 %if "%{bayu_target}" == "all"
 %global build_bayu 1
 %global build_nabau 1
 %global build_dm 1
+%global build_applets 1
+%global build_framework 1
+%global build_compositor 1
 %endif
 %if "%{bayu_target}" == "bayu"
 %global build_bayu 1
 %global build_dm 1
+%global build_applets 1
+%global build_framework 1
+%global build_compositor 1
+%endif
+%if "%{bayu_target}" == "bayu-applets"
+%global build_applets 1
+%global build_framework 1
+%global build_compositor 1
 %endif
 %if "%{bayu_target}" == "nabau"
 %global build_nabau 1
@@ -40,6 +54,10 @@
 %if "%{bayu_target}" == "bayu-dm-nabau"
 %global build_nabau 1
 %global build_dm 1
+%endif
+%if "%{bayu_target}" == "bayu-compositor"
+%global build_framework 1
+%global build_compositor 1
 %endif
 # The old single bayu-desktop owned every file: install a component package
 # only together with the bayu-desktop of its build, never beside an old one.
@@ -148,7 +166,9 @@ Requires:       bayu-toolkit%{?_isa} = %{same_build}
 %description -n bayu-toolkit-devel
 The headers, CMake package (BayuToolkit) and translation helpers to build
 applications with bayu-toolkit.
+%endif
 
+%if %{build_framework}
 %package -n bayu-framework
 Summary:        Bayu's client libraries for the system services and files
 %{toolkit_req}
@@ -158,7 +178,9 @@ Summary:        Bayu's client libraries for the system services and files
 Libraries the Bayu applications share: clients of accounts, appearance,
 audio, Bluetooth, displays, NetworkManager, PackageKit, power profiles,
 time and date, UPower, and the file operations and thumbnails.
+%endif
 
+%if %{build_bayu}
 %package -n bayu-framework-devel
 Summary:        Headers and CMake configuration of bayu-framework
 Requires:       bayu-framework%{?_isa} = %{same_build}
@@ -191,7 +213,9 @@ Requires:       google-noto-sans-vf-fonts google-noto-sans-mono-vf-fonts
 The Bayu Wayland session and the services around it: bayu-session,
 bayu-services, the polkit agent, the app runtime, the screen recorder, the
 locales and privacy helpers, and the default fonts.
+%endif
 
+%if %{build_compositor}
 %package -n bayu-compositor
 Summary:        Bayu's Wayland compositor and shell
 %{toolkit_req}
@@ -240,7 +264,9 @@ Summary:        Bayu's terminal
 
 %description -n bayu-terminal
 The Bayu terminal, with its color schemes and keyboard layouts.
+%endif
 
+%if %{build_applets}
 %package -n bayu-settings
 Summary:        Bayu's settings
 %{toolkit_req}
@@ -253,7 +279,9 @@ Requires:       zram-generator
 %description -n bayu-settings
 Bayu's settings application and the helper that makes its system changes,
 with the driver database of Settings > Drivers & Hardware.
+%endif
 
+%if %{build_bayu}
 %package -n bayu-system-monitor
 Summary:        Bayu's system monitor
 %{toolkit_req}
@@ -379,6 +407,10 @@ BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit nabau" ./build.sh
 BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-dm" ./build.sh
 %elif "%{bayu_target}" == "bayu-dm-nabau"
 BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-dm nabau" ./build.sh
+%elif "%{bayu_target}" == "bayu-applets"
+BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-framework bayu-compositor settings" ./build.sh
+%elif "%{bayu_target}" == "bayu-compositor"
+BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-framework bayu-compositor" ./build.sh
 %elif "%{bayu_target}" == "bayu"
 BUILD=$PWD/_build STAGE=$PWD/_stage COMPONENTS="bayu-toolkit bayu-framework qt-plugins icons bayu-core bayu-dm filemanager terminal xdg-desktop-portal-bayu settings system-monitor text-editor calendar bayu-compositor wallpapers gtk-theme bayu-store" ./build.sh
 (cd components/bayu-computer-use && cargo build --release --locked)
@@ -389,6 +421,23 @@ BUILD=$PWD/_build STAGE=$PWD/_stage ./build.sh
 
 %install
 cp -a _stage/. %{buildroot}/
+%if !%{build_bayu}
+rm -rf %{buildroot}%{_includedir}/bayu-toolkit \
+       %{buildroot}%{_libdir}/cmake/BayuToolkit \
+       %{buildroot}%{_libdir}/libbayu-toolkit.so \
+       %{buildroot}%{_libdir}/libbayu-toolkit-base.so \
+       %{buildroot}%{_includedir}/bayu \
+       %{buildroot}%{_libdir}/cmake/BayuClients \
+       %{buildroot}%{_libdir}/cmake/BayuFiles \
+       %{buildroot}%{_libdir}/libbayu-*-client.so \
+       %{buildroot}%{_libdir}/libbayu-files.so \
+       %{buildroot}%{_libdir}/libbayu-files-thumbnails.so
+%endif
+%if "%{bayu_target}" == "bayu-applets"
+install -d %{buildroot}%{_sysconfdir}/pam.d
+install -m 644 packaging/pam/bayu-auth %{buildroot}%{_sysconfdir}/pam.d/
+install -Dm 644 packaging/kernel/drivers.db %{buildroot}%{_datadir}/bayu/drivers.db
+%endif
 %if %{build_dm}
 install -d %{buildroot}%{_sysconfdir}/pam.d
 install -m 644 packaging/pam/bayu-dm packaging/pam/bayu-dm-greeter %{buildroot}%{_sysconfdir}/pam.d/
@@ -470,14 +519,18 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_libdir}/cmake/BayuToolkit/
 %{_libdir}/libbayu-toolkit.so
 %{_libdir}/libbayu-toolkit-base.so
+%endif
 
+%if %{build_framework}
 %files -n bayu-framework
 %license LICENSE
 %{_libdir}/libbayu-*-client.so.*
 %{_libdir}/libbayu-files.so.*
 %{_libdir}/libbayu-files-thumbnails.so.*
 %{_datadir}/locale/*/LC_MESSAGES/bayu-framework.mo
+%endif
 
+%if %{build_bayu}
 %files -n bayu-framework-devel
 %{_includedir}/bayu/
 %{_libdir}/cmake/BayuClients/
@@ -526,6 +579,9 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_datadir}/fontconfig/conf.avail/60-bayu-noto-mono.conf
 %config(noreplace) %{_sysconfdir}/fonts/conf.d/60-bayu-noto-mono.conf
 
+%endif
+
+%if %{build_compositor}
 %files -n bayu-compositor
 # Its own licenses (Chromium's, sommelier's, the protocols'), from CMake.
 %license %{_datadir}/licenses/bayu-compositor/*
@@ -579,6 +635,9 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_datadir}/bayu-terminal/
 %{_datadir}/locale/*/LC_MESSAGES/bayu-terminal.mo
 
+%endif
+
+%if %{build_applets}
 %files -n bayu-settings
 %license LICENSE
 %{_bindir}/bayu-settings
@@ -592,7 +651,9 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_datadir}/polkit-1/actions/org.bayu.settings.admin.policy
 %{_datadir}/polkit-1/rules.d/60-bayu-datetime.rules
 %{_datadir}/polkit-1/rules.d/60-bayu-updates.rules
+%endif
 
+%if %{build_bayu}
 %files -n bayu-system-monitor
 %license LICENSE
 %{_bindir}/bayu-system-monitor

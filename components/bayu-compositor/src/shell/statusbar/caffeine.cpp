@@ -3,8 +3,6 @@
 
 #include "shell/statusbar/caffeine.h"
 
-#include <unistd.h>
-
 namespace bayu::shell {
 
 CaffeineController::~CaffeineController()
@@ -14,6 +12,8 @@ CaffeineController::~CaffeineController()
 
 void CaffeineController::enable(int durationSeconds)
 {
+    if (!m_active && m_acquire)
+        m_acquire();
     m_active = true;
     m_durationSeconds = durationSeconds > 0 ? durationSeconds : 0;
     if (m_durationSeconds > 0)
@@ -24,13 +24,11 @@ void CaffeineController::enable(int durationSeconds)
 
 void CaffeineController::disable()
 {
+    if (m_active && m_release)
+        m_release();
     m_active = false;
     m_durationSeconds = 0;
     m_expiresAt = {};
-    if (m_inhibitFd >= 0) {
-        ::close(m_inhibitFd);
-        m_inhibitFd = -1;
-    }
 }
 
 void CaffeineController::toggle()
