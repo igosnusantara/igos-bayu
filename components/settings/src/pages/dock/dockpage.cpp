@@ -178,16 +178,18 @@ public:
         sysStats->onToggled = [this](bool checked) { m_settings.setAppletEnabled("system-stats", checked); };
         SwitchRow* netSpeed = appletsCard->addChild<SwitchRow>(tr("Network Speed"));
         netSpeed->setName("applet:network-speed");
-        netSpeed->setChecked(m_settings.networkSpeedEnabled());
-        netSpeed->onToggled = [this](bool checked) { m_settings.setNetworkSpeedEnabled(checked); };
-        ListRow* netInterval = appletsCard->addChild<ListRow>(tr("Network Speed interval"));
-        netInterval->setInteractive(false);
-        auto* intervals = netInterval->addContent<SegmentedControl>(std::vector<std::string>{"1 s", "2 s"});
+        auto* intervals = netSpeed->addContent<SegmentedControl>(std::vector<std::string>{"1 s", "2 s"});
         intervals->setName("applet:network-speed:interval");
-        intervals->setLayoutHints({.preferredWidth = std::max(160.0, intervals->sizeHint().width)});
+        intervals->setLayoutHints({.preferredWidth = std::max(110.0, intervals->sizeHint().width)});
         intervals->setCurrentIndex(m_settings.networkSpeedIntervalMs() >= 2000 ? 1 : 0);
+        intervals->setVisible(m_settings.networkSpeedEnabled());
         intervals->onCurrentChanged = [this](int index) {
             m_settings.setNetworkSpeedIntervalMs(index == 1 ? 2000 : 1000);
+        };
+        netSpeed->setChecked(m_settings.networkSpeedEnabled());
+        netSpeed->onToggled = [this, intervals](bool checked) {
+            m_settings.setNetworkSpeedEnabled(checked);
+            intervals->setVisible(checked);
         };
         SwitchRow* clipboardApplet = appletsCard->addChild<SwitchRow>(tr("Clipboard"));
         clipboardApplet->setName("applet:clipboard");

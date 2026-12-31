@@ -577,6 +577,8 @@ void StatusBarWindow::updatePanelGlass()
         render::GlassParams transparent;
         transparent.opacity = 0.0f;
         m_window->setBackgroundBlur(base::Rect(), 0, transparent, {});
+        if (m_root)
+            m_root->requestPaint();
         return;
     }
     const base::Rect geometry = m_window->geometry();
