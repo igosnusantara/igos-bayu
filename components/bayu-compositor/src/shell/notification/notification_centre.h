@@ -29,6 +29,9 @@ namespace bayu::shell {
 
 class ClearButton;
 class PillButton;
+class CalendarWidget;
+class WeatherWidget;
+class WorldClockWidget;
 class NotificationBanners;
 class NotificationCard;
 class NotificationHistory;
@@ -129,6 +132,9 @@ private:
     void toggleDetail(Row *row);
     void commitRemovals();
     void disarmClears(std::optional<ui::PointF> windowPoint);
+    void loadWidgetPrefs();
+    void saveWidgetPrefs() const;
+    static std::string widgetPrefsPath();
 
     Shell *m_shell;
     NotificationHistory &m_history;
@@ -142,9 +148,22 @@ private:
     Content *m_content = nullptr;
     ui::Label *m_title = nullptr;
     ClearButton *m_clear = nullptr;
+    PillButton *m_closeBtn = nullptr;
     ui::ScrollView *m_scroll = nullptr;
     List *m_list = nullptr;
     ui::Label *m_empty = nullptr;
+    CalendarWidget *m_calendar = nullptr;
+    WeatherWidget *m_weather = nullptr;
+    WorldClockWidget *m_worldClock = nullptr;
+    PillButton *m_editWidgetsBtn = nullptr;
+    ui::View *m_editDrawer = nullptr;
+    PillButton *m_toggleCalendar = nullptr;
+    PillButton *m_toggleWeather = nullptr;
+    PillButton *m_toggleWorldClock = nullptr;
+    bool m_showCalendar = true;
+    bool m_showWeather = true;
+    bool m_showWorldClock = true;
+    bool m_editMode = false;
 
     std::vector<Row *> m_rows;
     std::vector<GroupHeader *> m_headers;

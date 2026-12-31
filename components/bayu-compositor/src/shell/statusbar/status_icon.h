@@ -29,6 +29,8 @@ public:
 
     // The bar's own artwork, statusbar/<dark|light>/<name>.svg.
     void setIconName(std::string name);
+    // A single symbolic file tinted with the bar's current foreground.
+    void setSymbolicIcon(std::string file);
     // A FishUI glyph in the bar's colour, in place of the artwork.
     void setGlyph(std::string name);
     void setIconWidth(double width);
@@ -62,6 +64,7 @@ private:
     void updateContent();
 
     std::string m_iconName;
+    std::string m_symbolicFile;
     std::string m_glyph;
     std::string m_label;
     double m_iconWidth = BarContext::kIconSize;
@@ -89,6 +92,25 @@ protected:
 
 private:
     BarLabel *m_label;
+};
+
+// Caffeine's compact symbolic cup, with steam while inhibition is active.
+class CaffeineItem : public BarItem
+{
+public:
+    explicit CaffeineItem(BarContext *bar);
+    void setActive(bool active);
+    void setStatus(bool active, std::string toolTip);
+    void updateLook();
+    double preferredWidth() const { return BarContext::kItemGap + BarContext::kIconSize + 2 * BarContext::kSmallSpacing; }
+    std::function<void()> onPreferredWidthChanged;
+
+protected:
+    void layout() override;
+
+private:
+    BarIcon *m_icon;
+    bool m_active = false;
 };
 
 // The stop buttons of a screen recording and of an agent's control: a

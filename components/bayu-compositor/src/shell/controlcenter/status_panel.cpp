@@ -4,6 +4,9 @@
 
 #include "shell/controlcenter/status_panel.h"
 
+#include <cstdlib>
+#include <fstream>
+
 #include <algorithm>
 #include <cmath>
 
@@ -755,16 +758,27 @@ void NetworkPanel::rebuild()
         PanelRow *row = m_list->addChild<PanelRow>();
         row->setGlyph("network-wired");
         row->setText(connection.name);
+        std::string info = connection.detail;
         if (!connection.detail.empty()) {
-            row->setDetail(tr("Interface"));
-            row->setTrailing(connection.detail);
+            std::ifstream sf("/sys/class/net/" + connection.detail + "/speed");
+            int speedMbps = 0;
+            if (sf >> speedMbps && speedMbps > 0)
+                info += " · " + std::to_string(speedMbps) + " Mbps";
+        }
+        if (!info.empty()) {
+            row->setDetail(connection.primary ? tr("Primary") : tr("Connected"));
+            row->setTrailing(info);
         }
         if (!connection.address.empty())
             row->setDetail2(tr("IP address"), connection.address);
         row->setActive(connection.primary);
         row->setBold(connection.state == NetworkConnection::State::Activated);
         row->setBusy(connection.state == NetworkConnection::State::Activating);
-        row->onClicked = [this] {
+        row->onClicked = [this, addr = connection.address] {
+            if (!addr.empty()) {
+                const std::string cmd = "printf '%s' '" + addr + "' | wl-copy 2>/dev/null &";
+                [[maybe_unused]] const int rc = std::system(cmd.c_str());
+            }
             this->services().openSettings({"-m", "ethernet"});
             if (onCloseRequested)
                 onCloseRequested();

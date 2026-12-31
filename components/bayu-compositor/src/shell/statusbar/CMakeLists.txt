@@ -23,6 +23,8 @@ add_library(bayu-shell-statusbar STATIC
     mpris.h
     network_speed.cpp
     network_speed.h
+    network_speed_popover.cpp
+    network_speed_popover.h
     panel_config.cpp
     panel_config.h
     power_actions.cpp
@@ -35,6 +37,8 @@ add_library(bayu-shell-statusbar STATIC
     status_notifier_watcher.h
     system_stats.cpp
     system_stats.h
+    system_stats_popover.cpp
+    system_stats_popover.h
     system_tray_model.cpp
     system_tray_model.h
     vpn_notifier.cpp

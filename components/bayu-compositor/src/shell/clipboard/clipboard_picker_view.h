@@ -22,6 +22,7 @@ class Button;
 class ImageView;
 class Label;
 class ListView;
+class Menu;
 } // namespace bayu::ui
 
 namespace bayu::shell {
@@ -52,7 +53,7 @@ public:
     static constexpr double kCardRadius = 18;
     // Rows meet the card's sides one padding in.
     static constexpr double kRowRadius = kCardRadius - kPadding;
-    static constexpr int kHeaderHeight = 40;
+    static constexpr int kHeaderHeight = 76;
     static constexpr int kRowHeight = 36;
     static constexpr int kIconSize = 24;
     // Page Up and Page Down move the selection this far.
@@ -84,6 +85,8 @@ public:
     // Called by the rows; not part of the public API.
     bool pointerMoved(ui::PointF windowPosition);
     void rowClicked(int row);
+    void togglePin(int row);
+    void setPinnedTab(bool pinned);
     const ui::Bitmap *thumbnail(const std::string &key);
 
 protected:
@@ -107,9 +110,14 @@ private:
     ui::Label *m_previewText;
     ui::ImageView *m_previewImage;
     ui::Label *m_empty;
+    ui::Button *m_allTab;
+    ui::Button *m_pinnedTab;
+    ui::Button *m_actionsButton;
     Overlay *m_overlay;
+    std::unique_ptr<ui::Menu> m_actionsMenu;
     int m_currentIndex = 0;
     bool m_confirmingClear = false;
+    bool m_pinnedTabSelected = false;
     // Where the pointer last was, in window coordinates; none since opening.
     bool m_pointerKnown = false;
     ui::PointF m_lastPointer;

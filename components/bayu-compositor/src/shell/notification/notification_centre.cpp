@@ -6,13 +6,19 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <map>
 
 #include "base/i18n.h"
 #include "core/main_loop.h"
+#include "shell/notification/calendar_widget.h"
 #include "shell/notification/notification_card.h"
 #include "shell/notification/notification_controls.h"
 #include "shell/notification/notification_models.h"
+#include "shell/notification/weather_widget.h"
+#include "shell/notification/world_clock_widget.h"
 #include "shell/shell.h"
 #include "shell/shell_data.h"
 #include "shell/shell_host.h"
@@ -420,9 +426,14 @@ protected:
         const ui::Theme &theme = ui::Theme::current();
         const double width = geometry().width;
         const double top = theme.largeSpacing;
+        PillButton *closeBtn = m_centre->m_closeBtn;
+        const double closeWidth = 26.0;
+        const double closeX = width - kInset - closeWidth;
+        closeBtn->setGeometry({closeX, top + (kHeaderHeight - 26.0) / 2, closeWidth, 26.0});
+
         ClearButton *clear = m_centre->m_clear;
         const double clearWidth = clear->currentWidth();
-        const double clearX = width - kInset - clearWidth;
+        const double clearX = closeX - theme.smallSpacing - clearWidth;
         clear->setGeometry({clearX, top + (kHeaderHeight - clear->buttonHeight()) / 2, clearWidth,
                             clear->buttonHeight()});
 
@@ -435,13 +446,6 @@ protected:
         const double listTop = top + kHeaderHeight + theme.largeSpacing;
         const ui::RectF list {0, listTop, width, std::max(0.0, geometry().height - listTop)};
         m_centre->m_scroll->setGeometry(list);
-
-        ui::Label *empty = m_centre->m_empty;
-        empty->setFontSize(13.0 * 4 / 3);
-        empty->setColor(ui::color(toolkit::CompositorColor::NotificationCentreEmptyText));
-        const ui::SizeF emptySize = empty->sizeHint();
-        empty->setGeometry({list.x + (list.width - emptySize.width) / 2,
-                            list.y + (list.height - emptySize.height) / 2, emptySize.width, emptySize.height});
     }
 
     void paint(ui::Painter &) override
@@ -563,6 +567,10 @@ void NotificationCentre::open(ShellWindow *parent, const base::Point &position)
     m_window->show();
     applyGlass();
     m_timeTimer.start();
+    if (m_worldClock && m_showWorldClock)
+        m_worldClock->setActive(true);
+    if (m_weather && m_showWeather)
+        m_weather->refreshIfNeeded(false);
     openChanged();
 }
 
@@ -572,6 +580,8 @@ void NotificationCentre::close()
         return;
     m_open = false;
     m_timeTimer.stop();
+    if (m_worldClock)
+        m_worldClock->setActive(false);
     if (m_window)
         m_window->hide();
     onHidden();
@@ -619,16 +629,74 @@ void NotificationCentre::destroyWindow()
     m_content = nullptr;
     m_title = nullptr;
     m_clear = nullptr;
+    m_closeBtn = nullptr;
     m_scroll = nullptr;
     m_list = nullptr;
     m_empty = nullptr;
+    m_calendar = nullptr;
+    m_weather = nullptr;
+    m_worldClock = nullptr;
+    m_editWidgetsBtn = nullptr;
+    m_editDrawer = nullptr;
+    m_toggleCalendar = nullptr;
+    m_toggleWeather = nullptr;
+    m_toggleWorldClock = nullptr;
     m_window.reset();
     m_parent = nullptr;
+}
+
+std::string NotificationCentre::widgetPrefsPath()
+{
+    const char *xdg = std::getenv("XDG_CONFIG_HOME");
+    std::filesystem::path base;
+    if (xdg && *xdg) {
+        base = xdg;
+    } else if (const char *home = std::getenv("HOME")) {
+        base = std::filesystem::path(home) / ".config";
+    } else {
+        return "/tmp/bayu_notification_widgets.conf";
+    }
+    return (base / "bayu" / "notification_widgets.conf").string();
+}
+
+void NotificationCentre::loadWidgetPrefs()
+{
+    std::ifstream file(widgetPrefsPath());
+    if (!file.is_open())
+        return;
+    std::string line;
+    while (std::getline(file, line)) {
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos)
+            continue;
+        const std::string key = line.substr(0, eq);
+        const bool val = (line.substr(eq + 1) != "0" && line.substr(eq + 1) != "false");
+        if (key == "calendar")
+            m_showCalendar = val;
+        else if (key == "weather")
+            m_showWeather = val;
+        else if (key == "world_clock")
+            m_showWorldClock = val;
+    }
+}
+
+void NotificationCentre::saveWidgetPrefs() const
+{
+    const std::string path = widgetPrefsPath();
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+    std::ofstream file(path, std::ios::trunc);
+    if (!file.is_open())
+        return;
+    file << "calendar=" << (m_showCalendar ? "1" : "0") << "\n";
+    file << "weather=" << (m_showWeather ? "1" : "0") << "\n";
+    file << "world_clock=" << (m_showWorldClock ? "1" : "0") << "\n";
 }
 
 void NotificationCentre::build(const Placement &placement)
 {
     destroyWindow();
+    loadWidgetPrefs();
     m_parent = placement.parent;
     m_geometry = placement.geometry;
 
@@ -647,11 +715,55 @@ void NotificationCentre::build(const Placement &placement)
     m_clear = content->addChild<ClearButton>(window, ClearButton::Kind::Clear);
     m_clear->onClicked = [this] { dismissRows([](const Row &) { return true; }); };
     m_clear->onWidthChanged = [this] { m_content->requestLayout(); };
+    m_closeBtn = content->addChild<PillButton>("×");
+    m_closeBtn->onClicked = [this] { close(); };
     m_scroll = content->addChild<ui::ScrollView>();
     m_scroll->setElastic(false);
     m_list = m_scroll->setContent<List>(this, window);
-    m_empty = content->addChild<ui::Label>(tr("No Notifications"));
+    m_empty = m_list->addChild<ui::Label>(tr("No Notifications"));
     m_empty->setElide(ui::Label::Elide::None);
+    m_empty->setColor(ui::color(toolkit::CompositorColor::NotificationCentreEmptyText));
+
+    m_calendar = m_list->addChild<CalendarWidget>();
+    m_weather = m_list->addChild<WeatherWidget>();
+    m_worldClock = m_list->addChild<WorldClockWidget>();
+
+    m_editDrawer = m_list->addChild<ui::View>();
+    m_editDrawer->setVisible(false);
+    m_editDrawer->setVisible(m_editMode);
+    m_toggleCalendar = m_editDrawer->addChild<PillButton>(tr(m_showCalendar ? "Calendar: On" : "Calendar: Off"));
+    m_toggleCalendar->onClicked = [this] {
+        m_showCalendar = !m_showCalendar;
+        m_toggleCalendar->setText(tr(m_showCalendar ? "Calendar: On" : "Calendar: Off"));
+        saveWidgetPrefs();
+        relayout();
+    };
+    m_toggleWeather = m_editDrawer->addChild<PillButton>(tr(m_showWeather ? "Weather: On" : "Weather: Off"));
+    m_toggleWeather->onClicked = [this] {
+        m_showWeather = !m_showWeather;
+        m_toggleWeather->setText(tr(m_showWeather ? "Weather: On" : "Weather: Off"));
+        saveWidgetPrefs();
+        if (m_showWeather && m_weather)
+            m_weather->refreshIfNeeded(false);
+        relayout();
+    };
+    m_toggleWorldClock = m_editDrawer->addChild<PillButton>(tr(m_showWorldClock ? "World Clock: On" : "World Clock: Off"));
+    m_toggleWorldClock->onClicked = [this] {
+        m_showWorldClock = !m_showWorldClock;
+        m_toggleWorldClock->setText(tr(m_showWorldClock ? "World Clock: On" : "World Clock: Off"));
+        saveWidgetPrefs();
+        if (m_worldClock)
+            m_worldClock->setActive(m_open && m_showWorldClock);
+        relayout();
+    };
+
+    m_editWidgetsBtn = m_list->addChild<PillButton>(tr(m_editMode ? "Done" : "+ Edit Widgets"));
+    m_editWidgetsBtn->onClicked = [this] {
+        m_editMode = !m_editMode;
+        m_editWidgetsBtn->setText(tr(m_editMode ? "Done" : "+ Edit Widgets"));
+        relayout();
+    };
+
     m_window->setContentView(std::move(content));
     m_window->resize({double(m_geometry.width()), double(m_geometry.height())});
 
@@ -850,13 +962,82 @@ void NotificationCentre::layoutPass()
     for (GroupHeader *header : m_headers)
         m_list->raiseChild(header);
 
-    m_list->setTargetBottom(y);
-    m_scroll->requestLayout();
     m_liveCount = liveTotal;
     m_clear->setVisible(liveTotal > 0);
     if (!m_clear->isVisible())
         m_clear->reset();
+
+    // Compact empty state right under the header when there are no notifications.
     m_empty->setVisible(liveTotal == 0);
+    if (liveTotal == 0) {
+        m_empty->setFontSize(12.5 * 4 / 3);
+        const ui::SizeF es = m_empty->sizeHint();
+        m_empty->setGeometry({(double(kWidth) - es.width) / 2.0, y + 6.0, es.width, es.height});
+        y += es.height + 18.0;
+    }
+
+    const double gap = ui::Theme::current().largeSpacing;
+    const double cardW = double(kWidth) - kInset * 2;
+
+    // 2. Calendar widget
+    if (m_calendar) {
+        m_calendar->setVisible(m_showCalendar);
+        if (m_showCalendar) {
+            const double h = m_calendar->heightForWidth(cardW);
+            m_calendar->setGeometry({kInset, y, cardW, h});
+            m_list->raiseChild(m_calendar);
+            y += h + gap;
+        }
+    }
+
+    // 3. Weather widget
+    if (m_weather) {
+        m_weather->setVisible(m_showWeather);
+        if (m_showWeather) {
+            const double h = m_weather->heightForWidth(cardW);
+            m_weather->setGeometry({kInset, y, cardW, h});
+            m_list->raiseChild(m_weather);
+            y += h + gap;
+        }
+    }
+
+    // 4. World Clock widget
+    if (m_worldClock) {
+        m_worldClock->setVisible(m_showWorldClock);
+        if (m_showWorldClock) {
+            const double h = m_worldClock->heightForWidth(cardW);
+            m_worldClock->setGeometry({kInset, y, cardW, h});
+            m_list->raiseChild(m_worldClock);
+            y += h + gap;
+        }
+    }
+
+    // 5. Edit Widgets drawer + capsule button
+    if (m_editDrawer) {
+        m_editDrawer->setVisible(m_editMode);
+        if (m_editMode) {
+            const double btnH = 28.0;
+            const double rowGap = 6.0;
+            const double drawerH = btnH * 3 + rowGap * 2 + 8.0;
+            m_editDrawer->setGeometry({kInset, y, cardW, drawerH});
+            m_toggleCalendar->setGeometry({0, 0, cardW, btnH});
+            m_toggleWeather->setGeometry({0, btnH + rowGap, cardW, btnH});
+            m_toggleWorldClock->setGeometry({0, (btnH + rowGap) * 2, cardW, btnH});
+            m_list->raiseChild(m_editDrawer);
+            y += drawerH + gap;
+        }
+    }
+
+    if (m_editWidgetsBtn) {
+        const double bw = 136.0;
+        const double bh = 30.0;
+        m_editWidgetsBtn->setGeometry({(double(kWidth) - bw) / 2.0, y, bw, bh});
+        m_list->raiseChild(m_editWidgetsBtn);
+        y += bh + gap;
+    }
+
+    m_list->setTargetBottom(y);
+    m_scroll->requestLayout();
 }
 
 NotificationCentre::GroupHeader *NotificationCentre::headerFor(const std::string &key)

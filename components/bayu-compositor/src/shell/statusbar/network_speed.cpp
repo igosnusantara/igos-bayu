@@ -158,14 +158,22 @@ NetworkSpeedStats NetworkSpeedMonitor::sample()
     m_stats.totalTxBytes += dTx;
     m_stats.peakRxBytesPerSec = std::max(m_stats.peakRxBytesPerSec, m_stats.rxBytesPerSec);
     m_stats.peakTxBytesPerSec = std::max(m_stats.peakTxBytesPerSec, m_stats.txBytesPerSec);
+    m_stats.rxHistory.push_back(m_stats.rxBytesPerSec);
+    m_stats.txHistory.push_back(m_stats.txBytesPerSec);
+    if (m_stats.rxHistory.size() > 60)
+        m_stats.rxHistory.erase(m_stats.rxHistory.begin());
+    if (m_stats.txHistory.size() > 60)
+        m_stats.txHistory.erase(m_stats.txHistory.begin());
     return m_stats;
 }
 
 void NetworkSpeedMonitor::resetSession()
 {
-    m_stats = NetworkSpeedStats{};
-    m_hasBaseline = false;
-    m_lastInterface.clear();
+    // Preserve current byte/time baseline so live KB/s rates stay uninterrupted.
+    m_stats.totalRxBytes = 0;
+    m_stats.totalTxBytes = 0;
+    m_stats.peakRxBytesPerSec = 0.0;
+    m_stats.peakTxBytesPerSec = 0.0;
 }
 
 std::string NetworkSpeedMonitor::formatRate(double bytesPerSec)

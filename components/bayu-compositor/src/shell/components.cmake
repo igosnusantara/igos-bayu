@@ -105,6 +105,8 @@ target_link_libraries(bayu-shell-secrets PUBLIC bayu-shell
 target_link_libraries(bayu-compositor PRIVATE bayu-shell-secrets)
 # The notification banners and the notification centre on their backend.
 add_library(bayu-shell-notification-view STATIC
+    src/shell/notification/calendar_widget.cpp
+    src/shell/notification/calendar_widget.h
     src/shell/notification/notification_card.cpp
     src/shell/notification/notification_card.h
     src/shell/notification/notification_centre.cpp
@@ -114,11 +116,16 @@ add_library(bayu-shell-notification-view STATIC
     src/shell/notification/notification_motion.cpp
     src/shell/notification/notification_motion.h
     src/shell/notification/notification_popups.cpp
+    src/shell/notification/weather_widget.cpp
+    src/shell/notification/weather_widget.h
+    src/shell/notification/world_clock_widget.cpp
+    src/shell/notification/world_clock_widget.h
     src/shell/notification/notification_popups.h
     src/shell/notification/notification_ui.cpp
     src/shell/notification/notification_ui.h
 )
-target_link_libraries(bayu-shell-notification-view PUBLIC bayu-shell bayu-shell-notification)
+target_link_libraries(bayu-shell-notification-view PUBLIC bayu-shell bayu-shell-notification
+    PRIVATE PkgConfig::CURL)
 target_link_libraries(bayu-compositor PRIVATE bayu-shell-notification-view)
 # The launcher: its window, grid, search and paging on the launcher's backend.
 add_library(bayu-shell-launcher-view STATIC

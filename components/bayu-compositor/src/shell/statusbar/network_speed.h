@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace bayu::shell {
 
@@ -21,6 +22,8 @@ struct NetworkSpeedStats
     uint64_t totalTxBytes = 0;
     double peakRxBytesPerSec = 0.0;
     double peakTxBytesPerSec = 0.0;
+    std::vector<double> rxHistory; // last 60 samples (B/s)
+    std::vector<double> txHistory; // last 60 samples (B/s)
 };
 
 // Lightweight /proc/net/{route,dev} sampler for the panel Network Speed applet.

@@ -39,6 +39,7 @@ struct ClipboardEntry {
     std::vector<std::string> files;
     // The image type, for an image.
     std::string imageType;
+    bool pinned = false;
 };
 
 // The clipboard history on disk in ~/.local/share/bayu/clipboard-history:
@@ -82,7 +83,9 @@ public:
     // Records a copy; false when it is not kept.
     bool add(const ClipboardPayload &payload, std::optional<int64_t> copied = std::nullopt);
     void moveToTop(const std::string &key);
+    void togglePin(const std::string &key);
     void remove(const std::string &key);
+    void clearUnpinned();
     void clear();
 
     // Reads the entry's body; an empty payload when it cannot.

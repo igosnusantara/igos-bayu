@@ -177,28 +177,50 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
     m_systemStatsItem = m_root->addChild<ClockItem>(this);
     m_systemStatsItem->setName("applet:system-stats");
     m_systemStatsItem->onPreferredWidthChanged = [this] { layoutRow(); };
+    m_systemStatsPopover = std::make_unique<SystemStatsPopover>(m_systemStats);
+    m_systemStatsItem->onClicked = [this](const ui::PointerEvent &) {
+        const ui::RectF g = m_systemStatsItem->geometry();
+        const base::Point pos(m_shellWindow->geometry().x() + int(g.x + g.width * 0.5),
+                              m_shellWindow->geometry().y() + int(g.bottom()));
+        m_systemStatsPopover->toggle(m_shellWindow, pos);
+    };
 
     m_networkSpeedItem = m_root->addChild<ClockItem>(this);
     m_networkSpeedItem->setName("applet:network-speed");
     m_networkSpeedItem->onPreferredWidthChanged = [this] { layoutRow(); };
+    m_networkSpeedPopover = std::make_unique<NetworkSpeedPopover>(m_networkSpeed);
+    m_networkSpeedItem->onClicked = [this](const ui::PointerEvent &) {
+        const ui::RectF g = m_networkSpeedItem->geometry();
+        const base::Point pos(m_shellWindow->geometry().x() + int(g.x + g.width * 0.5),
+                              m_shellWindow->geometry().y() + int(g.bottom()));
+        m_networkSpeedPopover->toggle(m_shellWindow, pos);
+    };
 
-    m_clipboardItem = m_root->addChild<ClockItem>(this);
+    m_clipboardItem = m_root->addChild<StatusIcon>(this);
     m_clipboardItem->setName("applet:clipboard");
-    m_clipboardItem->setText("Clipboard");
+    m_clipboardItem->setSymbolicIcon("statusbar/clipboard-notes.svg");
+    m_clipboardItem->setToolTip(bayu::i18n::tr("Clipboard (0 items)"));
     m_clipboardItem->onClicked = [this](const ui::PointerEvent &) {
         closePopups();
         if (m_clipboardToggle)
             m_clipboardToggle();
     };
     m_clipboardItem->onPreferredWidthChanged = [this] { layoutRow(); };
+    m_clipboardItem->onEntered = [this] {
+        const size_t count = m_clipboardCount ? m_clipboardCount() : 0;
+        m_clipboardItem->setToolTip(bayu::i18n::trn("Clipboard ({n} item)", "Clipboard ({n} items)", count));
+    };
 
-    m_caffeineItem = m_root->addChild<ClockItem>(this);
-    m_caffeineItem->setName("applet:caffeine");
-    m_caffeineItem->setText(m_caffeine.statusText());
-    m_caffeineItem->onClicked = [this](const ui::PointerEvent &) {
+    m_caffeineItem = m_root->addChild<CaffeineItem>(this);
+    m_caffeineItem->setStatus(m_caffeine.isActive(), m_caffeine.toolTipText());
+    m_caffeineItem->onClicked = [this](const ui::PointerEvent &event) {
+        if (event.button == ui::MouseButton::Right) {
+            showCaffeineMenu();
+            return;
+        }
+        closePopups();
         m_caffeine.toggle();
-        m_caffeineItem->setText(m_caffeine.statusText());
-        layoutRow();
+        updateCaffeineItem();
     };
     m_caffeineItem->onPreferredWidthChanged = [this] { layoutRow(); };
 
@@ -296,6 +318,8 @@ StatusBarWindow::~StatusBarWindow()
     m_updatesChanged.reset();
     if (m_updatesMenu)
         m_updatesMenu->close();
+    if (m_caffeineMenu)
+        m_caffeineMenu->close();
     m_floatAnimation.reset();
     m_panelLayoutSubscriptions.clear();
     m_subscriptions.clear();
@@ -820,9 +844,9 @@ void StatusBarWindow::updateApplets()
     }
     if (m_caffeineItem) {
         m_caffeineItem->setVisible(showCaff);
-        m_caffeineItem->setText(m_caffeine.statusText());
+        updateCaffeineItem();
     }
-    if (showStats || showNet || showCaff) {
+    if (showStats || showNet || showCaff || m_caffeine.isActive()) {
         sampleApplets();
     } else if (m_appletFd >= 0) {
         itimerspec spec {};
@@ -848,9 +872,10 @@ void StatusBarWindow::sampleApplets()
         m_networkSpeedItem->setText("↓ " + NetworkSpeedMonitor::formatRate(stats.rxBytesPerSec) +
                                     " ↑ " + NetworkSpeedMonitor::formatRate(stats.txBytesPerSec));
     }
-    if (showCaff && m_caffeineItem && m_caffeine.checkExpired()) {
-        m_caffeineItem->setText(m_caffeine.statusText());
-    }
+    if (m_caffeine.checkExpired())
+        updateCaffeineItem();
+    else if (showCaff && m_caffeine.isActive())
+        updateCaffeineItem();
     armApplets();
 }
 
@@ -861,18 +886,56 @@ void StatusBarWindow::armApplets()
     const PanelConfig &cfg = m_statusBar->panelConfig();
     const bool showStats = cfg.isEnabled(PanelConfig::kSystemStatsId);
     const bool showNet = cfg.isEnabled(PanelConfig::kNetworkSpeedId);
-    if (!showStats && !showNet)
+    const int caffeineRemaining = m_caffeine.isActive() ? m_caffeine.remainingSeconds() : 0;
+    if (!showStats && !showNet && caffeineRemaining <= 0)
         return;
-    int intervalMs = 2000;
+    int intervalMs = caffeineRemaining > 0 ? 1000 : 10000;
     if (showNet)
         intervalMs = cfg.intervalMs(PanelConfig::kNetworkSpeedId);
     if (showStats)
         intervalMs = std::min(intervalMs, cfg.intervalMs(PanelConfig::kSystemStatsId));
+    // Refresh the countdown tooltip and expire the inhibitor promptly.
     intervalMs = std::clamp(intervalMs, 500, 10000);
     itimerspec spec {};
     spec.it_value.tv_sec = intervalMs / 1000;
     spec.it_value.tv_nsec = (intervalMs % 1000) * 1000000L;
     timerfd_settime(m_appletFd, 0, &spec, nullptr);
+}
+
+void StatusBarWindow::updateCaffeineItem()
+{
+    if (!m_caffeineItem)
+        return;
+    m_caffeineItem->setStatus(m_caffeine.isActive(), m_caffeine.toolTipText());
+    armApplets();
+}
+
+void StatusBarWindow::showCaffeineMenu()
+{
+    const bool open = m_caffeineMenu && m_caffeineMenu->isOpen();
+    closePopups();
+    if (open)
+        return;
+    using bayu::i18n::tr;
+    m_caffeineMenu = std::make_unique<ui::Menu>();
+    m_caffeineMenu->addItem(m_caffeine.statusText(), [] {});
+    m_caffeineMenu->addSeparator();
+    m_caffeineMenu->addItem(tr(m_caffeine.isActive() ? "Deactivate" : "Activate"), [this] {
+        m_caffeine.toggle();
+        updateCaffeineItem();
+    });
+    ui::Menu *durations = m_caffeineMenu->addSubmenu(tr("Activate for"));
+    const std::pair<const char *, int> choices[] = {{"Indefinitely", 0}, {"5 minutes", 300}, {"10 minutes", 600},
+            {"15 minutes", 900}, {"30 minutes", 1800}, {"1 hour", 3600}, {"2 hours", 7200}, {"5 hours", 18000}};
+    for (const auto &[label, seconds] : choices)
+        durations->addItem(tr(label), [this, seconds] {
+            m_caffeine.enable(seconds);
+            updateCaffeineItem();
+        });
+    m_caffeineItem->setChecked(true);
+    m_caffeineMenu->onClosed = [this] { m_caffeineItem->setChecked(false); };
+    m_caffeineMenu->setAvailableGeometry(availableGeometry());
+    m_caffeineMenu->popupFor(m_caffeineItem);
 }
 
 void StatusBarWindow::addPanels(StatusBarPanels *panels)
@@ -959,6 +1022,8 @@ void StatusBarWindow::closePopups()
     m_tray->closeMenu();
     if (m_updatesMenu)
         m_updatesMenu->close();
+    if (m_caffeineMenu)
+        m_caffeineMenu->close();
 }
 
 StatusBarMenuBarHost StatusBarWindow::menuBarHost()

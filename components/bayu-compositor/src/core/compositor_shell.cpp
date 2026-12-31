@@ -710,7 +710,9 @@ void CompositorShell::initShell()
     shell::StatusBar *statusBarService = statusBar.get();
     auto *bar = m_shell->addComponent(
             std::make_unique<shell::StatusBarWindow>(m_shell.get(), std::move(statusBar)));
-    bar->setClipboardToggle([clipboard] { clipboard->toggle(); });
+    bar->setClipboardToggle([clipboard] { clipboard->toggle(); }, [clipboard] {
+        return clipboard->history().store().entries().size();
+    });
     const auto idleInhibition = m_globals->idleInhibition()->weakPtr();
     bar->setCaffeineInhibition(
             [idleInhibition] {

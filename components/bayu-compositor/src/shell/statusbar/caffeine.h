@@ -40,6 +40,7 @@ public:
     bool checkExpired();
 
     std::string statusText() const;
+    std::string toolTipText() const;
 
 private:
     bool m_active = false;

@@ -64,12 +64,23 @@ bool CaffeineController::checkExpired()
 std::string CaffeineController::statusText() const
 {
     if (!m_active)
-        return "Caffeine OFF";
+        return "Caffeine is inactive";
     const int rem = remainingSeconds();
-    if (m_durationSeconds <= 0 || rem <= 0)
-        return "Caffeine ON";
+    if (m_durationSeconds <= 0)
+        return "Caffeine is active (Indefinitely)";
     const int mins = (rem + 59) / 60;
-    return "Caffeine " + std::to_string(mins) + "m";
+    return "Caffeine is active (" + std::to_string(mins) + "m remaining)";
+}
+
+std::string CaffeineController::toolTipText() const
+{
+    if (!m_active)
+        return "Caffeine: Inactive";
+    if (m_durationSeconds <= 0)
+        return "Caffeine: Active (Indefinitely)";
+    const int rem = remainingSeconds();
+    const int mins = (rem + 59) / 60;
+    return "Caffeine: Active (" + std::to_string(mins) + "m remaining)";
 }
 
 } // namespace bayu::shell

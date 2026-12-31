@@ -1586,12 +1586,20 @@ void AuthScreen::setBlocked(bool blocked)
     if (blocked == m_blocked)
         return;
     m_blocked = blocked;
+    if (m_blocked) {
+        if (m_controller->failed())
+            m_controller->reset();
+        m_password->clear();
+        focusPassword();
+    }
     tick();
 }
 
 void AuthScreen::setKeyboardFocused(bool focused)
 {
     m_password->setKeyboardFocused(focused);
+    if (focused)
+        focusPassword();
 }
 
 void AuthScreen::focusPassword()

@@ -88,6 +88,7 @@ static base::json::Value entryToJson(const ClipboardEntry &entry)
         files.push_back(file);
     value.insert("files", std::move(files));
     value.insert("imageType", entry.imageType);
+    value.insert("pinned", entry.pinned);
     return value;
 }
 
@@ -107,6 +108,7 @@ static ClipboardEntry entryFromJson(const base::json::Value &value)
             entry.files.push_back(file.toString());
     }
     entry.imageType = value["imageType"].toString();
+    entry.pinned = value["pinned"].toBool();
     return entry;
 }
 
@@ -353,6 +355,16 @@ void ClipboardStore::remove(const std::string &key)
     changed();
 }
 
+void ClipboardStore::togglePin(const std::string &key)
+{
+    const int index = indexOf(key);
+    if (index < 0)
+        return;
+    m_entries[size_t(index)].pinned = !m_entries[size_t(index)].pinned;
+    save();
+    changed();
+}
+
 void ClipboardStore::clear()
 {
     if (m_entries.empty())
@@ -361,6 +373,26 @@ void ClipboardStore::clear()
     for (const ClipboardEntry &entry : m_entries)
         paths.push_back(bodyPath(entry.key));
     m_entries.clear();
+    fileThread().post([paths] {
+        std::error_code error;
+        for (const std::string &path : paths)
+            fs::remove(path, error);
+    });
+    save();
+    changed();
+}
+
+void ClipboardStore::clearUnpinned()
+{
+    std::vector<std::string> paths;
+    std::erase_if(m_entries, [&](const ClipboardEntry &entry) {
+        if (entry.pinned)
+            return false;
+        paths.push_back(bodyPath(entry.key));
+        return true;
+    });
+    if (paths.empty())
+        return;
     fileThread().post([paths] {
         std::error_code error;
         for (const std::string &path : paths)

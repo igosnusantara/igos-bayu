@@ -82,12 +82,21 @@ void ClipboardHistoryModel::setFilterText(const std::string &text)
     modelReset();
 }
 
+void ClipboardHistoryModel::setPinnedOnly(bool pinnedOnly)
+{
+    if (m_pinnedOnly == pinnedOnly)
+        return;
+    m_pinnedOnly = pinnedOnly;
+    rebuild();
+    modelReset();
+}
+
 void ClipboardHistoryModel::rebuild()
 {
     m_rows.clear();
     const auto &entries = m_store.entries();
     for (size_t i = 0; i < entries.size(); ++i) {
-        if (matches(entries[i], m_filterText))
+        if ((!m_pinnedOnly || entries[i].pinned) && matches(entries[i], m_filterText))
             m_rows.push_back(i);
     }
     lookUpIcons();
@@ -257,6 +266,11 @@ void ClipboardHistory::copy(int row)
 void ClipboardHistory::remove(int row)
 {
     m_store.remove(m_model.keyAt(row));
+}
+
+void ClipboardHistory::togglePin(const std::string &key)
+{
+    m_store.togglePin(key);
 }
 
 void ClipboardHistory::clear()

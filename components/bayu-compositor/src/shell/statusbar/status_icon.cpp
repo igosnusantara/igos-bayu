@@ -71,17 +71,30 @@ StatusIcon::StatusIcon(BarContext *bar)
 
 void StatusIcon::setIconName(std::string name)
 {
-    if (name == m_iconName && m_glyph.empty())
+    if (name == m_iconName && m_glyph.empty() && m_symbolicFile.empty())
         return;
+    m_symbolicFile.clear();
     m_iconName = std::move(name);
     m_glyph.clear();
     updateIcon();
+}
+
+void StatusIcon::setSymbolicIcon(std::string file)
+{
+    if (m_symbolicFile == file && m_glyph.empty())
+        return;
+    m_iconName.clear();
+    m_glyph.clear();
+    m_symbolicFile = std::move(file);
+    updateIcon();
+    updateContent();
 }
 
 void StatusIcon::setGlyph(std::string name)
 {
     if (name == m_glyph)
         return;
+    m_symbolicFile.clear();
     m_glyph = std::move(name);
     updateIcon();
 }
@@ -130,17 +143,31 @@ void StatusIcon::showNetwork(const StatusBarIndicators::Network &network)
     const bool wired = network.wiredConnected
             && (network.wiredPrimary || network.wirelessName.empty());
 
+    std::string tooltip;
     if (wired) {
-        setGlyph("network-upload-download");
+        setGlyph(network.wiredIcon.empty() ? "network-wired-activated" : network.wiredIcon);
+        tooltip = "Ethernet (Connected)";
+        if (!network.wirelessName.empty())
+            tooltip += " · Wi-Fi: " + network.wirelessName;
     } else if (network.hotspotActive) {
         setGlyph("network-wireless-hotspot");
+        tooltip = "Hotspot (Active)";
     } else if (network.wirelessEnabled) {
-        setGlyph(network.wirelessName.empty() ? "network-wireless-connected-00" : "network-upload-download");
+        if (network.wirelessName.empty()) {
+            setGlyph("network-wireless-connected-00");
+            tooltip = "Wi-Fi (Disconnected)";
+        } else {
+            setGlyph(network.wirelessIcon.empty() ? "network-wireless-connected-100" : network.wirelessIcon);
+            tooltip = "Wi-Fi: " + network.wirelessName + " (Connected)";
+        }
     } else if (network.wiredHwEnabled) {
         setGlyph(network.wiredIcon.empty() ? "network-wired-unavailable" : network.wiredIcon);
+        tooltip = "Network (Offline)";
     } else if (network.wirelessHwEnabled) {
         setGlyph("network-wireless-disabled");
+        tooltip = "Wi-Fi (Off)";
     }
+    setToolTip(tooltip);
     setVisible(network.wirelessHwEnabled || network.wiredHwEnabled || network.wiredConnected);
 }
 
@@ -164,7 +191,9 @@ void StatusIcon::updateContent()
 
 void StatusIcon::updateIcon()
 {
-    if (!m_glyph.empty()) {
+    if (!m_symbolicFile.empty()) {
+        m_icon->setSource(shellDataFile(m_symbolicFile), true);
+    } else if (!m_glyph.empty()) {
         m_icon->setGlyph(m_glyph);
     } else {
         const char *variant = bar()->lightContents() ? "statusbar/dark/" : "statusbar/light/";
@@ -240,6 +269,43 @@ void ClockItem::updateLook()
 void ClockItem::layout()
 {
     m_label->setGeometry(centred(m_label->sizeHint()));
+}
+
+CaffeineItem::CaffeineItem(BarContext *bar)
+    : BarItem(bar)
+{
+    setName("applet:caffeine");
+    setInsets(BarContext::kSmallSpacing, BarContext::kSmallSpacing);
+    setGlyphWidth(BarContext::kIconSize);
+    m_icon = addChild<BarIcon>();
+    updateLook();
+}
+
+void CaffeineItem::setActive(bool active)
+{
+    setStatus(active, active ? "Caffeine: Active" : "Caffeine: Inactive");
+}
+
+void CaffeineItem::setStatus(bool active, std::string toolTip)
+{
+    if (m_active != active) {
+        m_active = active;
+        updateLook();
+    }
+    setToolTip(std::move(toolTip));
+}
+
+void CaffeineItem::updateLook()
+{
+    m_icon->setSource(shellDataFile(m_active ? "statusbar/caffeine-on.svg" : "statusbar/caffeine-off.svg"), true);
+    m_icon->setColor(bar()->textColor());
+    m_icon->setDropShadow(bar()->lightContents());
+    barChanged();
+}
+
+void CaffeineItem::layout()
+{
+    m_icon->setGeometry(centred({BarContext::kIconSize, BarContext::kIconSize}));
 }
 
 StopItem::StopItem(BarContext *bar)

@@ -19,9 +19,11 @@
 #include "shell/statusbar/bar_item.h"
 #include "shell/statusbar/caffeine.h"
 #include "shell/statusbar/network_speed.h"
+#include "shell/statusbar/network_speed_popover.h"
 #include "shell/statusbar/status_bar_menu_bar.h"
 #include "shell/statusbar/status_bar_panels.h"
 #include "shell/statusbar/system_stats.h"
+#include "shell/statusbar/system_stats_popover.h"
 
 namespace bayu::ui {
 class Animation;
@@ -31,6 +33,7 @@ class Menu;
 namespace bayu::shell {
 
 class ClockItem;
+class CaffeineItem;
 class DeviceUsage;
 class DockModel;
 class PanelTasks;
@@ -113,7 +116,11 @@ public:
     std::function<void()> onStopRecording;
     void setAgentControl(bool active);
     std::function<void()> onStopAgentControl;
-    void setClipboardToggle(std::function<void()> toggle) { m_clipboardToggle = std::move(toggle); }
+    void setClipboardToggle(std::function<void()> toggle, std::function<size_t()> count)
+    {
+        m_clipboardToggle = std::move(toggle);
+        m_clipboardCount = std::move(count);
+    }
     void setCaffeineInhibition(std::function<void()> acquire, std::function<void()> release)
     {
         m_caffeine.setInhibitionCallbacks(std::move(acquire), std::move(release));
@@ -168,6 +175,8 @@ private:
     void updateApplets();
     void sampleApplets();
     void armApplets();
+    void showCaffeineMenu();
+    void updateCaffeineItem();
     StatusBarPanels *panelsFor(StatusBarPanels::Panel panel) const;
     BarItem *itemFor(StatusBarPanels::Panel panel) const;
     void updateChecked();
@@ -190,12 +199,16 @@ private:
     SystemTrayView *m_tray = nullptr;
     ClockItem *m_systemStatsItem = nullptr;
     ClockItem *m_networkSpeedItem = nullptr;
-    ClockItem *m_clipboardItem = nullptr;
-    ClockItem *m_caffeineItem = nullptr;
+    StatusIcon *m_clipboardItem = nullptr;
+    CaffeineItem *m_caffeineItem = nullptr;
     SystemStatsMonitor m_systemStats;
+    std::unique_ptr<SystemStatsPopover> m_systemStatsPopover;
     NetworkSpeedMonitor m_networkSpeed;
+    std::unique_ptr<NetworkSpeedPopover> m_networkSpeedPopover;
     CaffeineController m_caffeine;
+    std::unique_ptr<ui::Menu> m_caffeineMenu;
     std::function<void()> m_clipboardToggle;
+    std::function<size_t()> m_clipboardCount;
     int m_appletFd = -1;
     int m_appletWatch = 0;
     StatusIcon *m_tiling = nullptr;

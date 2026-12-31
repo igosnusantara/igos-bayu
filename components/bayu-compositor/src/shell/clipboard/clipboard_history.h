@@ -34,6 +34,7 @@ public:
     std::string keyAt(int row) const;
 
     void setFilterText(const std::string &text);
+    void setPinnedOnly(bool pinnedOnly);
     bool historyEmpty() const { return m_store.entries().empty(); }
 
     // "text", "image" or "files".
@@ -52,6 +53,7 @@ private:
 
     ClipboardStore &m_store;
     std::string m_filterText;
+    bool m_pinnedOnly = false;
     // Indices into the store's entries.
     std::vector<size_t> m_rows;
     std::map<std::string, std::string> m_icons;
@@ -92,6 +94,7 @@ public:
     // Puts it on the clipboard only.
     void copy(int row);
     void remove(int row);
+    void togglePin(const std::string &key);
     void clear();
     void toggle();
 

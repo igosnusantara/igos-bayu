@@ -16,6 +16,7 @@
 #include "ui/keys.h"
 #include "ui/label.h"
 #include "ui/list_view.h"
+#include "ui/menu.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 #include "ui/window.h"
@@ -94,12 +95,16 @@ public:
         , m_thumbnail(addChild<ui::ImageView>())
         , m_fileIcon(addChild<ui::ImageView>())
         , m_title(addChild<ui::Label>())
+        , m_pin(addChild<ui::Label>())
     {
         m_thumbnail->setFillMode(ui::ImageView::FillMode::Stretch);
         m_fileIcon->setFillMode(ui::ImageView::FillMode::PreserveAspectFit);
         m_title->setVerticallyCentered(true);
         m_title->setElide(ui::Label::Elide::Right);
         m_title->setFadesWhenDisabled(false);
+        m_pin->setVerticallyCentered(true);
+        m_pin->setTextAlignment(ui::Label::TextAlignment::Center);
+        m_pin->setFadesWhenDisabled(false);
         setTracksHover(true);
     }
 
@@ -108,6 +113,10 @@ public:
         m_row = row;
         m_selected = selected;
         const ClipboardEntry &entry = model.entry(row);
+        m_pin->setText(entry.pinned ? "★" : "☆");
+        m_pin->setColor(entry.pinned ? ui::Theme::current().highlight : ui::Theme::current().disabledText);
+        m_pin->setFontSize(ui::Theme::current().fontSize() * 1.2);
+        m_pin->setFontFamily(ui::Theme::current().fontFamily);
         m_kind = entry.kind;
         m_title->setText(model.title(row));
         const ui::Theme &theme = ui::Theme::current();
@@ -157,6 +166,8 @@ protected:
         const double size = ClipboardPickerView::kIconSize;
         const double left = ClipboardPickerView::kPadding;
         const double width = geometry().width - 2 * left;
+        constexpr double pinWidth = 28;
+        m_pin->setGeometry({geometry().width - left - pinWidth, 0, pinWidth, geometry().height});
         const double iconY = (geometry().height - size) / 2;
         const ui::SizeF fit = fitted(m_thumbnailSize.width, m_thumbnailSize.height, size, size);
         m_thumbnail->setGeometry({left + (size - fit.width) / 2, iconY + (size - fit.height) / 2, fit.width,
@@ -164,7 +175,7 @@ protected:
         m_fileIcon->setGeometry({left, iconY, size, size});
         // A Row with 8 between the icon and the title.
         const double textLeft = m_kind == ClipboardEntry::Kind::Text ? left : left + size + 8;
-        m_title->setGeometry({textLeft, 0, std::max(0.0, width - (textLeft - left)), geometry().height});
+        m_title->setGeometry({textLeft, 0, std::max(0.0, width - (textLeft - left) - pinWidth - 4), geometry().height});
     }
 
     void paint(ui::Painter &painter) override
@@ -173,6 +184,8 @@ protected:
             painter.drawRoundedRect(localRect(), {ClipboardPickerView::kRowRadius, 0, ui::themeCorners()},
                                     ui::Theme::current().highlight);
         }
+        const ui::Color ink = hairlineColor();
+        painter.drawRoundedRect({8, geometry().height - 1, std::max(0.0, geometry().width - 16), 1}, {}, ink);
     }
 
     void hoverMove(const ui::PointerEvent &event) override
@@ -190,8 +203,12 @@ protected:
     {
         const bool clicked = m_pressed && localRect().contains(event.position);
         m_pressed = false;
-        if (clicked)
-            m_picker->rowClicked(m_row);
+        if (clicked) {
+            if (event.position.x >= geometry().width - 40)
+                m_picker->togglePin(m_row);
+            else
+                m_picker->rowClicked(m_row);
+        }
     }
 
 private:
@@ -199,6 +216,7 @@ private:
     ui::ImageView *m_thumbnail;
     ui::ImageView *m_fileIcon;
     ui::Label *m_title;
+    ui::Label *m_pin;
     int m_row = -1;
     bool m_selected = false;
     bool m_pressed = false;
@@ -303,6 +321,9 @@ ClipboardPickerView::ClipboardPickerView(ClipboardHistory &history)
     , m_previewText(m_preview->addChild<ui::Label>())
     , m_previewImage(m_preview->addChild<ui::ImageView>())
     , m_empty(addChild<ui::Label>())
+    , m_allTab(addChild<ui::Button>(tr("All")))
+    , m_pinnedTab(addChild<ui::Button>(tr("Pinned")))
+    , m_actionsButton(addChild<ui::Button>("…"))
     , m_overlay(addChild<Overlay>(this))
 {
     // The whole header row is the field, for the pointer too.
@@ -316,6 +337,16 @@ ClipboardPickerView::ClipboardPickerView(ClipboardHistory &history)
         m_list->setScrollPosition({0, 0});
         modelChanged();
     };
+    m_allTab->onClicked = [this] { setPinnedTab(false); };
+    m_pinnedTab->onClicked = [this] { setPinnedTab(true); };
+    m_actionsButton->setToolTip(tr("Clipboard actions"));
+    m_actionsButton->onClicked = [this] {
+        m_actionsMenu = std::make_unique<ui::Menu>();
+        m_actionsMenu->addItem(tr("Clear unpinned"), [this] { m_history.store().clearUnpinned(); });
+        m_actionsMenu->addItem(tr("Clear all"), [this] { m_history.clear(); });
+        m_actionsMenu->popupFor(m_actionsButton);
+    };
+    setPinnedTab(false);
 
     m_list->setClipsChildren(true);
     m_list->setElastic(false);
@@ -351,6 +382,10 @@ ClipboardPickerView::ClipboardPickerView(ClipboardHistory &history)
 void ClipboardPickerView::retranslate()
 {
     m_filter->setPlaceholder(tr("Search Clipboard"));
+    m_allTab->setText(tr("All"));
+    m_pinnedTab->setText(tr("Pinned"));
+    setPinnedTab(m_pinnedTabSelected);
+    m_actionsButton->setToolTip(tr("Clipboard actions"));
     m_overlay->retranslate();
     m_list->reload();
     updatePreview();
@@ -377,6 +412,8 @@ void ClipboardPickerView::reset()
     if (!m_filter->text().empty())
         m_filter->setText({});
     m_history.model().setFilterText({});
+    m_pinnedTabSelected = false;
+    m_history.model().setPinnedOnly(false);
     m_currentIndex = 0;
     m_pointerKnown = false;
     m_previewScale = 0;
@@ -428,7 +465,27 @@ bool ClipboardPickerView::pointerMoved(ui::PointF windowPosition)
 
 void ClipboardPickerView::rowClicked(int row)
 {
-    m_history.paste(row);
+    m_history.copy(row);
+}
+
+void ClipboardPickerView::togglePin(int row)
+{
+    m_history.togglePin(m_history.model().keyAt(row));
+}
+
+void ClipboardPickerView::setPinnedTab(bool pinned)
+{
+    if (m_pinnedTabSelected == pinned) {
+        m_allTab->setText(pinned ? tr("All") : tr("All") + std::string("  •"));
+        m_pinnedTab->setText(pinned ? tr("Pinned") + std::string("  •") : tr("Pinned"));
+        return;
+    }
+    m_pinnedTabSelected = pinned;
+    m_allTab->setText(pinned ? tr("All") : tr("All") + std::string("  •"));
+    m_pinnedTab->setText(pinned ? tr("Pinned") + std::string("  •") : tr("Pinned"));
+    m_currentIndex = 0;
+    m_history.model().setPinnedOnly(pinned);
+    m_list->setScrollPosition({0, 0});
 }
 
 const ui::Bitmap *ClipboardPickerView::thumbnail(const std::string &key)
@@ -525,7 +582,8 @@ void ClipboardPickerView::updateEmpty()
 {
     ClipboardHistoryModel &model = m_history.model();
     m_empty->setVisible(model.count() == 0);
-    m_empty->setText(model.historyEmpty() ? tr("Clipboard Is Empty") : tr("No Results"));
+    m_empty->setText(m_pinnedTabSelected ? tr("No pinned items")
+                                        : (model.historyEmpty() ? tr("No clipboard history") : tr("No Results")));
 }
 
 void ClipboardPickerView::updatePreview()
@@ -569,7 +627,15 @@ void ClipboardPickerView::layout()
 {
     const double width = geometry().width;
     const double height = geometry().height;
-    m_filter->setGeometry({double(kPadding), double(kPadding), width - 2 * kPadding, double(kHeaderHeight)});
+    const double buttonY = kPadding;
+    const double buttonHeight = 30;
+    const double allWidth = m_allTab->sizeHint().width;
+    const double pinnedWidth = m_pinnedTab->sizeHint().width;
+    m_allTab->setGeometry({double(kPadding), buttonY, allWidth, buttonHeight});
+    m_pinnedTab->setGeometry({double(kPadding) + allWidth + 4, buttonY, pinnedWidth, buttonHeight});
+    const double actionsWidth = std::max(36.0, m_actionsButton->sizeHint().width);
+    m_actionsButton->setGeometry({width - kPadding - actionsWidth, buttonY, actionsWidth, buttonHeight});
+    m_filter->setGeometry({double(kPadding), double(kPadding + 34), width - 2 * kPadding, double(kHeaderHeight - 34)});
 
     // The body below the divider, one padding in.
     const double bodyX = kPadding;
