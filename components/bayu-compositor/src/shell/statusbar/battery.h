@@ -59,7 +59,7 @@ private:
     std::function<std::shared_ptr<upower::BatteryStatus>()> m_make;
     base::dbus::NameWatch m_owner;
     std::string m_path;
-    bool m_showPercentage = false;
+    bool m_showPercentage = true;
     bool m_showPercentageSet = false;
     base::Job m_load;
     std::vector<base::Subscription> m_subscriptions;

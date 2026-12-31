@@ -18,7 +18,7 @@ Battery::Battery(std::shared_ptr<upower::BatteryStatus> status, std::string path
     subscribe();
 
     m_load = runOnFileThread(
-            [path = m_path] { return base::Settings(path).boolValue("Statusbar/BatteryPercentage", false); },
+            [path = m_path] { return base::Settings(path).boolValue("Statusbar/BatteryPercentage", true); },
             [this](bool show) {
                 // A choice made while the file was read stays.
                 if (m_showPercentageSet || show == m_showPercentage)
