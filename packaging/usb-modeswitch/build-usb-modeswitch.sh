@@ -9,6 +9,8 @@
 #   MODESWITCH_CACHE=~/.cache/bayu-usb-modeswitch
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/../..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
 MODESWITCH=${MODESWITCH:-2.6.2-6.fc45}
 MODESWITCH_DATA=${MODESWITCH_DATA:-20191128-16.fc45}
 CACHE=${MODESWITCH_CACHE:-$HOME/.cache/bayu-usb-modeswitch}/$MODESWITCH-$MODESWITCH_DATA
@@ -20,14 +22,28 @@ if ! compgen -G "$CACHE/usb_modeswitch-data-*.rpm" >/dev/null; then
   work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT
   curl -fL -o "$work/usb_modeswitch.src.rpm" "$(srpm usb_modeswitch "$MODESWITCH")"
   curl -fL -o "$work/usb_modeswitch-data.src.rpm" "$(srpm usb_modeswitch-data "$MODESWITCH_DATA")"
-  podman run --rm -v "$work":/work:Z bayu-builder bash -euc '
-    for srpm in /work/*.src.rpm; do
-      dnf -y -q builddep "$srpm" >/dev/null
-      rpmbuild --rebuild "$srpm" --define "_topdir /tmp/top" --define "dist .el10.bayu" --define "debug_package %{nil}"
+  if is_native; then
+    topdir=${RPM_TOPDIR:-$HOME/rpmbuild}
+    mkdir -p "$topdir"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+    for srpm in "$work"/*.src.rpm; do
+      as_root dnf -y -q builddep "$srpm" >/dev/null
+      rpmbuild --rebuild "$srpm" --define "_topdir $topdir" --define "dist .el10.bayu" --define "debug_package %{nil}"
     done
-    cp /tmp/top/RPMS/*/*.rpm /work/'
+    cp "$topdir"/RPMS/*/usb_modeswitch*.rpm "$work/"
+  else
+    podman run --rm -v "$work":/work:Z bayu-builder bash -euc '
+      for srpm in /work/*.src.rpm; do
+        dnf -y -q builddep "$srpm" >/dev/null
+        rpmbuild --rebuild "$srpm" --define "_topdir /tmp/top" --define "dist .el10.bayu" --define "debug_package %{nil}"
+      done
+      cp /tmp/top/RPMS/*/*.rpm /work/'
+  fi
   cp "$work"/*.x86_64.rpm "$work"/*.noarch.rpm "$CACHE/"
 fi
 cp "$CACHE"/*.rpm "$ROOT/out/repo/"
-podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+if is_native; then
+  createrepo_c -q --update "$ROOT/out/repo"
+else
+  podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+fi
 ls -l "$CACHE"

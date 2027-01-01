@@ -13,6 +13,16 @@
 #   test-kernel.sh KERNEL_RPMS_DIR WL_RPMS_DIR
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/../..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
+if is_native; then
+  cat >&2 <<'EOF'
+ERROR: packaging/kernel/test-kernel.sh tidak boleh dijalankan dalam mode native langsung di host!
+Skrip ini memodifikasi /lib/modules, /etc/yum.repos.d, dan membuat user 'builder'.
+Jalankan dalam mode podman atau di dalam VM/chroot terisolasi.
+EOF
+  exit 1
+fi
 KERNEL_DIR=$(realpath "$1")
 WL_DIR=$(realpath "$2")
 work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT

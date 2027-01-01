@@ -13,7 +13,54 @@
 #   driver-db.sh KERNEL_RPMS_DIR > drivers.db
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/../..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
 KERNEL_DIR=$(realpath "$1")
+
+run_driver_db() {
+  local kernel_dir=$1 src_dir=$2 tmp
+  tmp=$(mktemp -d)
+  (
+    cd "$tmp"
+    for rpm in "$kernel_dir"/kernel-modules*.rpm; do
+      # Not internal: the tests of the kernel.
+      case $rpm in *-devel-*|*-debug-*|*-matched-*|*-internal-*) continue ;; esac
+      name=$(rpm -qp --qf "%{NAME}" "$rpm")
+      mkdir -p "m/$name" && (cd "m/$name" && rpm2archive - < "$rpm" | tar xz --wildcards "*.ko*" 2>/dev/null || true)
+    done
+
+    # The firmware files of the repositories and their packages.
+    for p in $(dnf -q repoquery --qf "%{name}\n" "*firmware*" 2>/dev/null | grep . | sort -u); do
+      dnf -q repoquery -l "$p" 2>/dev/null | sed -n "s|^/usr/lib/firmware/||p" |
+        sed -E "s/\.(xz|zst)$//" | sed "s|$|\t$p|"
+    done | sort -u > firmware-files
+
+    echo "# Bayu driver database, from $(basename "$(ls "$kernel_dir"/kernel-core-*.rpm | head -1)" .rpm)"
+    echo "# Written by packaging/kernel/driver-db.sh; see there."
+    for package in m/*; do
+      name=${package#m/}
+      find "$package" -name "*.ko*" | sort | while read -r ko; do
+        module=$(basename "$ko"); module=${module%%.ko*}; module=${module//-/_}
+        modinfo -F firmware "$ko" 2>/dev/null | while read -r file; do
+          owner=$(awk -F "\t" -v f="$file" "\$1 == f {print \$2; exit}" firmware-files)
+          if [ -n "$owner" ]; then printf "firmware\t%s\t%s\t%s\n" "$module" "$file" "$owner"; fi
+        done
+        case $name in kernel-modules|kernel-modules-core) continue ;; esac
+        printf "module\t%s\t%s\n" "$module" "$name"
+        modinfo -F alias "$ko" 2>/dev/null | grep -v "^of:\|^acpi\*" | while read -r alias; do
+          printf "alias\t%s\t%s\n" "$alias" "$module"
+        done
+      done
+    done | sort -u
+    grep -v "^#" "$src_dir/proprietary-drivers" | grep . | sed "s/^/proprietary\t/"
+  )
+  rm -rf "$tmp"
+}
+
+if is_native; then
+  run_driver_db "$KERNEL_DIR" "$ROOT/packaging/kernel"
+  exit 0
+fi
 
 podman run --rm -v "$KERNEL_DIR":/kernel:ro,Z -v "$ROOT/packaging/kernel":/src:ro,Z bayu-builder bash -euc '
   cd /tmp

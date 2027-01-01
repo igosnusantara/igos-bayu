@@ -10,6 +10,8 @@
 # which a snapshot of its tag sorts below.
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
 cd "$ROOT"
 
 usage() {
@@ -92,7 +94,9 @@ else
   fi
 fi
 
-git config --global --add safe.directory "$ROOT"
+if ! is_native || [[ $(stat -c %u "$ROOT" 2>/dev/null || echo -1) != "$EUID" ]]; then
+  git config --global --add safe.directory "$ROOT"
+fi
 
 if tag=$(git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null); then
   version=${tag#v}; release=1
@@ -106,8 +110,14 @@ release=${BAYU_RELEASE:-$release}
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
 log "Versi target: bayu-$version-$release (TARGET=$TARGET)"
-top=$(mktemp -d)
-mkdir -p "$top/SOURCES"
+if [[ -n ${RPM_TOPDIR:-} ]]; then
+  top=$RPM_TOPDIR
+  cleanup_top=0
+else
+  top=$(mktemp -d)
+  cleanup_top=1
+fi
+mkdir -p "$top"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 log "Membuat tarball source dari HEAD (git archive)..."
 git archive --format=tar.gz --prefix="bayu-$version/" -o "$top/SOURCES/bayu-$version.tar.gz" HEAD
 skia=components/bayu-toolkit/third_party
@@ -138,5 +148,7 @@ rpmbuild -ba packaging/bayu-desktop.spec --define "_topdir $top" \
 log "Menyalin hasil SRPM/RPM ke out/rpms/..."
 mkdir -p out/rpms
 cp -v "$top"/SRPMS/*.src.rpm "$top"/RPMS/*/*.rpm out/rpms/
-rm -rf "$top"
+if ((cleanup_top)); then
+  rm -rf "$top"
+fi
 ls -lh out/rpms

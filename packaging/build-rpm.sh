@@ -4,6 +4,8 @@
 # as a dnf repository in out/repo. Icons, themes and wallpapers are noarch.
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
 cd "$ROOT"
 
 usage() {
@@ -118,47 +120,64 @@ esac
 
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
-mkdir -p "$DNF_CACHE_DIR"
-build_context=$(mktemp -d)
-trap 'rm -rf "$build_context"' EXIT
-cp packaging/Containerfile packaging/bayu-desktop.spec "$build_context/"
-mkdir -p "$build_context/repos.d"
-shopt -s nullglob
-repo_configs=(builder/repos.d/*.repo builder/repos.d/*.conf)
-if ((${#repo_configs[@]} == 0)); then
-  echo "ERROR: Tidak ada file repositori .repo atau .conf di builder/repos.d/" >&2
-  exit 1
-fi
-declare -A repo_names=()
-for repo_config in "${repo_configs[@]}"; do
-  repo_name=$(basename "${repo_config%.*}")
-  if [[ -n ${repo_names[$repo_name]+x} ]]; then
-    echo "ERROR: Konfigurasi duplikat untuk repo '$repo_name' (.repo dan .conf)" >&2
+if is_native; then
+  log "[1/3] Mode native: menjalankan packaging/rpmbuild.sh langsung di host (TARGET=$TARGET)..."
+  env TARGET="$TARGET" \
+    ${BAYU_VERSION:+BAYU_VERSION="$BAYU_VERSION"} \
+    ${BAYU_RELEASE:+BAYU_RELEASE="$BAYU_RELEASE"} \
+    "$ROOT/packaging/rpmbuild.sh"
+
+  log "[2/3] Menyalin RPM ke out/repo/..."
+  shopt -s nullglob
+  rpms=(out/rpms/*.x86_64.rpm out/rpms/*.noarch.rpm)
+  ((${#rpms[@]} > 0)) || { echo "ERROR: Tidak ada RPM hasil build di out/rpms/" >&2; exit 1; }
+  mkdir -p out/repo && cp -v "${rpms[@]}" out/repo/
+
+  log "[3/3] Memperbarui metadata repodata dengan createrepo_c..."
+  createrepo_c -v --update "$ROOT/out/repo"
+else
+  mkdir -p "$DNF_CACHE_DIR"
+  build_context=$(mktemp -d)
+  trap 'rm -rf "$build_context"' EXIT
+  cp packaging/Containerfile packaging/bayu-desktop.spec "$build_context/"
+  mkdir -p "$build_context/repos.d"
+  shopt -s nullglob
+  repo_configs=(builder/repos.d/*.repo builder/repos.d/*.conf)
+  if ((${#repo_configs[@]} == 0)); then
+    echo "ERROR: Tidak ada file repositori .repo atau .conf di builder/repos.d/" >&2
     exit 1
   fi
-  repo_names[$repo_name]=1
-  cp "$repo_config" "$build_context/repos.d/$repo_name.repo"
-done
-log "[1/4] Build container image bayu-builder (repos dari builder/repos.d/*.repo dan *.conf, DNF_OFFLINE=$DNF_OFFLINE, cache=$DNF_CACHE_DIR)..."
-log "      (tahap 'COMMIT bayu-builder' di akhir bisa memakan beberapa menit di WSL2)"
-podman build --progress=plain -t bayu-builder \
-  --build-arg DNF_OFFLINE="$DNF_OFFLINE" \
-  -v "$DNF_CACHE_DIR":/var/cache/dnf:Z \
-  -f "$build_context/Containerfile" "$build_context"
+  declare -A repo_names=()
+  for repo_config in "${repo_configs[@]}"; do
+    repo_name=$(basename "${repo_config%.*}")
+    if [[ -n ${repo_names[$repo_name]+x} ]]; then
+      echo "ERROR: Konfigurasi duplikat untuk repo '$repo_name' (.repo dan .conf)" >&2
+      exit 1
+    fi
+    repo_names[$repo_name]=1
+    cp "$repo_config" "$build_context/repos.d/$repo_name.repo"
+  done
+  log "[1/4] Build container image bayu-builder (repos dari builder/repos.d/*.repo dan *.conf, DNF_OFFLINE=$DNF_OFFLINE, cache=$DNF_CACHE_DIR)..."
+  log "      (tahap 'COMMIT bayu-builder' di akhir bisa memakan beberapa menit pada sebagian lingkungan)"
+  podman build --progress=plain -t bayu-builder \
+    --build-arg DNF_OFFLINE="$DNF_OFFLINE" \
+    -v "$DNF_CACHE_DIR":/var/cache/dnf:Z \
+    -f "$build_context/Containerfile" "$build_context"
 
-log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (TARGET=$TARGET)..."
-podman run --rm -e TARGET="$TARGET" \
-  ${BAYU_VERSION:+-e BAYU_VERSION="$BAYU_VERSION"} \
-  ${BAYU_RELEASE:+-e BAYU_RELEASE="$BAYU_RELEASE"} \
-  -v "$ROOT":/src:Z -w /src bayu-builder packaging/rpmbuild.sh
+  log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (TARGET=$TARGET)..."
+  podman run --rm -e TARGET="$TARGET" \
+    ${BAYU_VERSION:+-e BAYU_VERSION="$BAYU_VERSION"} \
+    ${BAYU_RELEASE:+-e BAYU_RELEASE="$BAYU_RELEASE"} \
+    -v "$ROOT":/src:Z -w /src bayu-builder packaging/rpmbuild.sh
 
-log "[3/4] Menyalin RPM ke out/repo/..."
-shopt -s nullglob
-rpms=(out/rpms/*.x86_64.rpm out/rpms/*.noarch.rpm)
-mkdir -p out/repo && cp -v "${rpms[@]}" out/repo/
+  log "[3/4] Menyalin RPM ke out/repo/..."
+  shopt -s nullglob
+  rpms=(out/rpms/*.x86_64.rpm out/rpms/*.noarch.rpm)
+  mkdir -p out/repo && cp -v "${rpms[@]}" out/repo/
 
-log "[4/4] Memperbarui metadata repodata dengan createrepo_c..."
-podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -v --update /repo
+  log "[4/4] Memperbarui metadata repodata dengan createrepo_c..."
+  podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -v --update /repo
+fi
 
 log "Selesai. Daftar RPM di out/repo/:"
 ls -lh out/repo/*.rpm

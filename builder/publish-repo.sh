@@ -9,6 +9,8 @@
 #   BAYU_REPO_HOST=user@host   default igos@103.175.219.85
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
 HOST=${BAYU_REPO_HOST:-igos@103.175.219.85}
 
 shopt -s nullglob
@@ -20,7 +22,11 @@ repo=$(mktemp -d) && trap 'rm -rf "$repo"' EXIT
 cp "${rpms[@]}" "$repo/"
 # Every package in it signed, earlier releases included.
 "$ROOT/builder/sign-rpms.sh" "$repo"
-podman run --rm -v "$repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+if is_native; then
+  createrepo_c -q --update "$repo"
+else
+  podman run --rm -v "$repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+fi
 "$ROOT/builder/rclone.sh" sync "$repo" r2:repo/26/bayu --exclude index.html --checksum --stats-one-line -v
 
 # Its index.html pages, as builder/mkindex.py draws the bucket's; paths from

@@ -18,6 +18,8 @@
 #   KERNEL_CACHE=~/.cache/bayu-kernel
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/../..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
 KERNEL=${KERNEL:-7.3.3-200.fc44}
 BUILD=${BUILD:-3}
 SRPM_URL=${SRPM_URL:-https://kojipkgs.fedoraproject.org/packages/kernel/${KERNEL%-*}/${KERNEL##*-}/src/kernel-$KERNEL.src.rpm}
@@ -28,19 +30,36 @@ if ! compgen -G "$CACHE/kernel-core-*.rpm" >/dev/null; then
   work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT
   curl -fL -o "$work/kernel.src.rpm" "$SRPM_URL"
   cp "$ROOT/packaging/kernel/kernel-local" "$ROOT/packaging/kernel/cs8409-macbookpro.patch" "$work/"
-  podman run --rm -v "$work":/work:Z -e BUILD="$BUILD" bayu-builder bash -euc '
-    # The Fedora config: on EL10 the spec would pick the RHEL one, without
-    # drivers the 6.12 build had (issue #133).
-    printf "%%fedora 44\n%%rhel %%{nil}\n" > ~/.rpmmacros
-    rpm -i --define "_topdir /tmp/top" /work/kernel.src.rpm
-    cp /work/kernel-local /tmp/top/SOURCES/kernel-local
-    cp /work/cs8409-macbookpro.patch /tmp/top/SOURCES/linux-kernel-test.patch
-    dnf -y -q builddep --define "_with_baseonly 1" /tmp/top/SPECS/kernel.spec
-    rpmbuild -bb /tmp/top/SPECS/kernel.spec --define "_topdir /tmp/top" --define "buildid .$BUILD.bayu" --define "dist .el10_2" \
+  if is_native; then
+    topdir=${RPM_TOPDIR:-$HOME/rpmbuild}
+    mkdir -p "$topdir"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+    # Fedora config without overwriting the host's ~/.rpmmacros.
+    rpm -i --define "_topdir $topdir" --define "fedora 44" --define "rhel %{nil}" "$work/kernel.src.rpm"
+    cp "$work/kernel-local" "$topdir/SOURCES/kernel-local"
+    cp "$work/cs8409-macbookpro.patch" "$topdir/SOURCES/linux-kernel-test.patch"
+    as_root dnf -y -q builddep --define "_with_baseonly 1" --define "fedora 44" --define "rhel %{nil}" "$topdir/SPECS/kernel.spec"
+    rpmbuild -bb "$topdir/SPECS/kernel.spec" --define "_topdir $topdir" \
+      --define "fedora 44" --define "rhel %{nil}" \
+      --define "buildid .$BUILD.bayu" --define "dist .el10_2" \
       --with baseonly --without debug --without debuginfo --without doc --without perf \
       --without libperf --without tools --without selftests --without kabichk \
       --without kernel_abi_stablelists --without zfcpdump --without efiuki --without realtime
-    cp /tmp/top/RPMS/*/*.rpm /work/'
+    cp "$topdir"/RPMS/*/kernel*.x86_64.rpm "$work/"
+  else
+    podman run --rm -v "$work":/work:Z -e BUILD="$BUILD" bayu-builder bash -euc '
+      # The Fedora config: on EL10 the spec would pick the RHEL one, without
+      # drivers the 6.12 build had (issue #133).
+      printf "%%fedora 44\n%%rhel %%{nil}\n" > ~/.rpmmacros
+      rpm -i --define "_topdir /tmp/top" /work/kernel.src.rpm
+      cp /work/kernel-local /tmp/top/SOURCES/kernel-local
+      cp /work/cs8409-macbookpro.patch /tmp/top/SOURCES/linux-kernel-test.patch
+      dnf -y -q builddep --define "_with_baseonly 1" /tmp/top/SPECS/kernel.spec
+      rpmbuild -bb /tmp/top/SPECS/kernel.spec --define "_topdir /tmp/top" --define "buildid .$BUILD.bayu" --define "dist .el10_2" \
+        --with baseonly --without debug --without debuginfo --without doc --without perf \
+        --without libperf --without tools --without selftests --without kabichk \
+        --without kernel_abi_stablelists --without zfcpdump --without efiuki --without realtime
+      cp /tmp/top/RPMS/*/*.rpm /work/'
+  fi
   cp "$work"/kernel*.x86_64.rpm "$CACHE/"
 fi
 cp "$CACHE"/kernel*.x86_64.rpm "$ROOT/out/repo/"
@@ -56,22 +75,41 @@ mkdir -p "$HEADERS_CACHE"
 if ! compgen -G "$HEADERS_CACHE/kernel-headers-*.rpm" >/dev/null; then
   hwork=$(mktemp -d)
   curl -fL -o "$hwork/kernel-headers.src.rpm" "$HEADERS_URL"
-  podman run --rm -v "$hwork":/work:Z -e BUILD="$BUILD" bayu-builder bash -euc '
-    rpm -i --define "_topdir /tmp/top" /work/kernel-headers.src.rpm
-    dnf -y -q builddep /tmp/top/SPECS/kernel-headers.spec
-    rpmbuild -bb /tmp/top/SPECS/kernel-headers.spec --define "_topdir /tmp/top" --define "buildid .$BUILD.bayu" --define "dist .el10_2"
-    cp /tmp/top/RPMS/*/*.rpm /work/'
+  if is_native; then
+    topdir=${RPM_TOPDIR:-$HOME/rpmbuild}
+    mkdir -p "$topdir"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+    rpm -i --define "_topdir $topdir" "$hwork/kernel-headers.src.rpm"
+    as_root dnf -y -q builddep "$topdir/SPECS/kernel-headers.spec"
+    rpmbuild -bb "$topdir/SPECS/kernel-headers.spec" --define "_topdir $topdir" \
+      --define "buildid .$BUILD.bayu" --define "dist .el10_2"
+    cp "$topdir"/RPMS/*/kernel-*headers-*.rpm "$hwork/"
+  else
+    podman run --rm -v "$hwork":/work:Z -e BUILD="$BUILD" bayu-builder bash -euc '
+      rpm -i --define "_topdir /tmp/top" /work/kernel-headers.src.rpm
+      dnf -y -q builddep /tmp/top/SPECS/kernel-headers.spec
+      rpmbuild -bb /tmp/top/SPECS/kernel-headers.spec --define "_topdir /tmp/top" --define "buildid .$BUILD.bayu" --define "dist .el10_2"
+      cp /tmp/top/RPMS/*/*.rpm /work/'
+  fi
   cp "$hwork"/kernel-*headers-*.rpm "$HEADERS_CACHE/"
   rm -rf "$hwork"
 fi
 cp "$HEADERS_CACHE"/kernel-*headers-*.rpm "$ROOT/out/repo/"
 # Its whole config, kept in the repository next to kernel-local: what changes
 # from one kernel to the next shows in git.
-podman run --rm -v "$CACHE":/kernel:ro,Z bayu-builder bash -c \
-  "rpm2archive - < \$(ls /kernel/kernel-core-*.rpm | head -1) | tar xzO --wildcards './lib/modules/*/config'" \
-  > "$ROOT/packaging/kernel/config-x86_64"
+if is_native; then
+  rpm2archive - < "$(ls "$CACHE"/kernel-core-*.rpm | head -1)" | tar xzO --wildcards './lib/modules/*/config' \
+    > "$ROOT/packaging/kernel/config-x86_64"
+else
+  podman run --rm -v "$CACHE":/kernel:ro,Z bayu-builder bash -c \
+    "rpm2archive - < \$(ls /kernel/kernel-core-*.rpm | head -1) | tar xzO --wildcards './lib/modules/*/config'" \
+    > "$ROOT/packaging/kernel/config-x86_64"
+fi
 # And what its devices need from the repositories, for Settings > Drivers &
 # Hardware (driver-db.sh), kept beside it too; bayu-desktop installs it.
 "$ROOT/packaging/kernel/driver-db.sh" "$CACHE" > "$ROOT/packaging/kernel/drivers.db"
-podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+if is_native; then
+  createrepo_c -q --update "$ROOT/out/repo"
+else
+  podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+fi
 ls -l "$CACHE" "$HEADERS_CACHE"

@@ -4,6 +4,8 @@
 #   packaging/fetch-lapis.sh [VERSION]    default: the latest release
 set -Eeuo pipefail
 ROOT=$(realpath "$(dirname "$0")/..")
+# shellcheck source=builder/lib.sh
+source "$ROOT/builder/lib.sh"
 REPO=igos-nusantara/lapis
 VERSION=${1:-$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')}
 URL=https://github.com/$REPO/releases/download/v$VERSION
@@ -14,5 +16,9 @@ curl -fsSL -o "$tmp/$RPM" "$URL/$RPM"
 curl -fsSL -o "$tmp/SHA256SUMS" "$URL/SHA256SUMS"
 (cd "$tmp" && grep " $RPM\$" SHA256SUMS | sha256sum -c --quiet)
 mkdir -p "$ROOT/out/repo" && rm -f "$ROOT"/out/repo/lapis-*.rpm && cp "$tmp/$RPM" "$ROOT/out/repo/"
-podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+if is_native; then
+  createrepo_c -q --update "$ROOT/out/repo"
+else
+  podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -q --update /repo
+fi
 echo "Added $RPM to out/repo"
