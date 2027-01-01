@@ -76,6 +76,16 @@ enum class AcceleratorAction : uint32_t {
     DesksActivate5,
     DesksActivate6,
     DesksActivate7,
+    DesksActivate8,
+    DesksMoveActiveItem0,
+    DesksMoveActiveItem1,
+    DesksMoveActiveItem2,
+    DesksMoveActiveItem3,
+    DesksMoveActiveItem4,
+    DesksMoveActiveItem5,
+    DesksMoveActiveItem6,
+    DesksMoveActiveItem7,
+    DesksMoveActiveItem8,
     DesksToggleAssignToAllDesks,
 
     // Screen capture, performed by the shell.

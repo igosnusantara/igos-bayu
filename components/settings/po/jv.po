@@ -1997,11 +1997,11 @@ msgstr "Umum"
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
+msgid "Window Management"
 msgstr "Jendhela"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr "Desktop"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2515,7 +2515,7 @@ msgid "{pixels} px"
 msgstr "{pixels} px"
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr "Meta+Y nata utawa nguculi tiling desk saiki, padha karo tombol tiling ing bar status. Ing desk tiling, Meta+panah pindhah antarjendhela, Meta+Shift+panah ngijolake jendhela, Meta+Alt+panah ngowahi ukurane, lan Meta+G ndadekake jendhela ngambang. Seret jendhela menyang jendhela liya kanggo ngijolake."
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2924,8 +2924,8 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr "tile, tiling, petak, pérang, jendhela, jarak, ngambang"
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
-msgstr "hotkey, pengikat tombol"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
+msgstr "hotkey, pengikat tombol, window management, virtual desktops, desks"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop
 msgid "Settings"

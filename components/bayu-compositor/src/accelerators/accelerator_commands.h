@@ -90,6 +90,7 @@ void toggleShowDesktop(const CommandContext &context);
 // Desks.
 void activateDesk(const CommandContext &context, bool activateLeft);
 void activateDeskAtIndex(const CommandContext &context, AcceleratorAction action);
+void moveActiveItemToDeskAtIndex(const CommandContext &context, AcceleratorAction action);
 void moveActiveItem(const CommandContext &context, bool goingLeft);
 void newDesk(const CommandContext &context);
 void removeCurrentDesk(const CommandContext &context);

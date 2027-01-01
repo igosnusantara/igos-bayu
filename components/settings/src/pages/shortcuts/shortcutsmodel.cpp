@@ -33,9 +33,9 @@ struct Layout
 
 // The order here is the order on the page, like kAcceleratorLayouts.
 static constexpr const char* kGeneral = trNoop("General");
-// TRANSLATORS: the group of keyboard shortcuts that act on windows.
-static constexpr const char* kWindows = trNoop("Windows");
-static constexpr const char* kDesks = trNoop("Desks");
+// Display labels only; action IDs and compositor preference names remain unchanged.
+static constexpr const char* kWindows = trNoop("Window Management");
+static constexpr const char* kDesks = trNoop("Virtual Desktops");
 static constexpr const char* kTiling = trNoop("Tiling");
 static constexpr const char* kScreenshots = trNoop("Screenshots and Recording");
 static const Layout kLayouts[] = {
@@ -85,6 +85,16 @@ static const Layout kLayouts[] = {
         {"desks-activate-5", kDesks, trNoop("Switch to desk 6")},
         {"desks-activate-6", kDesks, trNoop("Switch to desk 7")},
         {"desks-activate-7", kDesks, trNoop("Switch to desk 8")},
+        {"desks-activate-8", kDesks, trNoop("Switch to desk 9")},
+        {"desks-move-active-item-0", kDesks, trNoop("Move the window to desk 1")},
+        {"desks-move-active-item-1", kDesks, trNoop("Move the window to desk 2")},
+        {"desks-move-active-item-2", kDesks, trNoop("Move the window to desk 3")},
+        {"desks-move-active-item-3", kDesks, trNoop("Move the window to desk 4")},
+        {"desks-move-active-item-4", kDesks, trNoop("Move the window to desk 5")},
+        {"desks-move-active-item-5", kDesks, trNoop("Move the window to desk 6")},
+        {"desks-move-active-item-6", kDesks, trNoop("Move the window to desk 7")},
+        {"desks-move-active-item-7", kDesks, trNoop("Move the window to desk 8")},
+        {"desks-move-active-item-8", kDesks, trNoop("Move the window to desk 9")},
         {"desks-toggle-assign-to-all-desks", kDesks, trNoop("Show the window on every desk")},
 
         {"take-screenshot", kScreenshots, trNoop("Save a picture of the screen")},
@@ -128,7 +138,7 @@ ShortcutsModel::~ShortcutsModel()
 
 std::vector<std::string> ShortcutsModel::categories()
 {
-    return {kGeneral, kWindows, kTiling};
+    return {kGeneral, kWindows, kDesks, kTiling, kScreenshots};
 }
 
 void ShortcutsModel::reload()

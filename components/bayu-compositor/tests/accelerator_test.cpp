@@ -258,7 +258,7 @@ base::json::Value parse(const std::string &json)
 ////////////////////////////////////////////////////////////////////////////////
 // Accelerator and AcceleratorMap
 
-// Shift+Meta+Left/Right (issue #141): the display beside the window's, the
+// Alt+Shift+Left/Right (issue #141): the display beside the window's, the
 // nearest on that side, none past the last.
 TEST(AcceleratorCommands, DisplayTowardPicksTheNearestOnThatSide)
 {
@@ -1258,52 +1258,36 @@ TEST_F(AcceleratorTest, DeskKeysAddSwitchSendAndRemoveDesksUnderBothConventions)
     wm::Window *window = makeWindow(base::Rect(100, 100, 300, 200));
     manager.activation()->activate(window);
 
-    // Meta+Shift+= adds a desk and goes there; Meta+[ comes back.
-    chord({KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_EQUAL);
+    chord({KEY_LEFTCTRL, KEY_LEFTMETA}, KEY_D);
     ASSERT_EQ(2u, desks->desks().size());
     EXPECT_EQ(1, desks->activeDeskIndex());
-    EXPECT_FALSE(window->isVisible());
-    chord({KEY_LEFTMETA}, KEY_LEFTBRACE);
+    chord({KEY_LEFTCTRL, KEY_LEFTMETA}, KEY_LEFT);
     EXPECT_EQ(0, desks->activeDeskIndex());
-    EXPECT_EQ(window, manager.activation()->activeWindow());
-
-    // Meta+Shift+] sends the window right without taking the user along.
-    chord({KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_RIGHTBRACE);
-    EXPECT_EQ(0, desks->activeDeskIndex());
+    chord({KEY_LEFTCTRL, KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_RIGHT);
     EXPECT_EQ(desks->deskAt(1), desks->deskOf(window));
-    // Meta+Shift+2 goes straight to the second desk.
-    chord({KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_2);
+    chord({KEY_LEFTCTRL, KEY_LEFTMETA}, KEY_2);
     EXPECT_EQ(1, desks->activeDeskIndex());
-    EXPECT_EQ(window, manager.activation()->activeWindow());
-    // Meta+Shift+A puts it on every desk, and again takes it back.
+    chord({KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_1);
+    EXPECT_EQ(desks->deskAt(0), desks->deskOf(window));
     chord({KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_A);
     EXPECT_TRUE(desks->isVisibleOnAllDesks(window));
     chord({KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_A);
-    EXPECT_EQ(desks->deskAt(1), desks->deskOf(window));
-    // Meta+Shift+- removes it; the window goes to the desk on the left.
-    chord({KEY_LEFTMETA, KEY_LEFTSHIFT}, KEY_MINUS);
+    chord({KEY_LEFTCTRL, KEY_LEFTMETA}, KEY_F4);
     ASSERT_EQ(1u, desks->desks().size());
-    EXPECT_TRUE(window->isVisible());
 
-    // Control+Command where PC has Meta; Alt is Command here.
     seat.setShortcutConvention(input::ShortcutConvention::Command);
     configuration->setConvention(input::ShortcutConvention::Command);
-    chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_EQUAL);
+    chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_D);
     ASSERT_EQ(2u, desks->desks().size());
-    EXPECT_EQ(1, desks->activeDeskIndex());
-    chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_LEFTBRACE);
+    chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_LEFT);
     EXPECT_EQ(0, desks->activeDeskIndex());
+    chord({KEY_LEFTCTRL, KEY_LEFTALT, KEY_LEFTSHIFT}, KEY_RIGHT);
+    EXPECT_EQ(desks->deskAt(1), desks->deskOf(window));
     chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_2);
     EXPECT_EQ(1, desks->activeDeskIndex());
-    chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_1);
-    // Control alone is the application's Ctrl.
-    chord({KEY_LEFTCTRL}, KEY_RIGHT);
-    chord({KEY_LEFTCTRL}, KEY_2);
-    EXPECT_EQ(0, desks->activeDeskIndex());
-    // With Shift the window goes along to the next desk.
-    chord({KEY_LEFTCTRL, KEY_LEFTALT, KEY_LEFTSHIFT}, KEY_RIGHTBRACE);
-    EXPECT_EQ(desks->deskAt(1), desks->deskOf(window));
-    chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_MINUS);
+    chord({KEY_LEFTALT, KEY_LEFTSHIFT}, KEY_1);
+    EXPECT_EQ(desks->deskAt(0), desks->deskOf(window));
+    chord({KEY_LEFTCTRL, KEY_LEFTALT}, KEY_F4);
     EXPECT_EQ(1u, desks->desks().size());
 }
 

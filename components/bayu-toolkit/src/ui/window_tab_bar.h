@@ -101,6 +101,8 @@ public:
     // A right click on a tab, the pointer in the window: the application
     // opens its menu.
     std::function<void(int index, PointF position)> onContextMenuRequested;
+    // A left double-click in the unused space after the tabs.
+    std::function<void()> onEmptyAreaDoubleClicked;
 
 protected:
     void layout() override;

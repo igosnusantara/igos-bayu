@@ -14,7 +14,7 @@ namespace bayu::accelerators {
 
 namespace {
 
-constexpr std::array<std::pair<AcceleratorAction, const char *>, 58> kActionNames = {{
+constexpr std::array<std::pair<AcceleratorAction, const char *>, 68> kActionNames = {{
         {AcceleratorAction::ToggleAppList, "toggle-app-list"},
         {AcceleratorAction::LockScreen, "lock-screen"},
         {AcceleratorAction::CycleForwardMru, "cycle-forward-mru"},
@@ -57,6 +57,16 @@ constexpr std::array<std::pair<AcceleratorAction, const char *>, 58> kActionName
         {AcceleratorAction::DesksActivate5, "desks-activate-5"},
         {AcceleratorAction::DesksActivate6, "desks-activate-6"},
         {AcceleratorAction::DesksActivate7, "desks-activate-7"},
+        {AcceleratorAction::DesksActivate8, "desks-activate-8"},
+        {AcceleratorAction::DesksMoveActiveItem0, "desks-move-active-item-0"},
+        {AcceleratorAction::DesksMoveActiveItem1, "desks-move-active-item-1"},
+        {AcceleratorAction::DesksMoveActiveItem2, "desks-move-active-item-2"},
+        {AcceleratorAction::DesksMoveActiveItem3, "desks-move-active-item-3"},
+        {AcceleratorAction::DesksMoveActiveItem4, "desks-move-active-item-4"},
+        {AcceleratorAction::DesksMoveActiveItem5, "desks-move-active-item-5"},
+        {AcceleratorAction::DesksMoveActiveItem6, "desks-move-active-item-6"},
+        {AcceleratorAction::DesksMoveActiveItem7, "desks-move-active-item-7"},
+        {AcceleratorAction::DesksMoveActiveItem8, "desks-move-active-item-8"},
         {AcceleratorAction::DesksToggleAssignToAllDesks, "desks-toggle-assign-to-all-desks"},
         {AcceleratorAction::TakeScreenshot, "take-screenshot"},
         {AcceleratorAction::TakeScreenshotToClipboard, "take-screenshot-to-clipboard"},

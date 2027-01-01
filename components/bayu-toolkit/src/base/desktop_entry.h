@@ -51,6 +51,8 @@ struct DesktopEntry
     // Exec split into a program and its arguments, field codes expanded with
     // the files or URLs given.
     std::vector<std::string> commandForArguments(const std::vector<std::string>& arguments) const;
+    std::vector<std::string> commandForAction(std::string_view actionId,
+                                              const std::vector<std::string>& arguments = {}) const;
     std::vector<std::string> command() const { return commandForArguments({}); }
 
     // The names of this desktop, as entries name it in OnlyShowIn.

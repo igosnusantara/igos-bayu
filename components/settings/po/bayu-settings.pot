@@ -2005,11 +2005,11 @@ msgstr ""
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
+msgid "Window Management"
 msgstr ""
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr ""
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2523,7 +2523,7 @@ msgid "{pixels} px"
 msgstr ""
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr ""
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2936,7 +2936,7 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr ""
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
 msgstr ""
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop

@@ -124,7 +124,7 @@ static std::vector<PageInfo> makePages()
          .iconColor = Color::rgb(0x8585FC), .keywords = trNoop("tile, tiling, split, windows, gaps, float"),
          .parentId = "dock"});
     add({.id = "shortcuts", .title = trNoop("Keyboard Shortcuts"), .icon = "keyboard.svg",
-         .iconColor = Color::rgb(0x5E6AD2), .keywords = trNoop("hotkeys, key bindings"), .parentId = "keyboard"});
+         .iconColor = Color::rgb(0x5E6AD2), .keywords = trNoop("hotkeys, key bindings, window management, virtual desktops, desks"), .parentId = "keyboard"});
     return pages;
 }
 

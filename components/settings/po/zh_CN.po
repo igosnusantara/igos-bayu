@@ -1997,11 +1997,11 @@ msgstr "常规"
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
+msgid "Window Management"
 msgstr "窗口"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr "桌面"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2515,7 +2515,7 @@ msgid "{pixels} px"
 msgstr "{pixels} 像素"
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr "Meta+Y 可平铺或取消平铺当前桌面，状态栏中的平铺按钮也可以。在平铺桌面上，Meta+方向键在窗口间切换，Meta+Shift+方向键交换窗口，Meta+Alt+方向键调整大小，Meta+G 让窗口浮动。将一个窗口拖到另一个窗口上即可交换它们。"
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2924,8 +2924,8 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr "平铺, 分割, 窗口, 间距, 浮动"
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
-msgstr "hotkeys, key bindings, 热键, 快捷键, 键绑定"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
+msgstr "hotkeys, key bindings, 热键, 快捷键, 键绑定, window management, virtual desktops, desks"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop
 msgid "Settings"

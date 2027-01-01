@@ -113,6 +113,8 @@ public:
     };
     // The application's windows in the order they opened.
     std::vector<WindowInfo> windows(const std::string &id) const;
+    std::vector<base::DesktopAction> desktopActions(const std::string &id) const;
+    bool launchDesktopAction(const std::string &id, const std::string &actionId);
 
     bool openNewInstance(const std::string &id);
     void quit(const std::string &id);

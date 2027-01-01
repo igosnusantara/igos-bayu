@@ -428,6 +428,15 @@ public:
     bool acceptsPointer() const override { return true; }
 
 protected:
+    void pointerPress(const PointerEvent& event) override
+    {
+        if (event.button != MouseButton::Left || event.clickCount != 2)
+            return;
+        const PointF position = m_bar->mapFromWindow(mapToWindow(event.position));
+        if (m_bar->indexAtPosition(position) < 0 && m_bar->onEmptyAreaDoubleClicked)
+            m_bar->onEmptyAreaDoubleClicked();
+    }
+
     void paint(Painter& painter) override
     {
         const double width = m_bar->m_trackWidth.value(m_bar->now());

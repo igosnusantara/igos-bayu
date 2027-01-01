@@ -206,6 +206,16 @@ bool AcceleratorController::canPerformAction(AcceleratorAction action,
     case AcceleratorAction::DesksActivate5:
     case AcceleratorAction::DesksActivate6:
     case AcceleratorAction::DesksActivate7:
+    case AcceleratorAction::DesksActivate8:
+    case AcceleratorAction::DesksMoveActiveItem0:
+    case AcceleratorAction::DesksMoveActiveItem1:
+    case AcceleratorAction::DesksMoveActiveItem2:
+    case AcceleratorAction::DesksMoveActiveItem3:
+    case AcceleratorAction::DesksMoveActiveItem4:
+    case AcceleratorAction::DesksMoveActiveItem5:
+    case AcceleratorAction::DesksMoveActiveItem6:
+    case AcceleratorAction::DesksMoveActiveItem7:
+    case AcceleratorAction::DesksMoveActiveItem8:
     case AcceleratorAction::DesksToggleAssignToAllDesks:
     case AcceleratorAction::ToggleMaximized:
     case AcceleratorAction::WindowMinimize:
@@ -316,6 +326,17 @@ void AcceleratorController::performAction(AcceleratorAction action, const Accele
     case AcceleratorAction::DesksMoveActiveItemRight:
         commands::moveActiveItem(m_context, action == AcceleratorAction::DesksMoveActiveItemLeft);
         break;
+    case AcceleratorAction::DesksMoveActiveItem0:
+    case AcceleratorAction::DesksMoveActiveItem1:
+    case AcceleratorAction::DesksMoveActiveItem2:
+    case AcceleratorAction::DesksMoveActiveItem3:
+    case AcceleratorAction::DesksMoveActiveItem4:
+    case AcceleratorAction::DesksMoveActiveItem5:
+    case AcceleratorAction::DesksMoveActiveItem6:
+    case AcceleratorAction::DesksMoveActiveItem7:
+    case AcceleratorAction::DesksMoveActiveItem8:
+        commands::moveActiveItemToDeskAtIndex(m_context, action);
+        break;
     case AcceleratorAction::DesksNewDesk:
         commands::newDesk(m_context);
         break;
@@ -330,6 +351,7 @@ void AcceleratorController::performAction(AcceleratorAction action, const Accele
     case AcceleratorAction::DesksActivate5:
     case AcceleratorAction::DesksActivate6:
     case AcceleratorAction::DesksActivate7:
+    case AcceleratorAction::DesksActivate8:
         commands::activateDeskAtIndex(m_context, action);
         break;
     case AcceleratorAction::DesksToggleAssignToAllDesks:

@@ -288,6 +288,30 @@ bool DockModel::unhide(DockItem *item)
     return wasHidden;
 }
 
+std::vector<base::DesktopAction> DockModel::desktopActions(const std::string &id) const
+{
+    const int row = indexOf(id);
+    if (row < 0 || m_items[size_t(row)]->desktopPath.empty())
+        return {};
+    const DesktopEntryPtr entry = m_applications.byPath(m_items[size_t(row)]->desktopPath);
+    return entry ? entry->actions : std::vector<base::DesktopAction>();
+}
+
+bool DockModel::launchDesktopAction(const std::string &id, const std::string &actionId)
+{
+    const int row = indexOf(id);
+    if (row < 0 || m_items[size_t(row)]->desktopPath.empty())
+        return false;
+    const DesktopEntryPtr entry = m_applications.byPath(m_items[size_t(row)]->desktopPath);
+    if (!entry)
+        return false;
+    const std::vector<std::string> command = entry->commandForAction(actionId);
+    if (command.empty())
+        return false;
+    m_launcher.launchCommand(command, entry->workingDirectory, entry->id);
+    return true;
+}
+
 bool DockModel::openNewInstance(const std::string &id)
 {
     DockItem *item = findById(id);

@@ -1998,11 +1998,11 @@ msgstr "一般"
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
+msgid "Window Management"
 msgstr "ウィンドウ"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr "デスク"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2516,7 +2516,7 @@ msgid "{pixels} px"
 msgstr "{pixels} px"
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr "Meta+Y で現在のデスクをタイル表示にしたり解除したりできます（ステータスバーのタイルボタンも同じです）。タイル表示のデスクでは、Meta+矢印キーでウィンドウ間を移動し、Meta+Shift+矢印キーで入れ替え、Meta+Alt+矢印キーでサイズを変更し、Meta+G でウィンドウをフローティングにします。ウィンドウを別のウィンドウにドラッグすると入れ替わります。"
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2925,8 +2925,8 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr "タイル, タイル表示, 分割, ウィンドウ, 間隔, フローティング"
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
-msgstr "ホットキー, キーバインド, hotkeys, key bindings"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
+msgstr "ホットキー, キーバインド, hotkeys, key bindings, window management, virtual desktops, desks"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop
 msgid "Settings"

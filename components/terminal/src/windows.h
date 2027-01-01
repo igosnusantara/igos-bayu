@@ -21,6 +21,11 @@ public:
 
     // A new window, shown.
     TerminalWindow* create(TerminalWindow::Options options);
+    // Requests from another invocation of the terminal process.
+    void newWindow(const std::string& activationToken = {}, const std::string& workdir = {},
+                   const std::vector<std::string>& command = {});
+    void newTab(const std::string& activationToken = {}, const std::string& workdir = {},
+                const std::vector<std::string>& command = {});
 
     // Destroys the window once the event it was released in is over; the
     // application ends with its last window.

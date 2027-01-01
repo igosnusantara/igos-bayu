@@ -1112,6 +1112,18 @@ void DockWindow::iconMenuRequested(DockIcon *icon)
             menu->addSeparator();
         if (windows.empty())
             menu->addItem(tr("Open"), [&model, id] { model.openNewInstance(id); });
+        const std::vector<base::DesktopAction> actions = model.desktopActions(id);
+        if (!actions.empty()) {
+            if (!windows.empty() || item.pinnable())
+                menu->addSeparator();
+            for (const base::DesktopAction &action : actions) {
+                if (action.name.empty() || action.exec.empty())
+                    continue;
+                menu->addItem(action.name, [&model, id, actionId = action.id] {
+                    model.launchDesktopAction(id, actionId);
+                });
+            }
+        }
         if (item.pinnable()) {
             const bool pinned = item.isPinned;
             menu->addItem(pinned ? tr("Unpin") : tr("Pin"), [&model, id, pinned] {

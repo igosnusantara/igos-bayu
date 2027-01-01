@@ -2004,11 +2004,11 @@ msgstr "Geral"
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
+msgid "Window Management"
 msgstr "Janelas"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr "Espaços de trabalho"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2522,7 +2522,7 @@ msgid "{pixels} px"
 msgstr "{pixels} px"
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr "Meta+Y organiza a área atual lado a lado ou desfaz isso, assim como o botão lado a lado na barra de status. Em uma área lado a lado, Meta+setas alternam entre as janelas, Meta+Shift+setas as trocam, Meta+Alt+setas as redimensionam e Meta+G deixa uma janela flutuar. Arraste uma janela sobre outra para trocá-las."
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2935,8 +2935,8 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr "lado a lado, mosaico, dividir, janelas, espaço, flutuante"
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
-msgstr "teclas de atalho, atalhos"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
+msgstr "teclas de atalho, atalhos, window management, virtual desktops, desks"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop
 msgid "Settings"

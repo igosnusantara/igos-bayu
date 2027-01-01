@@ -78,7 +78,7 @@ public:
 
         m_keys = content()->addChild<Footnote>(
                 tr("Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled "
-                   "desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow "
+                   "desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow "
                    "keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."));
 
         m_floating = content()->addChild<Section>(tr("Always float"));

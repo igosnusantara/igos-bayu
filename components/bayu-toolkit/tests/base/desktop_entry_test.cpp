@@ -40,6 +40,8 @@ TEST(DesktopEntryTest, ParsesLocalizedEntries)
     EXPECT_EQ(entry->categories, (std::vector<std::string>{"Utility", "TextEditor"}));
     ASSERT_EQ(entry->actions.size(), 1u);
     EXPECT_EQ(entry->actions[0].name, "New Window");
+    EXPECT_EQ(entry->commandForAction("new"), (std::vector<std::string>{"editor", "--new"}));
+    EXPECT_TRUE(entry->commandForAction("missing").empty());
     EXPECT_EQ(DesktopEntry::parse("a", "a", kEntry, "sr_RS@latin")->name, "Uređivač");
     EXPECT_EQ(DesktopEntry::parse("a", "a", kEntry, "en_US")->name, "Text Editor");
     EXPECT_TRUE(entry->shouldShow());
@@ -47,6 +49,21 @@ TEST(DesktopEntryTest, ParsesLocalizedEntries)
 
     EXPECT_FALSE(DesktopEntry::parse("a", "a", "[Desktop Entry]\nType=Link\nName=x\n", "en_US"));
     EXPECT_TRUE(DesktopEntry::parse("a", "a", "[Desktop Entry]\nType=Application\nHidden=true\n", "en_US"));
+}
+
+TEST(DesktopEntryTest, ExposesOnlyDeclaredActionsInDesktopEntryOrder)
+{
+    const auto entry = DesktopEntry::parse(
+            "e", "/x/e.desktop",
+            "[Desktop Entry]\nType=Application\nName=Editor\nExec=editor\nActions=second;first;missing;\n"
+            "[Desktop Action first]\nName=First\nExec=editor --first\n"
+            "[Desktop Action undeclared]\nName=Hidden\nExec=editor --hidden\n"
+            "[Desktop Action second]\nName=Second\nExec=editor --second\n",
+            "en_US");
+    ASSERT_TRUE(entry);
+    ASSERT_EQ(entry->actions.size(), 2u);
+    EXPECT_EQ(entry->actions[0].id, "second");
+    EXPECT_EQ(entry->actions[1].id, "first");
 }
 
 TEST(DesktopEntryTest, ExpandsFieldCodes)

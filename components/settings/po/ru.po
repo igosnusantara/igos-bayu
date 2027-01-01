@@ -2011,11 +2011,11 @@ msgstr "Основные"
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
+msgid "Window Management"
 msgstr "Окна"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr "Рабочие пространства"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2529,7 +2529,7 @@ msgid "{pixels} px"
 msgstr "{pixels} пкс"
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr "Meta+Y включает или выключает мозаику на текущем столе, как и кнопка мозаики в строке состояния. На столе с мозаикой Meta+стрелки переключают окна, Meta+Shift+стрелки меняют их местами, Meta+Alt+стрелки меняют размер, а Meta+G делает окно плавающим. Перетащите окно на другое, чтобы поменять их местами."
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2946,8 +2946,8 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr "мозаика, плитка, разделить, окна, промежуток, плавающее"
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
-msgstr "горячие клавиши, привязки клавиш, hotkeys, key bindings"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
+msgstr "горячие клавиши, привязки клавиш, hotkeys, key bindings, window management, virtual desktops, desks"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop
 msgid "Settings"

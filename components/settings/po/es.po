@@ -2004,11 +2004,11 @@ msgstr "General"
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
-msgstr "Ventanas"
+msgid "Window Management"
+msgstr "Window Management"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr "Escritorios"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2522,7 +2522,7 @@ msgid "{pixels} px"
 msgstr "{pixels} px"
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr "Meta+Y organiza en mosaico el escritorio actual o lo deshace, igual que el botón de mosaico de la barra de estado. En un escritorio en mosaico, Meta+flechas cambian de ventana, Meta+Mayús+flechas las intercambian, Meta+Alt+flechas cambian su tamaño y Meta+G deja flotar una ventana. Arrastre una ventana sobre otra para intercambiarlas."
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2935,8 +2935,8 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr "mosaico, dividir, ventanas, separación, flotante"
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
-msgstr "teclas rápidas, combinaciones de teclas"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
+msgstr "teclas rápidas, combinaciones de teclas, window management, virtual desktops, desks"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop
 msgid "Settings"

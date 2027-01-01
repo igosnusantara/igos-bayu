@@ -489,6 +489,19 @@ void activateDeskAtIndex(const CommandContext &context, AcceleratorAction action
         desks->performHitTheWallAnimation(/*goingLeft=*/false);
 }
 
+void moveActiveItemToDeskAtIndex(const CommandContext &context, AcceleratorAction action)
+{
+    wm::DesksController *desks = context.windowManager->desks();
+    if (desks->areDesksBeingModified())
+        return;
+    wm::Window *window = targetWindow(context);
+    const int index = int(action) - int(AcceleratorAction::DesksMoveActiveItem0);
+    if (!window || !desks->belongsToActiveDesk(window) || !desks->deskAt(index)
+        || desks->activeDeskIndex() == index)
+        return;
+    desks->sendToDeskAtIndex(window, index);
+}
+
 void moveActiveItem(const CommandContext &context, bool goingLeft)
 {
     wm::DesksController *desks = context.windowManager->desks();

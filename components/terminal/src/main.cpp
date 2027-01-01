@@ -4,11 +4,13 @@
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include <memory>
 #include <pwd.h>
 #include <string>
 #include <unistd.h>
 #include <vector>
 
+#include "base/dbus.h"
 #include "base/i18n.h"
 #include "ui/application.h"
 
@@ -23,6 +25,8 @@ static void printHelp(const char* program)
     std::printf("Usage: %s [options]\nBayu Terminal\n\nOptions:\n"
                 "  -h, --help                 Displays help on commandline options.\n"
                 "  --help-all                 Displays help.\n"
+                "  --new-tab                  Open a tab in the active terminal window.\n"
+                "  --new-window               Open a new terminal window.\n"
                 "  -w, --workdir <directory>  Start in <directory>.\n"
                 "  -e, --execute              Run <command> and its arguments instead of the\n"
                 "                             shell.\n",
@@ -53,12 +57,22 @@ int main(int argc, char** argv)
         arguments.erase(executeIndex, arguments.end());
     }
 
+    enum class LaunchAction { Default, NewTab, NewWindow };
+    LaunchAction launchAction = LaunchAction::Default;
     std::string workdir;
     for (size_t i = 1; i < arguments.size(); ++i) {
         const std::string& argument = arguments[i];
         if (argument == "-h" || argument == "--help" || argument == "-?" || argument == "--help-all") {
             printHelp(argv[0]);
             return 0;
+        }
+        if (argument == "--new-tab") {
+            launchAction = LaunchAction::NewTab;
+            continue;
+        }
+        if (argument == "--new-window") {
+            launchAction = LaunchAction::NewWindow;
+            continue;
         }
         if (argument == "-w" || argument == "--workdir") {
             if (i + 1 >= arguments.size()) {
@@ -98,8 +112,41 @@ int main(int argc, char** argv)
     app.setApplicationId("bayu-terminal");
     i18n::setDomain("bayu-terminal");
 
+    static constexpr const char* kService = "org.bayu.Terminal";
+    static constexpr const char* kObjectPath = "/Terminal";
+    static constexpr const char* kInterface = "org.bayu.Terminal";
+    base::dbus::Connection* bus = app.sessionBus();
+    if (bus && !bus->requestName(kService, base::dbus::Connection::DoNotQueue)) {
+        base::dbus::Proxy proxy(bus, kService, kObjectPath, kInterface);
+        const char* method = launchAction == LaunchAction::NewTab ? "NewTab" : "NewWindow";
+        const base::dbus::Reply reply = proxy.call(method, app.takeActivationToken(), workdir, command);
+        if (!reply) {
+            std::fprintf(stderr, "Could not contact the running Bayu Terminal instance.\n");
+            return 1;
+        }
+        return 0;
+    }
+
     TerminalSettings settings(TerminalSettings::defaultPath());
     Windows windows(settings);
+    std::unique_ptr<base::dbus::Object> control;
+    if (bus) {
+        control = std::make_unique<base::dbus::Object>(bus, kObjectPath, kInterface);
+        control->addMethod("NewWindow", [&windows](const std::string& token, const std::string& directory,
+                                                       const std::vector<std::string>& command) {
+            windows.newWindow(token, directory, command);
+            return true;
+        });
+        control->addMethod("NewTab", [&windows](const std::string& token, const std::string& directory,
+                                                    const std::vector<std::string>& command) {
+            windows.newTab(token, directory, command);
+            return true;
+        });
+        if (!control->publish()) {
+            std::fprintf(stderr, "Could not publish the Bayu Terminal control interface.\n");
+            return 1;
+        }
+    }
 
     TerminalWindow::Options options;
     // Given on the command line: bayu-terminal --workdir <dir> -e <command>.

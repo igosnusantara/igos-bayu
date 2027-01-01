@@ -337,6 +337,10 @@ TerminalWindow::TerminalWindow(Windows& windows, TerminalSettings& settings, Opt
     tabBar->onCloseRequested = [this](int index) { closeProtection(index); };
     tabBar->onMoveRequested = [this](int from, int to) { moveTab(from, to); };
     tabBar->onContextMenuRequested = [this](int index, PointF position) { openTabMenu(index, position); };
+    tabBar->onEmptyAreaDoubleClicked = [this] {
+        if (!m_window->states().fullScreen)
+            m_window->setMaximized(!m_window->states().maximized);
+    };
     tabBar->onDetachRequested = [this](int index, PointF position) {
         // Later, not from inside the tab bar's own handler: taking the tab out
         // changes the tabs it is running over.

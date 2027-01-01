@@ -82,7 +82,7 @@ class DesksController : public ActivationObserver, public WindowObserver
 {
 public:
     // desks_util's kDesksDefaultLimit.
-    static constexpr int kMaxDesks = 8;
+    static constexpr int kMaxDesks = 9;
 
     // Takes each output's frame of what `paint` draws; see DeskSwitchNode::start.
     using Screenshotter = std::function<scene::DeskSwitchNode::Frames(

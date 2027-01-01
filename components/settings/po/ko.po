@@ -1997,11 +1997,11 @@ msgstr "일반"
 
 #. TRANSLATORS: the group of keyboard shortcuts that act on windows.
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Windows"
+msgid "Window Management"
 msgstr "창"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
-msgid "Desks"
+msgid "Virtual Desktops"
 msgstr "데스크"
 
 #: src/pages/shortcuts/shortcutsmodel.cpp
@@ -2515,7 +2515,7 @@ msgid "{pixels} px"
 msgstr "{pixels}px"
 
 #: src/pages/tiling/tilingpage.cpp
-msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Meta+Shift+arrow keys swap them, Meta+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
+msgid "Meta+Y tiles or untiles the current desk, as does the tiling button in the status bar. On a tiled desk, Meta+arrow keys move between windows, Alt+Shift+arrow keys swap them, Ctrl+Alt+arrow keys resize them and Meta+G lets a window float. Drag a window onto another to swap them."
 msgstr "Meta+Y로 현재 데스크의 타일링을 켜거나 끕니다. 상태 표시줄의 타일링 버튼도 같습니다. 타일링된 데스크에서 Meta+화살표 키는 창 사이를 이동하고, Meta+Shift+화살표 키는 창을 바꾸며, Meta+Alt+화살표 키는 크기를 조절하고, Meta+G는 창을 띄웁니다. 창을 다른 창 위로 끌어 놓으면 서로 바뀝니다."
 
 #: src/pages/tiling/tilingpage.cpp
@@ -2924,8 +2924,8 @@ msgid "tile, tiling, split, windows, gaps, float"
 msgstr "타일, 타일링, 분할, 창, 간격, 띄우기"
 
 #: src/window/pagelist.cpp
-msgid "hotkeys, key bindings"
-msgstr "핫키, 키 바인딩"
+msgid "hotkeys, key bindings, window management, virtual desktops, desks"
+msgstr "핫키, 키 바인딩, window management, virtual desktops, desks"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp bayu-settings.desktop
 msgid "Settings"

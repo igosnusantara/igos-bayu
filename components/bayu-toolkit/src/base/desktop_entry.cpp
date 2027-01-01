@@ -246,7 +246,8 @@ bool DesktopEntry::shouldShow(const std::vector<std::string>& desktops) const
     return true;
 }
 
-std::vector<std::string> DesktopEntry::commandForArguments(const std::vector<std::string>& arguments) const
+static std::vector<std::string> commandForExec(const DesktopEntry& entry, const std::string& exec,
+                                               const std::vector<std::string>& arguments)
 {
     std::vector<std::string> result;
     for (const std::string& token : tokenizeExec(exec)) {
@@ -260,17 +261,30 @@ std::vector<std::string> DesktopEntry::commandForArguments(const std::vector<std
             continue;
         }
         if (token == "%i") {
-            if (!icon.empty()) {
+            if (!entry.icon.empty()) {
                 result.push_back("--icon");
-                result.push_back(icon);
+                result.push_back(entry.icon);
             }
             continue;
         }
-        std::string substituted = substituteToken(token, *this, arguments);
+        std::string substituted = substituteToken(token, entry, arguments);
         if (!substituted.empty() || token.empty())
             result.push_back(std::move(substituted));
     }
     return result;
+}
+
+std::vector<std::string> DesktopEntry::commandForArguments(const std::vector<std::string>& arguments) const
+{
+    return commandForExec(*this, exec, arguments);
+}
+
+std::vector<std::string> DesktopEntry::commandForAction(std::string_view actionId,
+                                                        const std::vector<std::string>& arguments) const
+{
+    const auto action = std::find_if(actions.begin(), actions.end(),
+                                     [actionId](const DesktopAction& item) { return item.id == actionId; });
+    return action == actions.end() ? std::vector<std::string>() : commandForExec(*this, action->exec, arguments);
 }
 
 std::vector<std::string> DesktopEntry::parseExec(const std::string& exec)
@@ -294,6 +308,7 @@ std::optional<DesktopEntry> DesktopEntry::parse(const std::string& id, const std
     Values values;
     Values localized;
     std::map<std::string, Values> actionValues;
+    std::vector<std::string> actionOrder;
 
     const auto finishGroup = [&] {
         if (group == "Desktop Entry") {
@@ -315,14 +330,7 @@ std::optional<DesktopEntry> DesktopEntry::parse(const std::string& id, const std
             data.noDisplay = parseBool(valueOf(values, "NoDisplay"));
             data.hidden = parseBool(valueOf(values, "Hidden"));
             data.dbusActivatable = parseBool(valueOf(values, "DBusActivatable"));
-        } else if (startsWith(group, kActionPrefix)) {
-            const std::string actionId = group.substr(kActionPrefix.size());
-            const auto it = actionValues.find(actionId);
-            if (it != actionValues.end() && !it->second.empty()) {
-                const Values& action = it->second;
-                data.actions.push_back(DesktopAction{actionId, localizedValue(action, action, "Name", candidates),
-                                                     valueOf(action, "Icon"), valueOf(action, "Exec")});
-            }
+            actionOrder = splitList(valueOf(values, "Actions"));
         }
         values.clear();
         localized.clear();
@@ -360,6 +368,14 @@ std::optional<DesktopEntry> DesktopEntry::parse(const std::string& id, const std
         }
     }
     finishGroup();
+    for (const std::string& actionId : actionOrder) {
+        const auto it = actionValues.find(actionId);
+        if (it == actionValues.end() || it->second.empty())
+            continue;
+        const Values& action = it->second;
+        data.actions.push_back(DesktopAction{actionId, localizedValue(action, action, "Name", candidates),
+                                             valueOf(action, "Icon"), valueOf(action, "Exec")});
+    }
 
     // A Hidden entry is kept without a Name so it still masks the system entry
     // of the same id further down the data directories.
