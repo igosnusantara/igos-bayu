@@ -178,6 +178,8 @@ else
     -f "$build_context/Containerfile" "$build_context"
 
   log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (TARGET=$TARGET)..."
+  # The host cache directory was prepared above; build.sh uses the source tree
+  # or RPM topdir as CCACHE_BASEDIR inside the container.
   EXTRA_PODMAN_ARGS=()
   if [[ $USE_CCACHE != 0 && -d "$CCACHE_HOST_DIR" ]]; then
     EXTRA_PODMAN_ARGS+=(
