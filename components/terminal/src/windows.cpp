@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "base/event_loop.h"
+#include "TerminalSession.h"
 #include "ui/application.h"
 #include "ui/window.h"
 
