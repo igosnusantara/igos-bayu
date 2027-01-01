@@ -165,9 +165,20 @@ else
     -f "$build_context/Containerfile" "$build_context"
 
   log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (TARGET=$TARGET)..."
+  # Opsional: aktifkan bind mount ccache untuk mode podman jika direktori tersedia di host
+  CCACHE_HOST_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"
+  EXTRA_PODMAN_ARGS=()
+  if [ -d "$CCACHE_HOST_DIR" ]; then
+    EXTRA_PODMAN_ARGS+=(
+      -v "$CCACHE_HOST_DIR:/root/.cache/ccache:Z"
+      -e CCACHE_DIR=/root/.cache/ccache
+      -e PATH="/usr/lib64/ccache:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    )
+  fi
   podman run --rm -e TARGET="$TARGET" \
     ${BAYU_VERSION:+-e BAYU_VERSION="$BAYU_VERSION"} \
     ${BAYU_RELEASE:+-e BAYU_RELEASE="$BAYU_RELEASE"} \
+    "${EXTRA_PODMAN_ARGS[@]}" \
     -v "$ROOT":/src:Z -w /src bayu-builder packaging/rpmbuild.sh
 
   log "[3/4] Menyalin RPM ke out/repo/..."
