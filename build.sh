@@ -25,7 +25,7 @@ if [[ -n ${STAGE:-} ]]; then
 fi
 
 USE_CCACHE=${USE_CCACHE:-1}
-CMAKE_COMPILER_LAUNCHER_ARGS=()
+CMAKE_COMPILER_LAUNCHER_ARGS=(-DCMAKE_C_COMPILER_LAUNCHER= -DCMAKE_CXX_COMPILER_LAUNCHER=)
 if [[ $USE_CCACHE != 0 ]] && command -v ccache >/dev/null 2>&1; then
   CCACHE_DIR=${CCACHE_DIR:-$HOME/.cache/ccache}
   if mkdir -p "$CCACHE_DIR" && [[ -w $CCACHE_DIR ]]; then

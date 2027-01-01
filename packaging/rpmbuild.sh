@@ -118,6 +118,10 @@ else
   cleanup_top=1
 fi
 mkdir -p "$top"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+if [[ ${USE_CCACHE:-1} != 0 ]] && command -v ccache >/dev/null 2>&1; then
+  export CCACHE_NOHASHDIR=${CCACHE_NOHASHDIR:-1}
+  export CCACHE_BASEDIR=${CCACHE_BASEDIR:-$top}
+fi
 log "Membuat tarball source dari HEAD (git archive)..."
 git archive --format=tar.gz --prefix="bayu-$version/" -o "$top/SOURCES/bayu-$version.tar.gz" HEAD
 skia=components/bayu-toolkit/third_party

@@ -43,6 +43,8 @@ Variabel lingkungan:
                  1: gunakan cache lebih dulu; paket yang kurang masih dapat
                     diunduh dari repositori yang dikonfigurasi.
   DNF_CACHE_DIR  Cache RPM DNF (default: ~/.cache/bayu-dnf).
+  USE_CCACHE     0: nonaktifkan ccache; selain itu ccache aktif (default: 1).
+  CCACHE_DIR     Lokasi cache host (default: ~/.cache/ccache).
 
 Contoh:
   # Bantuan
@@ -76,6 +78,8 @@ EOF
 TARGET=${TARGET:-all}
 DNF_OFFLINE=${DNF_OFFLINE:-0}
 DNF_CACHE_DIR=${DNF_CACHE_DIR:-$HOME/.cache/bayu-dnf}
+USE_CCACHE=${USE_CCACHE:-1}
+CCACHE_HOST_DIR=${CCACHE_DIR:-$HOME/.cache/ccache}
 while (($#)); do
   case "$1" in
     -h|--help)
@@ -119,6 +123,15 @@ case "$DNF_OFFLINE" in
 esac
 
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
+
+if [[ $USE_CCACHE != 0 ]]; then
+  mkdir -p "$CCACHE_HOST_DIR"
+  export CCACHE_DIR="$CCACHE_HOST_DIR"
+  export CCACHE_NOHASHDIR=${CCACHE_NOHASHDIR:-1}
+  log "==> ccache: enabled (host: $CCACHE_HOST_DIR)"
+else
+  log "==> ccache: disabled (USE_CCACHE=0)"
+fi
 
 if is_native; then
   log "[1/3] Mode native: menjalankan packaging/rpmbuild.sh langsung di host (TARGET=$TARGET)..."
@@ -165,18 +178,25 @@ else
     -f "$build_context/Containerfile" "$build_context"
 
   log "[2/4] Menjalankan packaging/rpmbuild.sh di dalam container bayu-builder (TARGET=$TARGET)..."
-  # Opsional: aktifkan bind mount ccache untuk mode podman jika direktori tersedia di host
-  CCACHE_HOST_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"
   EXTRA_PODMAN_ARGS=()
-  if [[ ${USE_CCACHE:-1} != 0 && -d "$CCACHE_HOST_DIR" ]]; then
+  if [[ $USE_CCACHE != 0 && -d "$CCACHE_HOST_DIR" ]]; then
     EXTRA_PODMAN_ARGS+=(
       -v "$CCACHE_HOST_DIR:/root/.cache/ccache:Z"
       -e CCACHE_DIR=/root/.cache/ccache
+      -e "CCACHE_NOHASHDIR=$CCACHE_NOHASHDIR"
+      -e USE_CCACHE=1
       -e PATH="/usr/lib64/ccache:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     )
+    if [[ -n ${CCACHE_BASEDIR:-} ]]; then
+      EXTRA_PODMAN_ARGS+=(-e "CCACHE_BASEDIR=$CCACHE_BASEDIR")
+    fi
+    if [[ -n ${RPM_TOPDIR:-} ]]; then
+      EXTRA_PODMAN_ARGS+=(-e "RPM_TOPDIR=$RPM_TOPDIR")
+    fi
+  else
+    EXTRA_PODMAN_ARGS+=(-e USE_CCACHE=0)
   fi
   podman run --rm -e TARGET="$TARGET" \
-    -e USE_CCACHE="${USE_CCACHE:-1}" \
     ${BAYU_VERSION:+-e BAYU_VERSION="$BAYU_VERSION"} \
     ${BAYU_RELEASE:+-e BAYU_RELEASE="$BAYU_RELEASE"} \
     "${EXTRA_PODMAN_ARGS[@]}" \

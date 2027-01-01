@@ -76,7 +76,7 @@ Source1:        skia.tar.gz
 Source2:        computer-use-vendor.tar.gz
 %endif
 
-BuildRequires:  git cmake ninja-build pkgconf clang gcc-c++ python3 gettext
+BuildRequires:  git cmake ninja-build ccache pkgconf clang gcc-c++ python3 gettext
 BuildRequires:  gtk-update-icon-cache libxcrypt-devel libzip-devel pam-devel
 BuildRequires:  pkgconfig(wayland-client) pkgconfig(wayland-server) pkgconfig(wayland-egl)
 BuildRequires:  pkgconfig(wayland-scanner) pkgconfig(wayland-protocols) pkgconfig(egl) pkgconfig(glesv2)
