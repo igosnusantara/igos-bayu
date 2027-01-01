@@ -6,12 +6,14 @@
 #include <chrono>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "base/event_loop.h"
 #include "base/file.h"
 #include "base/timer.h"
 #include "ui/application.h"
+#include "ui/clipboard.h"
 #include "ui/glyph_run.h"
 #include "ui/keys.h"
 #include "ui/painter.h"
@@ -102,6 +104,44 @@ TEST_F(WindowTest, ManyTabsOpenAndClose)
         window->closeTab(1);
     }
     EXPECT_EQ(window->tabCount(), 1);
+}
+
+TEST_F(WindowTest, DraggingAfterSelectAllCopiesThePartialSelectionInOneOrMoreTabs)
+{
+    const std::vector<std::string> command = {
+        "/bin/sh", "-c", "printf '0123456789abcdefghijklmnopqrstuvwxyz\\n'; sleep 30"};
+    TerminalWindow::Options options = shell();
+    options.command = command;
+    Windows windows(m_settings);
+    TerminalWindow* window = windows.create(std::move(options));
+
+    for (int tab = 0; tab < 2; ++tab) {
+        if (tab > 0)
+            window->openTab(m_directory.path(), command);
+        Konsole::TerminalView* terminal = window->currentPage()->terminal();
+
+        std::string allText;
+        ASSERT_TRUE(waitFor([&] {
+            terminal->selectAll();
+            allText = terminal->selectedText();
+            return allText.find("0123456789abcdefghijklmnopqrstuvwxyz") != std::string::npos;
+        }));
+
+        const double cellWidth = terminal->cellMetrics().width;
+        const double cellHeight = terminal->cellMetrics().height;
+        const double y = cellHeight / 2;
+        terminal->simulateMousePress(cellWidth * 2, y, ui::MouseButton::Left, ui::NoModifier);
+        terminal->simulateMouseMove(cellWidth * 10, y, 1u << int(ui::MouseButton::Left), ui::NoModifier);
+        terminal->simulateMouseRelease(cellWidth * 10, y, ui::MouseButton::Left, ui::NoModifier);
+
+        const std::string partialText = terminal->selectedText();
+        ASSERT_FALSE(partialText.empty());
+        EXPECT_LT(partialText.size(), allText.size());
+        terminal->copyClipboard();
+        std::string clipboardText;
+        ui::Clipboard::requestText([&](std::string text) { clipboardText = std::move(text); });
+        EXPECT_EQ(clipboardText, partialText);
+    }
 }
 
 TEST_F(WindowTest, ShellExitClosesItsTab)

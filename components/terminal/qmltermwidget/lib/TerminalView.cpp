@@ -781,13 +781,14 @@ void TerminalView::simulateMousePress(double x, double y, ui::MouseButton button
 
         const bool selected = _screenWindow->isSelected(point.x(), point.y());
 
-        if (selected) {
+        if (selected && !_selectionFromSelectAll) {
             // The user clicked inside selected text
             _dragState = DragPending;
             _dragStart = pos;
         } else {
             // No reason to ever start a drag event
             _dragState = DragNone;
+            _selectionFromSelectAll = false;
 
             _preserveLineBreaks = !((modifiers & ui::ControlModifier) && !(modifiers & ui::AltModifier));
             _columnSelectionMode = (modifiers & ui::AltModifier) && (modifiers & ui::ControlModifier);
@@ -1535,6 +1536,7 @@ void TerminalView::selectAll()
         return;
 
     _screenWindow->selectAll();
+    _selectionFromSelectAll = true;
     setSelection(_screenWindow->selectedText(_preserveLineBreaks));
 }
 

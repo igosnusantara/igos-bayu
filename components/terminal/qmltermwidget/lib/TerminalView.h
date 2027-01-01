@@ -316,6 +316,7 @@ private:
     bool _preserveLineBreaks = true;
     bool _columnSelectionMode = false;
     bool _possibleTripleClick = false;
+    bool _selectionFromSelectAll = false;
     bayu::base::Timer _tripleClickTimer;
     std::u16string _wordCharacters = u":@-./_~";
 
