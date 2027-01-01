@@ -17,10 +17,9 @@ class TextField;
 
 namespace store::style {
 
-// The store's typefaces: Red Hat Display for titles, Red Hat Text for the
-// rest. Text the families lack falls back to the desktop font.
-inline constexpr const char* kFontFamily = "Red Hat Text";
-inline constexpr const char* kDisplayFamily = "Red Hat Display";
+// Aligned with the BAYU Desktop global UI font.
+inline constexpr const char* kFontFamily = "Noto Sans";
+inline constexpr const char* kDisplayFamily = "Noto Sans";
 
 // Window and columns, logical pixels.
 inline constexpr double windowWidth = 1180;
