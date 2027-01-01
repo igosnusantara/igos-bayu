@@ -24,10 +24,32 @@ if [[ -n ${STAGE:-} ]]; then
   export PATH=$STAGE/usr/bin:$PATH
 fi
 
+USE_CCACHE=${USE_CCACHE:-1}
+CMAKE_COMPILER_LAUNCHER_ARGS=()
+if [[ $USE_CCACHE != 0 ]] && command -v ccache >/dev/null 2>&1; then
+  CCACHE_DIR=${CCACHE_DIR:-$HOME/.cache/ccache}
+  if mkdir -p "$CCACHE_DIR" && [[ -w $CCACHE_DIR ]]; then
+    export CCACHE_DIR
+    export CCACHE_NOHASHDIR=${CCACHE_NOHASHDIR:-1}
+    export CCACHE_BASEDIR=${CCACHE_BASEDIR:-$ROOT}
+    CMAKE_COMPILER_LAUNCHER_ARGS=(
+      -DCMAKE_C_COMPILER_LAUNCHER=ccache
+      -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+    )
+    echo "==> ccache aktif (CCACHE_DIR=$CCACHE_DIR, CCACHE_BASEDIR=$CCACHE_BASEDIR)"
+  else
+    echo "==> ccache dilewati: direktori cache tidak dapat ditulis ($CCACHE_DIR)"
+  fi
+elif [[ $USE_CCACHE != 0 ]]; then
+  echo "==> ccache tidak ditemukan; kompilasi langsung"
+else
+  echo "==> ccache dimatikan (USE_CCACHE=0)"
+fi
+
 for c in $COMPONENTS; do
   echo "==> $c"
   cmake -S "$ROOT/components/$c" -B "$BUILD/$c" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr \
-    -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+    -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF "${CMAKE_COMPILER_LAUNCHER_ARGS[@]}"
   cmake --build "$BUILD/$c" --parallel "$JOBS"
   if [[ -n ${STAGE:-} ]]; then DESTDIR=$STAGE cmake --install "$BUILD/$c"; else cmake --install "$BUILD/$c"; fi
 done

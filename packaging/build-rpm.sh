@@ -168,7 +168,7 @@ else
   # Opsional: aktifkan bind mount ccache untuk mode podman jika direktori tersedia di host
   CCACHE_HOST_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"
   EXTRA_PODMAN_ARGS=()
-  if [ -d "$CCACHE_HOST_DIR" ]; then
+  if [[ ${USE_CCACHE:-1} != 0 && -d "$CCACHE_HOST_DIR" ]]; then
     EXTRA_PODMAN_ARGS+=(
       -v "$CCACHE_HOST_DIR:/root/.cache/ccache:Z"
       -e CCACHE_DIR=/root/.cache/ccache
@@ -176,6 +176,7 @@ else
     )
   fi
   podman run --rm -e TARGET="$TARGET" \
+    -e USE_CCACHE="${USE_CCACHE:-1}" \
     ${BAYU_VERSION:+-e BAYU_VERSION="$BAYU_VERSION"} \
     ${BAYU_RELEASE:+-e BAYU_RELEASE="$BAYU_RELEASE"} \
     "${EXTRA_PODMAN_ARGS[@]}" \
