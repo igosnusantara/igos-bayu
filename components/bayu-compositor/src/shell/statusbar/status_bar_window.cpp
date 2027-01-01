@@ -180,9 +180,9 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
     m_systemStatsPopover = std::make_unique<SystemStatsPopover>(m_systemStats);
     m_systemStatsItem->onClicked = [this](const ui::PointerEvent &) {
         const ui::RectF g = m_systemStatsItem->geometry();
-        const base::Point pos(m_shellWindow->geometry().x() + int(g.x + g.width * 0.5),
-                              m_shellWindow->geometry().y() + int(g.bottom()));
-        m_systemStatsPopover->toggle(m_shellWindow, pos);
+        const base::Point pos(m_window->geometry().x() + int(g.x + g.width * 0.5),
+                              m_window->geometry().y() + int(g.bottom()));
+        m_systemStatsPopover->toggle(m_window.get(), pos);
     };
 
     m_networkSpeedItem = m_root->addChild<ClockItem>(this);
@@ -191,9 +191,9 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
     m_networkSpeedPopover = std::make_unique<NetworkSpeedPopover>(m_networkSpeed);
     m_networkSpeedItem->onClicked = [this](const ui::PointerEvent &) {
         const ui::RectF g = m_networkSpeedItem->geometry();
-        const base::Point pos(m_shellWindow->geometry().x() + int(g.x + g.width * 0.5),
-                              m_shellWindow->geometry().y() + int(g.bottom()));
-        m_networkSpeedPopover->toggle(m_shellWindow, pos);
+        const base::Point pos(m_window->geometry().x() + int(g.x + g.width * 0.5),
+                              m_window->geometry().y() + int(g.bottom()));
+        m_networkSpeedPopover->toggle(m_window.get(), pos);
     };
 
     m_clipboardItem = m_root->addChild<StatusIcon>(this);
