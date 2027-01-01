@@ -31,10 +31,12 @@ Variabel lingkungan:
   TARGET         Target build (default: all); contoh: bayu,nabau
   BAYU_VERSION   Override versi RPM (default: dari git tag / snapshot)
   BAYU_RELEASE   Override release RPM
+  USE_WORKTREE   1: arsipkan working tree lokal; 0: arsipkan HEAD (default: 0)
 EOF
 }
 
 TARGET=${TARGET:-all}
+USE_WORKTREE=${USE_WORKTREE:-0}
 while (($#)); do
   case "$1" in
     -h|--help)
@@ -56,6 +58,11 @@ while (($#)); do
       ;;
   esac
 done
+
+case "$USE_WORKTREE" in
+  0|1) ;;
+  *) echo "ERROR: USE_WORKTREE harus 0 atau 1 (nilai: '$USE_WORKTREE')" >&2; exit 1 ;;
+esac
 
 TARGET=${TARGET//[[:space:]]/}
 if [[ $TARGET == all ]]; then
@@ -122,8 +129,29 @@ if [[ ${USE_CCACHE:-1} != 0 ]] && command -v ccache >/dev/null 2>&1; then
   export CCACHE_NOHASHDIR=${CCACHE_NOHASHDIR:-1}
   export CCACHE_BASEDIR=${CCACHE_BASEDIR:-$top}
 fi
-log "Membuat tarball source dari HEAD (git archive)..."
-git archive --format=tar.gz --prefix="bayu-$version/" -o "$top/SOURCES/bayu-$version.tar.gz" HEAD
+if [[ $USE_WORKTREE == 1 ]]; then
+  log "==> Source archive: working tree (USE_WORKTREE=1)"
+  archive_files=$(mktemp "$top/SOURCES/worktree-files.XXXXXX")
+  while IFS= read -r -d '' path; do
+    case "/$path/" in
+      */build/*|*/_build/*|*/_stage/*|*/__pycache__/*|*/CMakeFiles/*|*/.cache/*|*/target/*) continue ;;
+    esac
+    case "$path" in
+      build/*|out/*|RPMS/*|*.log|*.iso|*.rpm|*.o|*.d|*.pyc|*.tar|*.tar.gz|*.tar.xz|*.tar.bz2|*.tar.zst|*.tgz|*/CMakeCache.txt|*/build.ninja|*/.ninja_log|*/.ninja_deps|*/cmake_install.cmake)
+        continue
+        ;;
+    esac
+    [[ -e $path || -L $path ]] || continue
+    printf '%s\0' "$path" >> "$archive_files"
+  done < <(git ls-files --cached --others --exclude-standard -z)
+  tar --create --gzip -C "$ROOT" --null --files-from="$archive_files" \
+    --transform="s|^|bayu-$version/|" \
+    --format=gnu --file="$top/SOURCES/bayu-$version.tar.gz"
+  rm -f "$archive_files"
+else
+  log "==> Source archive: git archive HEAD"
+  git archive --format=tar.gz --prefix="bayu-$version/" -o "$top/SOURCES/bayu-$version.tar.gz" HEAD
+fi
 skia=components/bayu-toolkit/third_party
 if [[ ! -d $skia/skia ]]; then
   log "Skia belum ada, menjalankan fetch-skia.sh..."

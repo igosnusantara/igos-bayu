@@ -45,6 +45,7 @@ Variabel lingkungan:
   DNF_CACHE_DIR  Cache RPM DNF (default: ~/.cache/bayu-dnf).
   USE_CCACHE     0: nonaktifkan ccache; selain itu ccache aktif (default: 1).
   CCACHE_DIR     Lokasi cache host (default: ~/.cache/ccache).
+  USE_WORKTREE   1: arsipkan working tree lokal; 0: arsipkan HEAD (default: 0).
 
 Contoh:
   # Bantuan
@@ -79,6 +80,7 @@ TARGET=${TARGET:-all}
 DNF_OFFLINE=${DNF_OFFLINE:-0}
 DNF_CACHE_DIR=${DNF_CACHE_DIR:-$HOME/.cache/bayu-dnf}
 USE_CCACHE=${USE_CCACHE:-1}
+USE_WORKTREE=${USE_WORKTREE:-0}
 CCACHE_HOST_DIR=${CCACHE_DIR:-$HOME/.cache/ccache}
 while (($#)); do
   case "$1" in
@@ -122,6 +124,11 @@ case "$DNF_OFFLINE" in
     ;;
 esac
 
+case "$USE_WORKTREE" in
+  0|1) ;;
+  *) echo "ERROR: USE_WORKTREE harus 0 atau 1 (nilai: '$USE_WORKTREE')" >&2; exit 1 ;;
+esac
+
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
 if [[ $USE_CCACHE != 0 ]]; then
@@ -135,7 +142,7 @@ fi
 
 if is_native; then
   log "[1/3] Mode native: menjalankan packaging/rpmbuild.sh langsung di host (TARGET=$TARGET)..."
-  env TARGET="$TARGET" \
+  env TARGET="$TARGET" USE_WORKTREE="$USE_WORKTREE" \
     ${BAYU_VERSION:+BAYU_VERSION="$BAYU_VERSION"} \
     ${BAYU_RELEASE:+BAYU_RELEASE="$BAYU_RELEASE"} \
     "$ROOT/packaging/rpmbuild.sh"
@@ -199,6 +206,7 @@ else
     EXTRA_PODMAN_ARGS+=(-e USE_CCACHE=0)
   fi
   podman run --rm -e TARGET="$TARGET" \
+    -e "USE_WORKTREE=$USE_WORKTREE" \
     ${BAYU_VERSION:+-e BAYU_VERSION="$BAYU_VERSION"} \
     ${BAYU_RELEASE:+-e BAYU_RELEASE="$BAYU_RELEASE"} \
     "${EXTRA_PODMAN_ARGS[@]}" \

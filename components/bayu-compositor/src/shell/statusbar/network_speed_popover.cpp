@@ -11,6 +11,7 @@
 #include "core/main_loop.h"
 #include "shell/shell_window.h"
 #include "toolkit/compositor_colors.h"
+#include "ui/embedded_window.h"
 #include "ui/keys.h"
 #include "ui/painter.h"
 #include "shell/common/paint_text.h"
