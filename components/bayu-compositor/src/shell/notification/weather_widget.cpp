@@ -16,6 +16,7 @@
 #include <curl/curl.h>
 #include "toolkit/compositor_colors.h"
 #include "ui/painter.h"
+#include "shell/common/paint_text.h"
 #include "ui/theme.h"
 
 namespace bayu::shell {
@@ -409,11 +410,11 @@ void WeatherWidget::paint(ui::Painter &painter)
     const ui::Color divColor = theme.darkMode ? ui::Color {255, 255, 255, 24} : ui::Color {0, 0, 0, 20};
 
     if (!m_data.valid) {
-        painter.drawText({kPadding, kPadding, rect.width - kPadding * 2, 22}, m_city, textColor, 13.5, 700,
-                         ui::Alignment::Left);
+        paintText(painter, {kPadding, kPadding, rect.width - kPadding * 2, 22}, m_city, textColor, 13.5, 700,
+                         ui::Label::TextAlignment::Left);
         const char *msg = m_fetching ? "Memuat cuaca..." : "Offline / Weather unavailable";
-        painter.drawText({kPadding, kPadding + 28, rect.width - kPadding * 2, rect.height - kPadding * 2 - 28},
-                         msg, mutedColor, 12.0, 500, ui::Alignment::Center);
+        paintText(painter, {kPadding, kPadding + 28, rect.width - kPadding * 2, rect.height - kPadding * 2 - 28},
+                         msg, mutedColor, 12.0, 500, ui::Label::TextAlignment::Center);
         return;
     }
 
@@ -424,12 +425,12 @@ void WeatherWidget::paint(ui::Painter &painter)
     std::snprintf(hlBuf, sizeof(hlBuf), "H:%d°  L:%d°",
                   int(std::round(m_data.highTempC)), int(std::round(m_data.lowTempC)));
 
-    painter.drawText({kPadding, kPadding, 190, 22}, m_data.city, textColor, 14.0, 700, ui::Alignment::Left);
-    painter.drawText({kPadding, kPadding + 22, 200, 18}, condLine, mutedColor, 11.5, 500, ui::Alignment::Left);
-    painter.drawText({kPadding, kPadding + 41, 200, 16}, hlBuf, mutedColor, 11.0, 500, ui::Alignment::Left);
+    paintText(painter, {kPadding, kPadding, 190, 22}, m_data.city, textColor, 14.0, 700, ui::Label::TextAlignment::Left);
+    paintText(painter, {kPadding, kPadding + 22, 200, 18}, condLine, mutedColor, 11.5, 500, ui::Label::TextAlignment::Left);
+    paintText(painter, {kPadding, kPadding + 41, 200, 16}, hlBuf, mutedColor, 11.0, 500, ui::Label::TextAlignment::Left);
 
-    painter.drawText({rect.width - kPadding - 120, kPadding + 4, 120, 48}, curTempStr, textColor, 32.0, 600,
-                     ui::Alignment::Right);
+    paintText(painter, {rect.width - kPadding - 120, kPadding + 4, 120, 48}, curTempStr, textColor, 32.0, 600,
+                     ui::Label::TextAlignment::Right);
 
     // Subtle divider
     const double divY = kPadding + 64.0;
@@ -444,10 +445,10 @@ void WeatherWidget::paint(ui::Painter &painter)
             const auto &h = m_data.hourly[size_t(i)];
             const double x = kPadding + i * colW;
             const std::string tStr = std::to_string(int(std::round(h.tempC))) + "°";
-            painter.drawText({x, rowY, colW, 14}, h.label, mutedColor, 10.0, 500, ui::Alignment::Center);
-            painter.drawText({x, rowY + 15, colW, 18}, conditionIcon(h.weatherCode), textColor, 12.0, 400,
-                             ui::Alignment::Center);
-            painter.drawText({x, rowY + 34, colW, 16}, tStr, textColor, 11.5, 600, ui::Alignment::Center);
+            paintText(painter, {x, rowY, colW, 14}, h.label, mutedColor, 10.0, 500, ui::Label::TextAlignment::Center);
+            paintText(painter, {x, rowY + 15, colW, 18}, conditionIcon(h.weatherCode), textColor, 12.0, 400,
+                             ui::Label::TextAlignment::Center);
+            paintText(painter, {x, rowY + 34, colW, 16}, tStr, textColor, 11.5, 600, ui::Label::TextAlignment::Center);
         }
     }
 }

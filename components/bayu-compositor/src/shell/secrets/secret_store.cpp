@@ -63,8 +63,9 @@ void SecretStore::call(const std::string &path, const std::string &interface, co
     auto finished = std::make_shared<bool>(false);
     base::dbus::PendingCall pending = m_bus->callAsync(message, [this, id, finished, method, done](const base::dbus::Reply &reply) {
         *finished = true;
-        if (reply.isError())
+        if (reply.isError()) {
             CF_WARNING(cfSecrets) << "Secret Service:" << method << reply.error().message;
+        }
         // The slot goes after the callback returns.
         base::dbus::PendingCall slot;
         if (auto it = m_pending.find(id); it != m_pending.end()) {

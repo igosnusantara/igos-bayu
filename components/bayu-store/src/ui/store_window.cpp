@@ -226,7 +226,7 @@ public:
         menu->setLayoutHints({.margins = {0, 0, 4, 0}});
         search = addChild<SearchField>();
         search->setPlaceholder(tr("Search apps and games"));
-        search->setFontSize(15);
+        search->setFontSize(0);
         search->setFill(style::color(Role::Tonal));
     }
 

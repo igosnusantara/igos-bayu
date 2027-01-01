@@ -13,6 +13,7 @@
 #include "toolkit/compositor_colors.h"
 #include "ui/keys.h"
 #include "ui/painter.h"
+#include "shell/common/paint_text.h"
 #include "ui/theme.h"
 
 namespace bayu::shell {
@@ -105,12 +106,12 @@ protected:
         double y = kPad;
 
         // 1. Header: title, status, and clickable Local IP
-        painter.drawText({kPad, y, 160, 20}, "Network Speed", text, 14.0, 700, ui::Alignment::Left);
+        paintText(painter, {kPad, y, 160, 20}, "Network Speed", text, 14.0, 700, ui::Label::TextAlignment::Left);
         if (!s.localIp.empty()) {
             const std::string ipLabel = m_copied ? "Copied" : s.localIp;
             m_ipRect = {w - kPad - 120, y, 120, 20};
             painter.drawRoundedRect(m_ipRect, {8, 0, ui::Corners::Circular}, track);
-            painter.drawText(m_ipRect, ipLabel, m_copied ? kDownloadGreen : text, 10.5, 600, ui::Alignment::Center);
+            paintText(painter, m_ipRect, ipLabel, m_copied ? kDownloadGreen : text, 10.5, 600, ui::Label::TextAlignment::Center);
         } else {
             m_ipRect = {};
         }
@@ -118,8 +119,8 @@ protected:
         const std::string statusLine = s.online
             ? ("● " + ifaceKind(s.interfaceName) + " · " + s.interfaceName + " · Connected")
             : "● Disconnected";
-        painter.drawText({kPad, y + 20, cardW, 16}, statusLine, s.online ? kDownloadGreen : muted, 10.5, 500,
-                         ui::Alignment::Left);
+        paintText(painter, {kPad, y + 20, cardW, 16}, statusLine, s.online ? kDownloadGreen : muted, 10.5, 500,
+                         ui::Label::TextAlignment::Left);
         y += 42.0;
 
         // 2. Two side-by-side speed cards (Download green / Upload blue)
@@ -129,16 +130,16 @@ protected:
             const ui::RectF ulCard {kPad + halfW + kGap, y, halfW, 72.0};
 
             painter.drawRoundedRect(dlCard, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({dlCard.x + 12, dlCard.y + 10, halfW - 24, 16}, "↓ Download", kDownloadGreen, 11.5, 600,
-                             ui::Alignment::Left);
-            painter.drawText({dlCard.x + 12, dlCard.y + 32, halfW - 24, 28},
-                             NetworkSpeedMonitor::formatRate(s.rxBytesPerSec), text, 19.0, 700, ui::Alignment::Left);
+            paintText(painter, {dlCard.x + 12, dlCard.y + 10, halfW - 24, 16}, "↓ Download", kDownloadGreen, 11.5, 600,
+                             ui::Label::TextAlignment::Left);
+            paintText(painter, {dlCard.x + 12, dlCard.y + 32, halfW - 24, 28},
+                             NetworkSpeedMonitor::formatRate(s.rxBytesPerSec), text, 19.0, 700, ui::Label::TextAlignment::Left);
 
             painter.drawRoundedRect(ulCard, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({ulCard.x + 12, ulCard.y + 10, halfW - 24, 16}, "↑ Upload", kUploadBlue, 11.5, 600,
-                             ui::Alignment::Left);
-            painter.drawText({ulCard.x + 12, ulCard.y + 32, halfW - 24, 28},
-                             NetworkSpeedMonitor::formatRate(s.txBytesPerSec), text, 19.0, 700, ui::Alignment::Left);
+            paintText(painter, {ulCard.x + 12, ulCard.y + 10, halfW - 24, 16}, "↑ Upload", kUploadBlue, 11.5, 600,
+                             ui::Label::TextAlignment::Left);
+            paintText(painter, {ulCard.x + 12, ulCard.y + 32, halfW - 24, 28},
+                             NetworkSpeedMonitor::formatRate(s.txBytesPerSec), text, 19.0, 700, ui::Label::TextAlignment::Left);
             y += 72.0 + kGap;
         }
 
@@ -156,9 +157,9 @@ protected:
             const std::string leftLbl = s.interfaceName.empty() ? "All traffic · last 60 s"
                                                                 : (s.interfaceName + " · last 60 s");
             const std::string rightLbl = "max " + NetworkSpeedMonitor::formatRate(maxVal);
-            painter.drawText({card.x + 12, card.y + 8, 170, 14}, leftLbl, muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.right() - 120, card.y + 8, 108, 14}, rightLbl, muted, 10.0, 500,
-                             ui::Alignment::Right);
+            paintText(painter, {card.x + 12, card.y + 8, 170, 14}, leftLbl, muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.right() - 120, card.y + 8, 108, 14}, rightLbl, muted, 10.0, 500,
+                             ui::Label::TextAlignment::Right);
 
             const ui::RectF chart {card.x + 12, card.y + 28, card.width - 24, 62.0};
             painter.drawRoundedRect(chart, {6, 0, ui::Corners::Circular}, track);
@@ -187,27 +188,27 @@ protected:
         {
             const ui::RectF card {kPad, y, cardW, 74.0};
             painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({card.x + 12, card.y + 8, 120, 16}, "Session", text, 11.5, 600, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 8, 120, 16}, "Session", text, 11.5, 600, ui::Label::TextAlignment::Left);
 
             m_resetRect = {card.right() - 62, card.y + 7, 50, 18};
             painter.drawRoundedRect(m_resetRect, {9, 0, ui::Corners::Circular}, track);
-            painter.drawText(m_resetRect, "Reset", text, 10.0, 600, ui::Alignment::Center);
+            paintText(painter, m_resetRect, "Reset", text, 10.0, 600, ui::Label::TextAlignment::Center);
 
             const double colW = (card.width - 24) / 3.0;
             const double ry = card.y + 32;
             const double peak = std::max(s.peakRxBytesPerSec, s.peakTxBytesPerSec);
 
-            painter.drawText({card.x + 12, ry, colW, 13}, "Received", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12, ry + 14, colW, 16}, NetworkSpeedMonitor::formatBytes(s.totalRxBytes),
-                             kDownloadGreen, 11.5, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, ry, colW, 13}, "Received", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12, ry + 14, colW, 16}, NetworkSpeedMonitor::formatBytes(s.totalRxBytes),
+                             kDownloadGreen, 11.5, 700, ui::Label::TextAlignment::Left);
 
-            painter.drawText({card.x + 12 + colW, ry, colW, 13}, "Sent", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12 + colW, ry + 14, colW, 16}, NetworkSpeedMonitor::formatBytes(s.totalTxBytes),
-                             kUploadBlue, 11.5, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12 + colW, ry, colW, 13}, "Sent", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12 + colW, ry + 14, colW, 16}, NetworkSpeedMonitor::formatBytes(s.totalTxBytes),
+                             kUploadBlue, 11.5, 700, ui::Label::TextAlignment::Left);
 
-            painter.drawText({card.x + 12 + colW * 2, ry, colW, 13}, "Peak", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12 + colW * 2, ry + 14, colW, 16}, NetworkSpeedMonitor::formatRate(peak), text,
-                             11.5, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12 + colW * 2, ry, colW, 13}, "Peak", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12 + colW * 2, ry + 14, colW, 16}, NetworkSpeedMonitor::formatRate(peak), text,
+                             11.5, 700, ui::Label::TextAlignment::Left);
         }
     }
 

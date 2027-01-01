@@ -13,6 +13,7 @@
 #include "base/locale.h"
 #include "toolkit/compositor_colors.h"
 #include "ui/painter.h"
+#include "shell/common/paint_text.h"
 #include "ui/theme.h"
 
 namespace bayu::shell {
@@ -213,12 +214,12 @@ void CalendarWidget::paint(ui::Painter &painter)
     const ui::RectF prev = prevRect();
     if (m_hovered == HitZone::PrevMonth)
         painter.drawRoundedRect(prev, {6, 0, ui::Corners::Circular}, hoverBg);
-    painter.drawText(prev, "<", textColor, 14.0, 600, ui::Alignment::Center);
+    paintText(painter, prev, "<", textColor, 14.0, 600, ui::Label::TextAlignment::Center);
 
     const ui::RectF next = nextRect();
     if (m_hovered == HitZone::NextMonth)
         painter.drawRoundedRect(next, {6, 0, ui::Corners::Circular}, hoverBg);
-    painter.drawText(next, ">", textColor, 14.0, 600, ui::Alignment::Center);
+    paintText(painter, next, ">", textColor, 14.0, 600, ui::Label::TextAlignment::Center);
 
     // Optional "Today" pill when viewing another month
     const ui::RectF today = todayRect();
@@ -228,13 +229,13 @@ void CalendarWidget::paint(ui::Painter &painter)
             : ui::Color {accent.r, accent.g, accent.b, 48};
         painter.drawRoundedRect(today, {10, 0, ui::Corners::Circular}, pillBg);
         const ui::Color pillText = m_hovered == HitZone::TodayButton ? ui::Color {255, 255, 255, 255} : accent;
-        painter.drawText(today, tr("Today"), pillText, 10.5, 600, ui::Alignment::Center);
+        paintText(painter, today, tr("Today"), pillText, 10.5, 600, ui::Label::TextAlignment::Center);
     }
 
     // Header: Month Year
     const std::string title = base::Locale::system().standaloneMonthName(
             m_month, base::Locale::FormatType::Long) + " " + std::to_string(m_year);
-    painter.drawText(headerRect(), title, textColor, 13.5, 700, ui::Alignment::Center);
+    paintText(painter, headerRect(), title, textColor, 13.5, 700, ui::Label::TextAlignment::Center);
 
     // Grid metrics
     const double gridWidth = rect.width - kPadding * 2;
@@ -243,7 +244,7 @@ void CalendarWidget::paint(ui::Painter &painter)
 
     for (int col = 0; col < 7; ++col) {
         const ui::RectF cell {kPadding + col * colW, weekdayY, colW, kWeekdayHeight};
-        painter.drawText(cell, kWeekdayNames[size_t(col)], mutedColor, 11.0, 600, ui::Alignment::Center);
+        paintText(painter, cell, kWeekdayNames[size_t(col)], mutedColor, 11.0, 600, ui::Label::TextAlignment::Center);
     }
 
     const int firstWday = firstWeekdayOfMonth(m_year, m_month);
@@ -264,9 +265,9 @@ void CalendarWidget::paint(ui::Painter &painter)
 
         const ui::RectF cell {kPadding + col * colW, gridY + row * kCellHeight, colW, kCellHeight};
         if (dayNum < 1) {
-            painter.drawText(cell, std::to_string(prevDays + dayNum), dimColor, 11.5, 400, ui::Alignment::Center);
+            paintText(painter, cell, std::to_string(prevDays + dayNum), dimColor, 11.5, 400, ui::Label::TextAlignment::Center);
         } else if (dayNum > daysCount) {
-            painter.drawText(cell, std::to_string(dayNum - daysCount), dimColor, 11.5, 400, ui::Alignment::Center);
+            paintText(painter, cell, std::to_string(dayNum - daysCount), dimColor, 11.5, 400, ui::Label::TextAlignment::Center);
         } else {
             const bool isToday = (m_year == m_todayYear && m_month == m_todayMonth && dayNum == m_todayDay);
             if (isToday) {
@@ -275,10 +276,10 @@ void CalendarWidget::paint(ui::Painter &painter)
                                        cell.y + (cell.height - badgeSize) / 2.0,
                                        badgeSize, badgeSize};
                 painter.drawRoundedRect(badge, {badgeSize / 2.0, 0, ui::Corners::Circular}, accent);
-                painter.drawText(cell, std::to_string(dayNum), ui::Color {255, 255, 255, 255}, 11.5, 700,
-                                 ui::Alignment::Center);
+                paintText(painter, cell, std::to_string(dayNum), ui::Color {255, 255, 255, 255}, 11.5, 700,
+                                 ui::Label::TextAlignment::Center);
             } else {
-                painter.drawText(cell, std::to_string(dayNum), textColor, 11.5, 500, ui::Alignment::Center);
+                paintText(painter, cell, std::to_string(dayNum), textColor, 11.5, 500, ui::Label::TextAlignment::Center);
             }
         }
     }

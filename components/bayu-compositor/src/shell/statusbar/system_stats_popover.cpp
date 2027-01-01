@@ -11,6 +11,7 @@
 #include "toolkit/compositor_colors.h"
 #include "ui/keys.h"
 #include "ui/painter.h"
+#include "shell/common/paint_text.h"
 #include "ui/scroll_view.h"
 #include "ui/theme.h"
 
@@ -95,10 +96,10 @@ protected:
         {
             const ui::RectF card {kPad, y, cardW, 170.0};
             painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({card.x + 12, card.y + 10, 120, 20}, "CPU", text, 13.0, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 10, 120, 20}, "CPU", text, 13.0, 700, ui::Label::TextAlignment::Left);
             char pctBuf[16];
             std::snprintf(pctBuf, sizeof(pctBuf), "%.0f%%", s.cpuPercent);
-            painter.drawText({card.right() - 92, card.y + 6, 80, 26}, pctBuf, accent, 18.0, 700, ui::Alignment::Right);
+            paintText(painter, {card.right() - 92, card.y + 6, 80, 26}, pctBuf, accent, 18.0, 700, ui::Label::TextAlignment::Right);
 
             // Sparkline
             const ui::RectF spark {card.x + 12, card.y + 34, card.width - 24, 30};
@@ -131,18 +132,18 @@ protected:
                 std::snprintf(vals[3], sizeof(vals[3]), "—");
             for (int i = 0; i < 4; ++i) {
                 const double cx = card.x + 12 + i * colW;
-                painter.drawText({cx, by, colW, 13}, labels[i], muted, 10.0, 500, ui::Alignment::Left);
-                painter.drawText({cx, by + 13, colW, 15}, vals[i], text, 11.0, 600, ui::Alignment::Left);
+                paintText(painter, {cx, by, colW, 13}, labels[i], muted, 10.0, 500, ui::Label::TextAlignment::Left);
+                paintText(painter, {cx, by + 13, colW, 15}, vals[i], text, 11.0, 600, ui::Label::TextAlignment::Left);
             }
 
             // Top 5 processes
             double py = by + 34;
             for (size_t i = 0; i < s.topProcesses.size() && i < 5; ++i) {
                 const auto &p = s.topProcesses[i];
-                painter.drawText({card.x + 12, py, card.width - 80, 12}, p.name, muted, 10.0, 500, ui::Alignment::Left);
+                paintText(painter, {card.x + 12, py, card.width - 80, 12}, p.name, muted, 10.0, 500, ui::Label::TextAlignment::Left);
                 char pBuf[16];
                 std::snprintf(pBuf, sizeof(pBuf), "%.1f%%", p.cpuPercent);
-                painter.drawText({card.right() - 62, py, 50, 12}, pBuf, text, 10.0, 600, ui::Alignment::Right);
+                paintText(painter, {card.right() - 62, py, 50, 12}, pBuf, text, 10.0, 600, ui::Label::TextAlignment::Right);
                 py += 12.0;
             }
             y += card.height + kGap;
@@ -152,27 +153,27 @@ protected:
         {
             const ui::RectF card {kPad, y, cardW, 96.0};
             painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({card.x + 12, card.y + 10, 120, 18}, "Memory", text, 13.0, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Memory", text, 13.0, 700, ui::Label::TextAlignment::Left);
             const uint64_t usedKb = s.ramTotalKb > s.ramAvailableKb ? s.ramTotalKb - s.ramAvailableKb : 0;
             const std::string usageStr = SystemStatsMonitor::formatBytes(usedKb * 1024) + " / " +
                                          SystemStatsMonitor::formatBytes(s.ramTotalKb * 1024);
-            painter.drawText({card.right() - 180, card.y + 10, 168, 18}, usageStr, muted, 10.5, 600, ui::Alignment::Right);
+            paintText(painter, {card.right() - 180, card.y + 10, 168, 18}, usageStr, muted, 10.5, 600, ui::Label::TextAlignment::Right);
 
             drawProgressBar(painter, {card.x + 12, card.y + 34, card.width - 24, 8}, s.ramPercent / 100.0, track, accent);
 
             const double colW = (card.width - 24) / 3.0;
             const uint64_t swapUsedKb = s.swapTotalKb > s.swapFreeKb ? s.swapTotalKb - s.swapFreeKb : 0;
-            painter.drawText({card.x + 12, card.y + 50, colW, 13}, "Cached", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12, card.y + 64, colW, 15}, SystemStatsMonitor::formatBytes(s.ramCachedKb * 1024),
-                             text, 11.0, 600, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 50, colW, 13}, "Cached", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12, card.y + 64, colW, 15}, SystemStatsMonitor::formatBytes(s.ramCachedKb * 1024),
+                             text, 11.0, 600, ui::Label::TextAlignment::Left);
 
-            painter.drawText({card.x + 12 + colW, card.y + 50, colW, 13}, "Buffers", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12 + colW, card.y + 64, colW, 15},
-                             SystemStatsMonitor::formatBytes(s.ramBuffersKb * 1024), text, 11.0, 600, ui::Alignment::Left);
+            paintText(painter, {card.x + 12 + colW, card.y + 50, colW, 13}, "Buffers", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12 + colW, card.y + 64, colW, 15},
+                             SystemStatsMonitor::formatBytes(s.ramBuffersKb * 1024), text, 11.0, 600, ui::Label::TextAlignment::Left);
 
-            painter.drawText({card.x + 12 + colW * 2, card.y + 50, colW, 13}, "Swap", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12 + colW * 2, card.y + 64, colW, 15},
-                             SystemStatsMonitor::formatBytes(swapUsedKb * 1024), text, 11.0, 600, ui::Alignment::Left);
+            paintText(painter, {card.x + 12 + colW * 2, card.y + 50, colW, 13}, "Swap", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12 + colW * 2, card.y + 64, colW, 15},
+                             SystemStatsMonitor::formatBytes(swapUsedKb * 1024), text, 11.0, 600, ui::Label::TextAlignment::Left);
             y += card.height + kGap;
         }
 
@@ -180,20 +181,20 @@ protected:
         {
             const ui::RectF card {kPad, y, cardW, 108.0};
             painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({card.x + 12, card.y + 10, 120, 18}, "Network", text, 13.0, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Network", text, 13.0, 700, ui::Label::TextAlignment::Left);
 
             m_resetRect = {card.right() - 62, card.y + 8, 50, 20};
             painter.drawRoundedRect(m_resetRect, {10, 0, ui::Corners::Circular}, track);
-            painter.drawText(m_resetRect, "Reset", text, 10.0, 600, ui::Alignment::Center);
+            paintText(painter, m_resetRect, "Reset", text, 10.0, 600, ui::Label::TextAlignment::Center);
 
             const double halfW = (card.width - 24) / 2.0;
-            painter.drawText({card.x + 12, card.y + 34, halfW, 13}, "In (Download)", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12, card.y + 48, halfW, 16}, SystemStatsMonitor::formatRate(s.netRxRateBps),
-                             text, 12.0, 600, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 34, halfW, 13}, "In (Download)", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12, card.y + 48, halfW, 16}, SystemStatsMonitor::formatRate(s.netRxRateBps),
+                             text, 12.0, 600, ui::Label::TextAlignment::Left);
 
-            painter.drawText({card.x + 12 + halfW, card.y + 34, halfW, 13}, "Out (Upload)", muted, 10.0, 500, ui::Alignment::Left);
-            painter.drawText({card.x + 12 + halfW, card.y + 48, halfW, 16}, SystemStatsMonitor::formatRate(s.netTxRateBps),
-                             text, 12.0, 600, ui::Alignment::Left);
+            paintText(painter, {card.x + 12 + halfW, card.y + 34, halfW, 13}, "Out (Upload)", muted, 10.0, 500, ui::Label::TextAlignment::Left);
+            paintText(painter, {card.x + 12 + halfW, card.y + 48, halfW, 16}, SystemStatsMonitor::formatRate(s.netTxRateBps),
+                             text, 12.0, 600, ui::Label::TextAlignment::Left);
 
             const uint64_t totalSession = s.netRxSessionBytes + s.netTxSessionBytes;
             char sessBuf[96];
@@ -201,7 +202,7 @@ protected:
                           SystemStatsMonitor::formatBytes(s.netRxSessionBytes).c_str(),
                           SystemStatsMonitor::formatBytes(s.netTxSessionBytes).c_str(),
                           SystemStatsMonitor::formatBytes(totalSession).c_str());
-            painter.drawText({card.x + 12, card.y + 76, card.width - 24, 18}, sessBuf, muted, 10.0, 500, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 76, card.width - 24, 18}, sessBuf, muted, 10.0, 500, ui::Label::TextAlignment::Left);
             y += card.height + kGap;
         }
 
@@ -209,11 +210,11 @@ protected:
         if (s.hasBattery) {
             const ui::RectF card {kPad, y, cardW, 76.0};
             painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({card.x + 12, card.y + 10, 120, 18}, "Battery", text, 13.0, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Battery", text, 13.0, 700, ui::Label::TextAlignment::Left);
             char batBuf[32];
             std::snprintf(batBuf, sizeof(batBuf), "%d%% · %s", s.batteryPercent,
                           s.batteryStatus.empty() ? "Unknown" : s.batteryStatus.c_str());
-            painter.drawText({card.right() - 160, card.y + 10, 148, 18}, batBuf, text, 11.0, 600, ui::Alignment::Right);
+            paintText(painter, {card.right() - 160, card.y + 10, 148, 18}, batBuf, text, 11.0, 600, ui::Label::TextAlignment::Right);
 
             char detailBuf[64];
             if (s.batteryCycleCount >= 0)
@@ -222,8 +223,8 @@ protected:
             else
                 std::snprintf(detailBuf, sizeof(detailBuf), "Health: %s",
                               s.batteryHealth.empty() ? "—" : s.batteryHealth.c_str());
-            painter.drawText({card.x + 12, card.y + 42, card.width - 24, 18}, detailBuf, muted, 10.5, 500,
-                             ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 42, card.width - 24, 18}, detailBuf, muted, 10.5, 500,
+                             ui::Label::TextAlignment::Left);
             y += card.height + kGap;
         }
 
@@ -231,11 +232,11 @@ protected:
         {
             const ui::RectF card {kPad, y, cardW, 62.0};
             painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({card.x + 12, card.y + 10, 100, 18}, "Disk (/)", text, 13.0, 700, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 10, 100, 18}, "Disk (/)", text, 13.0, 700, ui::Label::TextAlignment::Left);
             const uint64_t used = s.diskTotalBytes > s.diskFreeBytes ? s.diskTotalBytes - s.diskFreeBytes : 0;
             const std::string dStr = "U: " + SystemStatsMonitor::formatBytes(used) +
                                      "  ·  F: " + SystemStatsMonitor::formatBytes(s.diskFreeBytes);
-            painter.drawText({card.x + 12, card.y + 34, card.width - 24, 18}, dStr, muted, 11.0, 500, ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 34, card.width - 24, 18}, dStr, muted, 11.0, 500, ui::Label::TextAlignment::Left);
             y += card.height + kGap;
         }
 
@@ -243,14 +244,14 @@ protected:
         {
             const ui::RectF card {kPad, y, cardW, 62.0};
             painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            painter.drawText({card.x + 12, card.y + 10, 160, 18}, s.gpuName.empty() ? "GPU" : s.gpuName, text, 13.0, 700,
-                             ui::Alignment::Left);
+            paintText(painter, {card.x + 12, card.y + 10, 160, 18}, s.gpuName.empty() ? "GPU" : s.gpuName, text, 13.0, 700,
+                             ui::Label::TextAlignment::Left);
             char gBuf[16];
             if (s.gpuPercent)
                 std::snprintf(gBuf, sizeof(gBuf), "%.0f%%", *s.gpuPercent);
             else
                 std::snprintf(gBuf, sizeof(gBuf), "—");
-            painter.drawText({card.right() - 72, card.y + 10, 60, 18}, gBuf, accent, 13.0, 700, ui::Alignment::Right);
+            paintText(painter, {card.right() - 72, card.y + 10, 60, 18}, gBuf, accent, 13.0, 700, ui::Label::TextAlignment::Right);
             if (s.gpuPercent)
                 drawProgressBar(painter, {card.x + 12, card.y + 38, card.width - 24, 6}, *s.gpuPercent / 100.0, track,
                                 accent);

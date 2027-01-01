@@ -14,6 +14,7 @@
 #include "core/main_loop.h"
 #include "toolkit/compositor_colors.h"
 #include "ui/painter.h"
+#include "shell/common/paint_text.h"
 #include "ui/theme.h"
 
 namespace bayu::shell {
@@ -199,12 +200,12 @@ void WorldClockWidget::paint(ui::Painter &painter)
         painter.drawRoundedRect({cx - 2.5, cy - 2.5, 5.0, 5.0}, {2.5, 0, ui::Corners::Circular}, secColor);
 
         // City label + digital time
-        painter.drawText({cellX, dialY + kDialDiameter + 6.0, colW, 16.0}, city.label, textColor, 11.5, 600,
-                         ui::Alignment::Center);
+        paintText(painter, {cellX, dialY + kDialDiameter + 6.0, colW, 16.0}, city.label, textColor, 11.5, 600,
+                         ui::Label::TextAlignment::Center);
         char timeBuf[16];
         std::snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", local.tm_hour, local.tm_min);
-        painter.drawText({cellX, dialY + kDialDiameter + 22.0, colW, 14.0}, timeBuf, mutedColor, 10.5, 500,
-                         ui::Alignment::Center);
+        paintText(painter, {cellX, dialY + kDialDiameter + 22.0, colW, 14.0}, timeBuf, mutedColor, 10.5, 500,
+                         ui::Label::TextAlignment::Center);
     }
 }
 
