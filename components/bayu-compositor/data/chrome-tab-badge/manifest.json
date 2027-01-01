@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "BAYU Chrome Tab Badge",
+  "version": "1.0.0",
+  "description": "Publishes the number of open Chrome tabs to the BAYU Dock.",
+  "permissions": ["tabs", "nativeMessaging"],
+  "background": {
+    "service_worker": "service_worker.js"
+  }
+}

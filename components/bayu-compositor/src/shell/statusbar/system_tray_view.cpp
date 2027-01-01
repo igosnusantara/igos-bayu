@@ -29,14 +29,21 @@ static constexpr double kMenuGap = 6;
 static constexpr double kDragThreshold = 10;
 static constexpr char kTrayItemMimeType[] = "application/x-bayu-tray-item";
 
-// FishUI's ThemeManager::isMonochromeIcon on a 32 px rendering: every
-// opaque pixel one colour, and that colour nearly grey.
+// Count mostly single-colour icons as monochrome even when they carry a tiny
+// opaque notification dot. The dot is left coloured when the icon is tinted.
+static bool isNeutral(uint32_t red, uint32_t green, uint32_t blue)
+{
+    const uint32_t maximum = std::max({red, green, blue});
+    const uint32_t minimum = std::min({red, green, blue});
+    return maximum - minimum < 24;
+}
+
 static bool isMonochromeBitmap(const ui::Bitmap &bitmap)
 {
     if (bitmap.isNull())
         return false;
-    bool seen = false;
-    uint32_t first = 0;
+    size_t opaquePixels = 0;
+    size_t neutralPixels = 0;
     for (int y = 0; y < bitmap.height(); ++y) {
         for (int x = 0; x < bitmap.width(); ++x) {
             const uint32_t pixel = bitmap.pixel(x, y);
@@ -47,25 +54,27 @@ static bool isMonochromeBitmap(const ui::Bitmap &bitmap)
             const auto channel = [alpha](uint32_t value) { return std::min<uint32_t>(255, (value * 255 + alpha / 2) / alpha); };
             const uint32_t opaque = 0xff000000u | channel((pixel >> 16) & 0xff) << 16
                     | channel((pixel >> 8) & 0xff) << 8 | channel(pixel & 0xff);
-            if (!seen) {
-                seen = true;
-                first = opaque;
-                continue;
-            }
-            if (opaque != first)
-                return false;
+            ++opaquePixels;
+            if (isNeutral((opaque >> 16) & 0xff, (opaque >> 8) & 0xff, opaque & 0xff))
+                ++neutralPixels;
         }
     }
-    if (!seen)
-        return false;
-    const int red = int((first >> 16) & 0xff);
-    const int green = int((first >> 8) & 0xff);
-    const int blue = int(first & 0xff);
-    const int max = std::max({red, green, blue});
-    const int min = std::min({red, green, blue});
-    // HSV saturation, 0-255.
-    const int saturation = max == 0 ? 0 : (255 * (max - min) + max / 2) / max;
-    return saturation < 24;
+    return opaquePixels > 0 && neutralPixels * 5 >= opaquePixels * 4;
+}
+
+// Recolour neutral strokes while retaining saturated notification accents.
+static ui::Image tintMonochrome(const ui::Image &source, ui::Color tint)
+{
+    ui::Image result(source.width(), source.height());
+    for (int y = 0; y < source.height(); ++y) {
+        for (int x = 0; x < source.width(); ++x) {
+            const ui::Color pixel = source.pixel(x, y);
+            result.setPixel(x, y, isNeutral(pixel.r, pixel.g, pixel.b)
+                                            ? tint.withAlpha(pixel.a / 255.0 * tint.a / 255.0)
+                                            : pixel);
+        }
+    }
+    return result;
 }
 
 // The choice among an item's pictures for a size: the smallest at least
@@ -490,13 +499,7 @@ void TrayItemView::updateLook()
         m_themeIcon->setColor(m_monochrome ? std::optional<ui::Color>(color) : std::nullopt);
     if (m_monochrome && m_tintedColor != color && !m_image.isNull()) {
         m_tintedColor = color;
-        m_tinted = ui::Image(m_image.width(), m_image.height());
-        for (int y = 0; y < m_image.height(); ++y) {
-            for (int x = 0; x < m_image.width(); ++x) {
-                const ui::Color pixel = m_image.pixel(x, y);
-                m_tinted.setPixel(x, y, color.withAlpha(pixel.a / 255.0 * color.a / 255.0));
-            }
-        }
+        m_tinted = tintMonochrome(m_image, color);
     }
     barChanged();
 }

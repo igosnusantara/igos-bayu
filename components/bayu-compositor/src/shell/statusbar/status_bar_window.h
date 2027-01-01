@@ -116,7 +116,7 @@ public:
     std::function<void()> onStopRecording;
     void setAgentControl(bool active);
     std::function<void()> onStopAgentControl;
-    void setClipboardToggle(std::function<void()> toggle, std::function<size_t()> count)
+    void setClipboardToggle(std::function<void(const base::Point &)> toggle, std::function<size_t()> count)
     {
         m_clipboardToggle = std::move(toggle);
         m_clipboardCount = std::move(count);
@@ -207,7 +207,7 @@ private:
     std::unique_ptr<NetworkSpeedPopover> m_networkSpeedPopover;
     CaffeineController m_caffeine;
     std::unique_ptr<ui::Menu> m_caffeineMenu;
-    std::function<void()> m_clipboardToggle;
+    std::function<void(const base::Point &)> m_clipboardToggle;
     std::function<size_t()> m_clipboardCount;
     int m_appletFd = -1;
     int m_appletWatch = 0;

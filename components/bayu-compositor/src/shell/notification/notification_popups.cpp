@@ -12,6 +12,7 @@
 #include "shell/notification/notification_controls.h"
 #include "shell/notification/notification_models.h"
 #include "shell/notification/notification_motion.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/shell.h"
 #include "shell/shell_data.h"
 #include "shell/shell_window.h"
@@ -167,9 +168,8 @@ void NotificationPopups::Banner::updateTimer()
 
 void NotificationPopups::Banner::updateGlass()
 {
-    const bool dark = ui::Theme::current().darkMode;
-    m_window->setBackgroundBlur(base::Rect(0, 0, kWidth, m_height), int(kRadius),
-                                dark ? popupGlass(0.17, 0.17, 0.19, 0.6) : popupGlass(1, 1, 1, 0.6));
+    const render::GlassParams glass = panel::popoverGlass();
+    m_window->setBackgroundBlur(base::Rect(0, 0, kWidth, m_height), int(panel::popoverRadius()), glass);
 }
 
 void NotificationPopups::Banner::place(const base::Point &position)

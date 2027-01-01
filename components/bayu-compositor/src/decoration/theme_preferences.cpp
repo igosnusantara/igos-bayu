@@ -43,6 +43,12 @@ ThemePreferences::ThemePreferences(Theme &theme)
                         setAccentColor(index);
                 }));
         m_signals.push_back(m_appearance.onSignal(
+                "glassOpacityChanged", [this](const base::dbus::Message &message) {
+                    double opacity = 0.82;
+                    if (message.read(opacity))
+                        setGlassOpacity(opacity);
+                }));
+        m_signals.push_back(m_appearance.onSignal(
                 "systemFontPointSizeChanged",
                 [this](const base::dbus::Message &) { reloadCaptionPointSize(); }));
     }
@@ -55,6 +61,7 @@ void ThemePreferences::reload()
     setDarkMode(m_settings.boolValue("Appearance/DarkMode", false));
     setContinuousCorners(m_settings.boolValue("Appearance/ContinuousCorners", true));
     setAccentColor(int(m_settings.intValue("Appearance/AccentColor", 0)));
+    setGlassOpacity(m_settings.doubleValue("Appearance/GlassOpacity", 0.82));
     setCaptionPointSize(m_settings.doubleValue("Appearance/FontSize", 9));
 }
 
@@ -88,6 +95,11 @@ void ThemePreferences::setContinuousCorners(bool continuous)
 void ThemePreferences::setAccentColor(int index)
 {
     m_theme.setAccentColor(index);
+}
+
+void ThemePreferences::setGlassOpacity(double opacity)
+{
+    m_theme.setGlassOpacity(opacity);
 }
 
 void ThemePreferences::setDarkMode(bool dark)

@@ -73,6 +73,7 @@ private:
         theme.iconTheme = m_iconTheme;
         theme.fontFamily = m_fontFamily;
         theme.fontPointSize = m_fontPointSize > 0 ? m_fontPointSize : 9;
+        theme.glassOpacity = m_theme ? m_theme->glassOpacity() : 0.82;
         theme.continuousCorners = ui::Theme::current().continuousCorners;
         ui::Theme::setCurrent(theme);
     }

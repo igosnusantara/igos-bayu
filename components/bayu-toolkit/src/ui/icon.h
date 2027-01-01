@@ -55,8 +55,9 @@ public:
     void setIconName(std::string name);
     const std::string& iconName() const { return m_name; }
     void setSize(double size);
-    // The icon as a silhouette in one colour (its alpha times the colour's);
-    // unset, or fully transparent, draws it as it is.
+    // The icon as a silhouette in one colour (its alpha times the colour's).
+    // Unset uses the theme text colour for names ending in -symbolic and
+    // draws other icons as they are; an explicit transparent colour draws as is.
     void setColor(std::optional<ColorRecipe> color);
     // The file the theme gives for the name at this size, at the scale.
     std::string path(double scale = 1) const;

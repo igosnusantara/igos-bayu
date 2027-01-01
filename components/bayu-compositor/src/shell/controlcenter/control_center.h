@@ -86,6 +86,7 @@ private:
         base::Rect anchor;
         base::Rect geometry;
         bool dark = false;
+        double glassOpacity = -1.0;
     };
 
     static size_t index(Panel panel);

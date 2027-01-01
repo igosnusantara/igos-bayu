@@ -7,6 +7,7 @@
 #include <cstdio>
 
 #include "core/main_loop.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/shell_window.h"
 #include "toolkit/compositor_colors.h"
 #include "ui/embedded_window.h"
@@ -22,17 +23,14 @@ namespace {
 
 constexpr double kPad = 12.0;
 constexpr double kGap = 10.0;
-constexpr double kCardRadius = 14.0;
-
 ui::Color cardBg()
 {
     return ui::color(toolkit::CompositorColor::NotificationCentreCard);
 }
 
-ui::Color mutedText(const ui::Theme &theme)
+ui::Color mutedText()
 {
-    const ui::Color t = theme.text;
-    return {t.r, t.g, t.b, uint8_t(t.a * 0.60)};
+    return toolkit::BayuSurfaceTokens::current().textSecondary;
 }
 
 void drawProgressBar(ui::Painter &painter, ui::RectF rect, double ratio, ui::Color track, ui::Color fill)
@@ -65,7 +63,7 @@ public:
         h += 108.0 + kGap; // Network
         if (s.hasBattery)
             h += 76.0 + kGap; // Battery
-        h += 62.0 + kGap;  // Disk
+        h += 78.0 + kGap;  // Disk
         h += 62.0 + kPad;  // GPU
         return h;
     }
@@ -83,11 +81,11 @@ protected:
 
     void paint(ui::Painter &painter) override
     {
-        const ui::Theme &theme = ui::Theme::current();
-        const ui::Color text = theme.text;
-        const ui::Color muted = mutedText(theme);
-        const ui::Color accent = theme.highlight;
-        const ui::Color track = theme.darkMode ? ui::Color {255, 255, 255, 28} : ui::Color {0, 0, 0, 22};
+        const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
+        const ui::Color text = tokens.textPrimary;
+        const ui::Color muted = mutedText();
+        const ui::Color accent = tokens.accent;
+        const ui::Color track = tokens.separator;
         const double cardW = geometry().width - kPad * 2;
         const auto &s = m_monitor.last();
 
@@ -96,7 +94,7 @@ protected:
         // 1. CPU card
         {
             const ui::RectF card {kPad, y, cardW, 170.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 20}, "CPU", text, 13.0, 700, ui::Label::TextAlignment::Left);
             char pctBuf[16];
             std::snprintf(pctBuf, sizeof(pctBuf), "%.0f%%", s.cpuPercent);
@@ -153,7 +151,7 @@ protected:
         // 2. Memory card
         {
             const ui::RectF card {kPad, y, cardW, 96.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Memory", text, 13.0, 700, ui::Label::TextAlignment::Left);
             const uint64_t usedKb = s.ramTotalKb > s.ramAvailableKb ? s.ramTotalKb - s.ramAvailableKb : 0;
             const std::string usageStr = SystemStatsMonitor::formatBytes(usedKb * 1024) + " / " +
@@ -181,7 +179,7 @@ protected:
         // 3. Network card (with session totals + Reset button)
         {
             const ui::RectF card {kPad, y, cardW, 108.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Network", text, 13.0, 700, ui::Label::TextAlignment::Left);
 
             m_resetRect = {card.right() - 62, card.y + 8, 50, 20};
@@ -210,7 +208,7 @@ protected:
         // 4. Battery card (hidden if no battery)
         if (s.hasBattery) {
             const ui::RectF card {kPad, y, cardW, 76.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Battery", text, 13.0, 700, ui::Label::TextAlignment::Left);
             char batBuf[32];
             std::snprintf(batBuf, sizeof(batBuf), "%d%% · %s", s.batteryPercent,
@@ -231,20 +229,24 @@ protected:
 
         // 5. Disk card
         {
-            const ui::RectF card {kPad, y, cardW, 62.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-            paintText(painter, {card.x + 12, card.y + 10, 100, 18}, "Disk (/)", text, 13.0, 700, ui::Label::TextAlignment::Left);
+            const ui::RectF card {kPad, y, cardW, 78.0};
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
+            paintText(painter, {card.x + 12, card.y + 8, card.width - 24, 18}, "Disk (/)", text, 13.0, 700,
+                      ui::Label::TextAlignment::Left);
+            if (!s.diskDeviceLabel.empty())
+                paintText(painter, {card.x + 12, card.y + 28, card.width - 24, 16}, s.diskDeviceLabel,
+                          muted, 11.0, 600, ui::Label::TextAlignment::Left);
             const uint64_t used = s.diskTotalBytes > s.diskFreeBytes ? s.diskTotalBytes - s.diskFreeBytes : 0;
-            const std::string dStr = "U: " + SystemStatsMonitor::formatBytes(used) +
-                                     "  ·  F: " + SystemStatsMonitor::formatBytes(s.diskFreeBytes);
-            paintText(painter, {card.x + 12, card.y + 34, card.width - 24, 18}, dStr, muted, 11.0, 500, ui::Label::TextAlignment::Left);
+            const std::string dStr = "Used: " + SystemStatsMonitor::formatBytes(used) +
+                                     "  ·  Free: " + SystemStatsMonitor::formatBytes(s.diskFreeBytes);
+            paintText(painter, {card.x + 12, card.y + 52, card.width - 24, 18}, dStr, muted, 11.0, 500, ui::Label::TextAlignment::Left);
             y += card.height + kGap;
         }
 
         // 6. GPU card
         {
             const ui::RectF card {kPad, y, cardW, 62.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 160, 18}, s.gpuName.empty() ? "GPU" : s.gpuName, text, 13.0, 700,
                              ui::Label::TextAlignment::Left);
             char gBuf[16];
@@ -315,6 +317,8 @@ void SystemStatsPopover::open(ShellWindow *parent, const base::Point &position)
     m_content = m_scroll->setContent<ContentView>(m_monitor);
     m_window->setContentView(std::move(scroll));
     m_window->resize({double(m_geometry.width()), double(m_geometry.height())});
+    m_window->setBackgroundBlur({0, 0, double(m_geometry.width()), double(m_geometry.height())},
+                                panel::popoverRadius());
     m_window->onCloseRequested = [this] { close(); };
     m_window->addShortcut(0, ui::key::Escape, [this] { close(); });
 

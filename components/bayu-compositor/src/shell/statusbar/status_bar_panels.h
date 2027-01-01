@@ -62,6 +62,8 @@ public:
         bool hotspotActive = false;
         // The active wireless connection's, empty when there is none.
         std::string wirelessName;
+        // Negotiated PHY generation, empty when the driver/iw cannot report it.
+        std::string wirelessStandard;
         // A FishUI glyph name, network-wireless-connected-NN.
         std::string wirelessIcon;
 

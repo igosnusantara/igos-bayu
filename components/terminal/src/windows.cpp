@@ -4,14 +4,17 @@
 #include "windows.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "base/event_loop.h"
+#include "base/dbus.h"
 #include "TerminalSession.h"
 #include "ui/application.h"
 #include "ui/window.h"
 
-Windows::Windows(TerminalSettings& settings)
+Windows::Windows(TerminalSettings& settings, bayu::base::dbus::Connection* bus)
     : m_settings(settings)
+    , m_bus(bus)
 {
 }
 
@@ -26,7 +29,24 @@ TerminalWindow* Windows::create(TerminalWindow::Options options)
     m_windows.push_back(std::make_unique<TerminalWindow>(*this, m_settings, std::move(options)));
     TerminalWindow* window = m_windows.back().get();
     window->window().show();
+    updateTabBadge();
     return window;
+}
+
+void Windows::updateTabBadge()
+{
+    if (!m_bus)
+        return;
+
+    int64_t count = 0;
+    for (const auto& window : m_windows)
+        count += window->tabCount();
+
+    bayu::base::dbus::VariantMap properties;
+    properties["count"] = bayu::base::dbus::Variant(count);
+    properties["count-visible"] = bayu::base::dbus::Variant(count > 0);
+    m_bus->emitSignal("/org/bayu/Terminal", "com.canonical.Unity.LauncherEntry", "Update",
+                      std::string("application://bayu-terminal.desktop"), properties);
 }
 
 void Windows::newWindow(const std::string& activationToken, const std::string& workdir,
@@ -70,6 +90,7 @@ void Windows::release(TerminalWindow* window)
 
     std::shared_ptr<TerminalWindow> released(std::move(*found));
     m_windows.erase(found);
+    updateTabBadge();
     bayu::base::EventLoop::current()->post([released, this] {
         // The last window takes the application with it.
         if (m_windows.empty())

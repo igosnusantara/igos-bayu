@@ -704,7 +704,7 @@ class AboutDialog::Content : public View
 public:
     Content()
         : m_header(addChild<WindowHeader>(40))
-        , m_icon(addChild<ThemeIcon>("accessories-text-editor", 64))
+        , m_icon(addChild<ThemeIcon>("bayu-text-editor-symbolic", 64))
         , m_name(addChild<Label>(tr("Text Editor")))
         , m_description(addChild<Label>(tr("A simple editor for plain text")))
         , m_link(addChild<Label>())

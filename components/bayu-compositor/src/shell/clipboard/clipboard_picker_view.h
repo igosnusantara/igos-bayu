@@ -49,10 +49,6 @@ public:
     static constexpr int kWidth = 720;
     static constexpr int kHeight = 440;
     static constexpr int kPadding = 12;
-    // FishUI's bigRadius * 1.5.
-    static constexpr double kCardRadius = 18;
-    // Rows meet the card's sides one padding in.
-    static constexpr double kRowRadius = kCardRadius - kPadding;
     static constexpr int kHeaderHeight = 76;
     static constexpr int kRowHeight = 36;
     static constexpr int kIconSize = 24;

@@ -74,6 +74,8 @@ public:
 
     int accentColor();
     void setAccentColor(int accentColor);
+    double glassOpacity() const { return m_glassOpacity; }
+    void setGlassOpacity(double opacity);
 
     std::string cursorTheme() const;
     void setCursorTheme(const std::string &theme);
@@ -110,6 +112,7 @@ private:
 
     bool m_continuousCorners = true;
     int m_accentColor = 0;
+    double m_glassOpacity = 0.82;
 
     std::string m_cursorTheme;
     int m_cursorSize = 24;

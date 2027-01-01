@@ -11,6 +11,7 @@
 #include "base/i18n.h"
 #include "base/url.h"
 #include "shell/controlcenter/panel_style.h"
+#include "toolkit/compositor_colors.h"
 #include "ui/icon.h"
 #include "ui/geometry.h"
 #include "ui/image_view.h"
@@ -160,7 +161,7 @@ void CardItem::paint(ui::Painter &painter)
     panel::paintTile(painter, localRect());
     const ui::Color surface = panel::tileInkColor();
     const bool darkSurface = panel::isDark(surface);
-    const ui::Color highlight = ui::Theme::current().highlight;
+    const ui::Color highlight = toolkit::BayuSurfaceTokens::current().accent;
     ui::Color plate;
     if (m_checked)
         plate = m_pressed ? panel::shade(highlight, 0.2) : highlight;

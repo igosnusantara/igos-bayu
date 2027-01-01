@@ -1,0 +1,77 @@
+# BayuSurfaceTokens
+
+`BayuSurfaceTokens` is the compositor's shared semantic palette for panels,
+applets, popovers, and Notification Center. It derives light and dark colors
+from the current UI theme and carries the global glass opacity configured in
+**Settings → Appearance → Panel & Glass**.
+
+## Implementation
+
+The tokens are declared and calculated in `compositor_colors.h` and
+`compositor_colors.cpp`. Their current defaults are:
+
+| Token | Light default | Dark default |
+| --- | --- | --- |
+| `colorScheme` | `ColorScheme::Light` | `ColorScheme::Dark` |
+| `accent` | selected Appearance accent | selected accent, softened 12% toward white |
+| `glassOpacity` | 0.82 | 0.82 |
+| `popoverBg` | `#FAFAFA` at glass opacity | `#28282B` at glass opacity |
+| `popoverBorder` | black at 12% | white at 14% |
+| `cardBg` | black at 4% | white at 6% |
+| `textPrimary` | `#1A1A1A` | `#F0F0F0` |
+| `textSecondary` | `#5C5C60` | `#A0A0A6` |
+| `separator` | black at 8% | white at 10% |
+| `hoverBg` / `activeBg` | black at 5% / 10% | white at 8% / 14% |
+| `innerHighlight` | white at 45% | white at 10% |
+| `outerRadius` | 18 px | 18 px |
+| `innerRadius` | 12 px | 12 px |
+
+`innerRadiusFor(padding)` computes `max(0, outerRadius - padding)` for a
+container with a different inset.
+
+## Use in an applet
+
+Read the values when painting or updating a glass surface; this keeps the
+surface aligned with live theme and opacity changes:
+
+```cpp
+const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
+painter.drawRoundedRect(card, {tokens.innerRadiusFor(6), 0, ui::themeCorners()}, tokens.cardBg);
+glass.opacity = float(tokens.glassOpacity);
+```
+
+For color-provider backed widgets, use the semantic `CompositorColor` entries
+such as `PopoverSurface`, `SurfaceCard`, `SurfaceTextSecondary`, and
+`SurfaceSeparator`.
+
+The shared popover material and outer radius are available through
+`shell::panel::popoverGlass()` and `shell::panel::popoverRadius()`. A normal
+popup can opt in with:
+
+```cpp
+window->setBackgroundBlur({0, 0, width, height}, int(panel::popoverRadius()));
+```
+
+The compositor's `ShellHost` applies the shared material to toolkit-created
+menus and popups and refreshes it when theme or opacity changes. Use the
+`panel::panelGlass()` variant for large Control Center and Notification Center
+surfaces, which need a stronger blur.
+
+## Connected surfaces
+
+The shared surface tokens/material are used by Control Center and its Network,
+Volume, and Battery panels; Notification Center and notification banners;
+Dock tooltips; Clipboard; System Stats; Network Speed; OSD; and the screenshot
+toolbar. The Dock uses the global glass opacity while retaining its separate
+`Dock/GlassTint` treatment. Calendar, World Clock, Weather, and notification
+cards use the shared card, text, separator, or accent colors. Caffeine has no
+separate popover view; its toolkit menus use the shared ShellHost popup material.
+
+## Settings and persistence
+
+The Appearance service stores the slider value as `Appearance/GlassOpacity` in
+the user's Bayu services settings (`~/.config/bayu/services.conf`). The
+default is `0.82`; the slider accepts `0.0` through `1.0` and its **Reset to
+Default** button writes `0.82`. The service emits `glassOpacityChanged`, which
+updates the compositor theme and causes open theme-aware surfaces to repaint
+or reapply their glass material without a relogin.

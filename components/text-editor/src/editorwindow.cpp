@@ -461,6 +461,7 @@ void EditorWindow::pagesChanged()
     }
     m_header->syncTabs(m_pages, m_currentIndex);
     updateTitle();
+    m_application.updateTabBadge();
 }
 
 EditorPage *EditorWindow::newTab(const EditorPage::Options &options, int index)

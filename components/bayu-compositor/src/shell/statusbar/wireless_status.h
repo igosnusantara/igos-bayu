@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "base/signal.h"
+#include "base/process.h"
 #include "shell/statusbar/status_bar_panels.h"
 
 namespace bayu::networkmanager {
@@ -45,7 +46,10 @@ private:
     networkmanager::Client *m_client;
     std::unique_ptr<networkmanager::Handler> m_handler;
     std::string m_wirelessName;
+    std::string m_wirelessStandard;
+    std::string m_wirelessLinkKey;
     std::string m_wirelessIcon;
+    std::unique_ptr<base::Process> m_iwProcess;
     bool m_wiredHwEnabled = false;
     bool m_wiredConnected = false;
     bool m_wiredPrimary = false;

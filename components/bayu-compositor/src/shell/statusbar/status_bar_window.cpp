@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdlib>
 #include <ctime>
 
 #include <sys/epoll.h>
@@ -20,7 +19,7 @@
 #include "shell/common/task_windows.h"
 #include "shell/shell_window.h"
 #include "shell/statusbar/panel_tasks.h"
-#include "shell/statusbar/pitaloka.h"
+#include "toolkit/compositor_colors.h"
 #include "shell/statusbar/clock_format.h"
 #include "shell/statusbar/status_bar.h"
 #include "shell/statusbar/device_usage.h"
@@ -202,8 +201,12 @@ StatusBarWindow::StatusBarWindow(Shell *shell, std::unique_ptr<StatusBar> status
     m_clipboardItem->setToolTip(bayu::i18n::tr("Clipboard (0 items)"));
     m_clipboardItem->onClicked = [this](const ui::PointerEvent &) {
         closePopups();
-        if (m_clipboardToggle)
-            m_clipboardToggle();
+        if (m_clipboardToggle) {
+            const ui::RectF icon = m_clipboardItem->geometry();
+            const base::Point anchor(m_window->geometry().x() + int(icon.x + icon.width / 2),
+                                     m_window->geometry().y() + int(icon.bottom()));
+            m_clipboardToggle(anchor);
+        }
     };
     m_clipboardItem->onPreferredWidthChanged = [this] { layoutRow(); };
     m_clipboardItem->onEntered = [this] {
@@ -555,15 +558,17 @@ void StatusBarWindow::paintPanel(ui::Painter &painter)
     if (!m_statusBar->panelBackgroundEnabled())
         return;
     // A 1 px --pit-border: all round while off the edge, along the top on it.
-    const bool dark = ui::Theme::current().darkMode;
-    const char *hex = dark ? PITALOKA_BORDER_DARK : PITALOKA_BORDER_LIGHT;
-    const ui::Color border = ui::Color::rgb(uint32_t(std::strtoul(hex + 1, nullptr, 16))).withAlpha(0.9);
+    const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
+    const ui::Color border = m_floatProgress > 0 ? tokens.popoverBorder : tokens.separator;
     const ui::RectF rect = m_root->localRect();
     const double radius = kFloatingRadius * m_floatProgress;
-    if (m_floatProgress > 0)
+    if (m_floatProgress > 0) {
         painter.strokeRoundedRect(rect, radius, border, 1);
-    else
+        if (rect.width > 2)
+            painter.fillRect({1, 1, rect.width - 2, 1}, tokens.innerHighlight);
+    } else {
         painter.fillRect({0, 0, rect.width, 1}, border);
+    }
 }
 
 void StatusBarWindow::updatePanelGlass()

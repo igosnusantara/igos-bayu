@@ -169,37 +169,6 @@ public:
         area->setChecked(m_settings.minimizedArea());
         area->onToggled = [this](bool checked) { m_settings.setMinimizedArea(checked); };
 
-        // Panel Applets section (Stage 1 & 2: System Stats, Network Speed, Clipboard, Caffeine).
-        Section* applets = content()->addChild<Section>(tr("Applets"));
-        Card* appletsCard = applets->addChild<Card>(Card::Style::List);
-        SwitchRow* sysStats = appletsCard->addChild<SwitchRow>(tr("System Stats"));
-        sysStats->setName("applet:system-stats");
-        sysStats->setChecked(m_settings.appletEnabled("system-stats"));
-        sysStats->onToggled = [this](bool checked) { m_settings.setAppletEnabled("system-stats", checked); };
-        SwitchRow* netSpeed = appletsCard->addChild<SwitchRow>(tr("Network Speed"));
-        netSpeed->setName("applet:network-speed");
-        auto* intervals = netSpeed->addContent<SegmentedControl>(std::vector<std::string>{"1 s", "2 s"});
-        intervals->setName("applet:network-speed:interval");
-        intervals->setLayoutHints({.preferredWidth = std::max(110.0, intervals->sizeHint().width)});
-        intervals->setCurrentIndex(m_settings.networkSpeedIntervalMs() >= 2000 ? 1 : 0);
-        intervals->setVisible(m_settings.networkSpeedEnabled());
-        intervals->onCurrentChanged = [this](int index) {
-            m_settings.setNetworkSpeedIntervalMs(index == 1 ? 2000 : 1000);
-        };
-        netSpeed->setChecked(m_settings.networkSpeedEnabled());
-        netSpeed->onToggled = [this, intervals](bool checked) {
-            m_settings.setNetworkSpeedEnabled(checked);
-            intervals->setVisible(checked);
-        };
-        SwitchRow* clipboardApplet = appletsCard->addChild<SwitchRow>(tr("Clipboard"));
-        clipboardApplet->setName("applet:clipboard");
-        clipboardApplet->setChecked(m_settings.appletEnabled("clipboard"));
-        clipboardApplet->onToggled = [this](bool checked) { m_settings.setAppletEnabled("clipboard", checked); };
-        SwitchRow* caffeineApplet = appletsCard->addChild<SwitchRow>(tr("Caffeine"));
-        caffeineApplet->setName("applet:caffeine");
-        caffeineApplet->setChecked(m_settings.appletEnabled("caffeine"));
-        caffeineApplet->onToggled = [this](bool checked) { m_settings.setAppletEnabled("caffeine", checked); };
-
         updateLayout();
     }
 

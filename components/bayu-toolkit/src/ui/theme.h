@@ -15,6 +15,8 @@ namespace bayu::ui {
 struct Theme
 {
     bool darkMode = false;
+    // Shared Bayu glass opacity, updated by the Appearance service.
+    double glassOpacity = 0.82;
 
     Color background;
     Color secondBackground;

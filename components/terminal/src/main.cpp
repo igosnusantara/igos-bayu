@@ -128,7 +128,7 @@ int main(int argc, char** argv)
     }
 
     TerminalSettings settings(TerminalSettings::defaultPath());
-    Windows windows(settings);
+    Windows windows(settings, bus);
     std::unique_ptr<base::dbus::Object> control;
     if (bus) {
         control = std::make_unique<base::dbus::Object>(bus, kObjectPath, kInterface);

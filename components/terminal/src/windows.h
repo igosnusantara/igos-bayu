@@ -9,6 +9,10 @@
 
 #include "terminalwindow.h"
 
+namespace bayu::base::dbus {
+class Connection;
+}
+
 class TerminalSettings;
 
 // Owns the terminal windows of this process. A tab dragged out of a window
@@ -16,7 +20,7 @@ class TerminalSettings;
 class Windows
 {
 public:
-    explicit Windows(TerminalSettings& settings);
+    explicit Windows(TerminalSettings& settings, bayu::base::dbus::Connection* bus = nullptr);
     ~Windows();
 
     // A new window, shown.
@@ -30,10 +34,13 @@ public:
     // Destroys the window once the event it was released in is over; the
     // application ends with its last window.
     void release(TerminalWindow* window);
+    // Publishes the total number of tabs across this process to the Dock.
+    void updateTabBadge();
 
     const std::vector<std::unique_ptr<TerminalWindow>>& windows() const { return m_windows; }
 
 private:
     TerminalSettings& m_settings;
+    bayu::base::dbus::Connection* m_bus;
     std::vector<std::unique_ptr<TerminalWindow>> m_windows;
 };

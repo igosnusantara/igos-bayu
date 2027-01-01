@@ -11,11 +11,13 @@
 #include "base/settings.h"
 #include "core/preferences.h"
 #include "shell/common/file_thread.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/screenshot/capture_settings.h"
 #include "shell/screenshot/capture_toolbar.h"
 #include "shell/screenshot/screen_capture.h"
 #include "shell/shell_data.h"
 #include "shell/shell_window.h"
+#include "toolkit/compositor_colors.h"
 #include "ui/bubble_shape.h"
 #include "ui/embedded_window.h"
 #include "ui/keys.h"
@@ -417,7 +419,8 @@ protected:
     // A theme change lays every window out again.
     void layout() override
     {
-        if (m_overlay->m_glassDark != ui::Theme::current().darkMode)
+        if (m_overlay->m_glassDark != ui::Theme::current().darkMode
+                || m_overlay->m_glassOpacity != toolkit::BayuSurfaceTokens::current().glassOpacity)
             m_overlay->updateGlass();
     }
 
@@ -817,10 +820,12 @@ void CaptureOverlay::updateGlass()
 {
     const ui::RectF rect = toolbarRect();
     const bool dark = ui::Theme::current().darkMode;
-    if (rect == m_glassRect && dark == m_glassDark)
+    const double opacity = toolkit::BayuSurfaceTokens::current().glassOpacity;
+    if (rect == m_glassRect && dark == m_glassDark && opacity == m_glassOpacity)
         return;
     m_glassRect = rect;
     m_glassDark = dark;
+    m_glassOpacity = opacity;
     if (rect.width <= 0 || rect.height <= 0) {
         m_window->setBackgroundBlur({}, 0);
         return;
@@ -829,8 +834,7 @@ void CaptureOverlay::updateGlass()
     const int top = int(std::lround(rect.y));
     const base::Rect region(left, top, int(std::lround(rect.x + rect.width)) - left,
                             int(std::lround(rect.y + rect.height)) - top);
-    m_window->setBackgroundBlur(region, int(std::lround(m_view->toolbar()->radius())),
-                                dark ? popupGlass(0.17, 0.17, 0.19, 0.6) : popupGlass(1, 1, 1, 0.6));
+    m_window->setBackgroundBlur(region, int(std::lround(m_view->toolbar()->radius())), panel::popoverGlass());
 }
 
 void CaptureOverlay::updateCursor()

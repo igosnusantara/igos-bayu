@@ -147,8 +147,11 @@ void StatusIcon::showNetwork(const StatusBarIndicators::Network &network)
     if (wired) {
         setGlyph(network.wiredIcon.empty() ? "network-wired-activated" : network.wiredIcon);
         tooltip = "Ethernet (Connected)";
-        if (!network.wirelessName.empty())
+        if (!network.wirelessName.empty()) {
             tooltip += " · Wi-Fi: " + network.wirelessName;
+            if (!network.wirelessStandard.empty())
+                tooltip += " (" + network.wirelessStandard + ")";
+        }
     } else if (network.hotspotActive) {
         setGlyph("network-wireless-hotspot");
         tooltip = "Hotspot (Active)";
@@ -158,7 +161,10 @@ void StatusIcon::showNetwork(const StatusBarIndicators::Network &network)
             tooltip = "Wi-Fi (Disconnected)";
         } else {
             setGlyph(network.wirelessIcon.empty() ? "network-wireless-connected-100" : network.wirelessIcon);
-            tooltip = "Wi-Fi: " + network.wirelessName + " (Connected)";
+            tooltip = "Wi-Fi: " + network.wirelessName;
+            if (!network.wirelessStandard.empty())
+                tooltip += " · " + network.wirelessStandard;
+            tooltip += " (Connected)";
         }
     } else if (network.wiredHwEnabled) {
         setGlyph(network.wiredIcon.empty() ? "network-wired-unavailable" : network.wiredIcon);

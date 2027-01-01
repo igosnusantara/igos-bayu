@@ -591,6 +591,7 @@ gtk-update-icon-cache -q -f %{_datadir}/icons/Bayu 2>/dev/null || :
 %{_bindir}/bayu-displayctl
 %{_bindir}/bayu-screenshot
 %{_libexecdir}/bayu-auth-helper
+%{_libexecdir}/bayu-chrome-tab-badge-host
 %{_datadir}/applications/bayu-screenshot.desktop
 %{_datadir}/bayu-compositor/
 %{_datadir}/locale/*/LC_MESSAGES/bayu-compositor.mo

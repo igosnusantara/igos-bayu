@@ -9,7 +9,7 @@
 
 #include "shell/dock/dock.h"
 #include "shell/dock/dock_window.h"
-#include "shell/shell_data.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/shell_host.h"
 #include "shell/shell_window.h"
 #include "ui/bubble_shape.h"
@@ -53,7 +53,7 @@ void DockTooltip::show(const std::string &text, const base::PointF &target)
     const bool across = direction != DockSettings::Bottom;
     const ui::Theme &theme = ui::Theme::current();
     ui::BubbleShape bubble;
-    bubble.radius = theme.mediumRadius;
+    bubble.radius = panel::popoverRadius();
     bubble.continuousCorners = true;
     // Beside a side dock the text's height leaves no room for an arrow
     // between the corners, so the bubble goes without one.
@@ -124,8 +124,7 @@ void DockTooltip::show(const std::string &text, const base::PointF &target)
             m_shell->host()->windowFor(static_cast<ui::EmbeddedWindow *>(m_window.get()));
     if (!popup)
         return;
-    const render::GlassParams glass = theme.darkMode ? popupGlass(0.17, 0.17, 0.19, 0.6)
-                                                     : popupGlass(1, 1, 1, 0.6);
+    const render::GlassParams glass = panel::popoverGlass();
     const base::Rect region(int(std::floor(body.x)), int(std::floor(body.y)), int(std::ceil(body.width)),
                             int(std::ceil(body.height)));
     const double radius = std::min(bubble.radius, std::min(body.width, body.height) / 2);

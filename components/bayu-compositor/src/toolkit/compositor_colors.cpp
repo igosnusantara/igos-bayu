@@ -4,6 +4,9 @@
 
 #include "toolkit/compositor_colors.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "ui/theme.h"
 
 namespace bayu::toolkit {
@@ -15,9 +18,43 @@ constexpr ui::Color kBlack = ui::Color::rgb(0x000000);
 
 } // namespace
 
+BayuSurfaceTokens BayuSurfaceTokens::current()
+{
+    const ui::Theme &theme = ui::Theme::current();
+    const bool dark = theme.darkMode;
+    const double opacity = std::clamp(theme.glassOpacity, 0.0, 1.0);
+    const auto softenedAccent = [dark](ui::Color color) {
+        if (!dark)
+            return color;
+        constexpr double amount = 0.12;
+        const auto lift = [amount](uint8_t channel) {
+            return uint8_t(std::lround(channel + (255 - channel) * amount));
+        };
+        return ui::Color {lift(color.r), lift(color.g), lift(color.b), color.a};
+    };
+    const double cardScale = opacity / 0.82;
+    BayuSurfaceTokens tokens;
+    tokens.colorScheme = dark ? BayuSurfaceTokens::ColorScheme::Dark
+                              : BayuSurfaceTokens::ColorScheme::Light;
+    tokens.dark = dark;
+    tokens.glassOpacity = opacity;
+    tokens.accent = softenedAccent(theme.highlight);
+    tokens.popoverBg = (dark ? ui::Color::rgb(0x28282B) : ui::Color::rgb(0xFAFAFA)).withAlpha(opacity);
+    tokens.popoverBorder = (dark ? kWhite : kBlack).withAlpha(dark ? 0.14 : 0.12);
+    tokens.cardBg = (dark ? kWhite : kBlack).withAlpha(std::clamp((dark ? 0.06 : 0.04) * cardScale, 0.0, 1.0));
+    tokens.textPrimary = dark ? ui::Color::rgb(0xF0F0F0) : ui::Color::rgb(0x1A1A1A);
+    tokens.textSecondary = dark ? ui::Color::rgb(0xA0A0A6) : ui::Color::rgb(0x5C5C60);
+    tokens.separator = (dark ? kWhite : kBlack).withAlpha(dark ? 0.10 : 0.08);
+    tokens.hoverBg = (dark ? kWhite : kBlack).withAlpha(dark ? 0.08 : 0.05);
+    tokens.activeBg = (dark ? kWhite : kBlack).withAlpha(dark ? 0.14 : 0.10);
+    tokens.innerHighlight = kWhite.withAlpha(dark ? 0.10 : 0.45);
+    return tokens;
+}
+
 void addCompositorColors(ui::ColorMixer &mixer, const ui::Theme &theme)
 {
     const bool dark = theme.darkMode;
+    const BayuSurfaceTokens tokens = BayuSurfaceTokens::current();
 
     mixer[CompositorColor::SwitcherName] = dark ? kWhite.withAlpha(0.92) : kBlack.withAlpha(0.85);
 
@@ -30,14 +67,20 @@ void addCompositorColors(ui::ColorMixer &mixer, const ui::Theme &theme)
     mixer[CompositorColor::LevelTrackKnob] = dark ? ui::Color::rgb(0x7C7C82) : kWhite;
     mixer[CompositorColor::LevelTrackKnobShadow] = kBlack.withAlpha(dark ? 0.35 : 0.18);
 
-    mixer[CompositorColor::ClipboardSurface] = dark ? ui::Color::rgb(0x242529) : ui::Color::rgb(0xFAFAFC);
-    mixer[CompositorColor::ClipboardHairline] = (dark ? kWhite : kBlack).withAlpha(0.1);
+    mixer[CompositorColor::ClipboardSurface] = tokens.popoverBg;
+    mixer[CompositorColor::ClipboardHairline] = tokens.separator;
 
-    mixer[CompositorColor::NotificationSecondaryText] = dark ? kWhite.withAlpha(0.55) : kBlack.withAlpha(0.5);
-    mixer[CompositorColor::NotificationBannerSurface] = dark ? ui::Color::rgb(0x4D4D4D).withAlpha(0.65)
-                                                             : ui::Color::rgb(0xF0F0F0).withAlpha(0.82);
-    mixer[CompositorColor::NotificationCentreCard] = kWhite.withAlpha(dark ? 0.1 : 0.8);
-    mixer[CompositorColor::NotificationCentreEmptyText] = dark ? kWhite.withAlpha(0.5) : kBlack.withAlpha(0.45);
+    mixer[CompositorColor::PopoverSurface] = tokens.popoverBg;
+    mixer[CompositorColor::PopoverBorder] = tokens.popoverBorder;
+    mixer[CompositorColor::SurfaceCard] = tokens.cardBg;
+    mixer[CompositorColor::SurfaceTextPrimary] = tokens.textPrimary;
+    mixer[CompositorColor::SurfaceTextSecondary] = tokens.textSecondary;
+    mixer[CompositorColor::SurfaceSeparator] = tokens.separator;
+
+    mixer[CompositorColor::NotificationSecondaryText] = tokens.textSecondary;
+    mixer[CompositorColor::NotificationBannerSurface] = tokens.popoverBg;
+    mixer[CompositorColor::NotificationCentreCard] = tokens.cardBg;
+    mixer[CompositorColor::NotificationCentreEmptyText] = tokens.textSecondary;
 }
 
 } // namespace bayu::toolkit

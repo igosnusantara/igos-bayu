@@ -51,6 +51,8 @@ public:
     // orange, grey.
     int accentColor() const;
     void setAccentColor(int index);
+    double glassOpacity() const;
+    void setGlassOpacity(double opacity);
 
     double fontPointSize() const;
     void setFontPointSize(double size);

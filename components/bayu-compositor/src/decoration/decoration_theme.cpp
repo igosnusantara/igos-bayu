@@ -99,6 +99,15 @@ void Theme::setAccentColor(int index)
     notifyObservers();
 }
 
+void Theme::setGlassOpacity(double opacity)
+{
+    opacity = std::clamp(opacity, 0.0, 1.0);
+    if (opacity == m_glassOpacity)
+        return;
+    m_glassOpacity = opacity;
+    notifyObservers();
+}
+
 void Theme::notifyObservers()
 {
     // An observer may unregister while being notified.

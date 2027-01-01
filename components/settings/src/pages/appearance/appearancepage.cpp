@@ -1,15 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Reion Wong <reionwong@gmail.com>
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <algorithm>
 #include <array>
 #include <functional>
+#include <vector>
 
 #include "base/i18n.h"
 #include "bayu/appearance/appearance.h"
+#include "pages/dock/docksettings.h"
 #include "ui/icon.h"
 #include "ui/layout.h"
 #include "ui/cell_layout.h"
 #include "ui/painter.h"
+#include "ui/segmented_control.h"
 #include "ui/theme.h"
 #include "widgets/card.h"
 #include "widgets/imageselectionitem.h"
@@ -17,6 +21,8 @@
 #include "widgets/metrics.h"
 #include "widgets/picture.h"
 #include "widgets/rowicon.h"
+#include "widgets/sliderrow.h"
+#include "widgets/standardbutton.h"
 #include "widgets/sections.h"
 #include "window/page.h"
 #include "window/pagelist.h"
@@ -145,6 +151,47 @@ public:
             m_swatches.push_back(swatch);
         }
 
+        Section* surfaces = content()->addChild<Section>(tr("Panel & Glass"));
+        Card* surfaceCard = surfaces->addChild<Card>(Card::Style::List);
+        m_glassOpacity = surfaceCard->addChild<SliderRow>(tr("Glass effect"));
+        m_glassOpacity->setName("appearance:glass-opacity");
+        m_glassOpacity->setCaptions(tr("More clear"), tr("More opaque"));
+        m_glassOpacity->setRange(0, 1);
+        m_glassOpacity->setValue(m_appearance.glassOpacity());
+        m_glassOpacity->onMoved = [this](double value) { m_appearance.setGlassOpacity(value); };
+        StandardButton* resetSurface = surfaces->addChild<StandardButton>(tr("Reset to Default"));
+        resetSurface->onClicked = [this] { m_appearance.setGlassOpacity(0.82); };
+
+        Section* applets = content()->addChild<Section>(tr("Applets"));
+        Card* appletsCard = applets->addChild<Card>(Card::Style::List);
+        SwitchRow* sysStats = appletsCard->addChild<SwitchRow>(tr("System Stats"));
+        sysStats->setName("applet:system-stats");
+        sysStats->setChecked(m_dockSettings.appletEnabled("system-stats"));
+        sysStats->onToggled = [this](bool checked) { m_dockSettings.setAppletEnabled("system-stats", checked); };
+        SwitchRow* netSpeed = appletsCard->addChild<SwitchRow>(tr("Network Speed"));
+        netSpeed->setName("applet:network-speed");
+        auto* intervals = netSpeed->addContent<SegmentedControl>(std::vector<std::string>{"1 s", "2 s"});
+        intervals->setName("applet:network-speed:interval");
+        intervals->setLayoutHints({.preferredWidth = std::max(110.0, intervals->sizeHint().width)});
+        intervals->setCurrentIndex(m_dockSettings.networkSpeedIntervalMs() >= 2000 ? 1 : 0);
+        intervals->setVisible(m_dockSettings.networkSpeedEnabled());
+        intervals->onCurrentChanged = [this](int index) {
+            m_dockSettings.setNetworkSpeedIntervalMs(index == 1 ? 2000 : 1000);
+        };
+        netSpeed->setChecked(m_dockSettings.networkSpeedEnabled());
+        netSpeed->onToggled = [this, intervals](bool checked) {
+            m_dockSettings.setNetworkSpeedEnabled(checked);
+            intervals->setVisible(checked);
+        };
+        SwitchRow* clipboardApplet = appletsCard->addChild<SwitchRow>(tr("Clipboard"));
+        clipboardApplet->setName("applet:clipboard");
+        clipboardApplet->setChecked(m_dockSettings.appletEnabled("clipboard"));
+        clipboardApplet->onToggled = [this](bool checked) { m_dockSettings.setAppletEnabled("clipboard", checked); };
+        SwitchRow* caffeineApplet = appletsCard->addChild<SwitchRow>(tr("Caffeine"));
+        caffeineApplet->setName("applet:caffeine");
+        caffeineApplet->setChecked(m_dockSettings.appletEnabled("caffeine"));
+        caffeineApplet->onToggled = [this](bool checked) { m_dockSettings.setAppletEnabled("caffeine", checked); };
+
         Card* links = content()->addChild<Card>(Card::Style::List);
         const std::array<std::tuple<const char*, const char*, Color, const char*>, 3> pages = {
                 std::tuple{tr("Fonts"), "fonts.svg", Color::rgb(0xFE8433), "fonts"},
@@ -187,13 +234,17 @@ private:
         m_auto->setChecked(automatic);
         for (size_t i = 0; i < m_swatches.size(); ++i)
             m_swatches[i]->setChecked(theme.highlight == kAccentColors[i]);
+        if (m_glassOpacity && !m_glassOpacity->isPressed())
+            m_glassOpacity->setValue(m_appearance.glassOpacity());
     }
 
     Appearance m_appearance;
+    DockSettings m_dockSettings;
     bayu::base::Subscription m_subscription;
     ImageSelectionItem* m_light;
     ImageSelectionItem* m_dark;
     ImageSelectionItem* m_auto;
+    SliderRow* m_glassOpacity = nullptr;
     std::vector<AccentSwatch*> m_swatches;
 };
 

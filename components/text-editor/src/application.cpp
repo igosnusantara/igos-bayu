@@ -17,6 +17,7 @@
 #include "ui/window.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <filesystem>
 
 using namespace std::chrono_literals;
@@ -110,6 +111,7 @@ EditorWindow *EditorApplication::newWindow(EditorWindow::Options options)
     m_order.push_back(raw);
     m_lastActive = raw;
     raw->window().show();
+    updateTabBadge();
     windowCountChanged();
     scheduleSessionSave();
     return raw;
@@ -128,6 +130,7 @@ void EditorApplication::releaseWindow(EditorWindow *window)
     std::shared_ptr<EditorWindow> doomed(std::move(*it));
     m_windows.erase(it);
     bayu::base::EventLoop::current()->post([doomed] {});
+    updateTabBadge();
     windowCountChanged();
     scheduleSessionSave();
 }
@@ -138,6 +141,23 @@ void EditorApplication::windowActivated(EditorWindow *window)
     // The window brought forward is the one that comes back in front.
     std::erase(m_order, window);
     m_order.push_back(window);
+}
+
+void EditorApplication::updateTabBadge()
+{
+    dbus::Connection *bus = dbus::Connection::session();
+    if (!bus)
+        return;
+
+    int64_t count = 0;
+    for (const EditorWindow *window : m_order)
+        count += window->tabCount();
+
+    dbus::VariantMap properties;
+    properties["count"] = dbus::Variant(count);
+    properties["count-visible"] = dbus::Variant(count > 0);
+    bus->emitSignal("/org/bayu/TextEditor", "com.canonical.Unity.LauncherEntry", "Update",
+                    std::string("application://bayu-text-editor.desktop"), properties);
 }
 
 EditorWindow *EditorApplication::targetWindow(EditorWindow *preferred)

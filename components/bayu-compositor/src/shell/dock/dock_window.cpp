@@ -146,7 +146,8 @@ protected:
     // A theme change lays every window out again.
     void layout() override
     {
-        if (m_dock->m_glassDark != ui::Theme::current().darkMode)
+        if (m_dock->m_glassDark != ui::Theme::current().darkMode
+                || m_dock->m_glassOpacity != toolkit::BayuSurfaceTokens::current().glassOpacity)
             m_dock->updateGlass();
     }
 
@@ -456,6 +457,7 @@ render::GlassParams DockWindow::glassFor(double tint)
     };
     glass.tintRed = glass.tintGreen = glass.tintBlue = component(value);
     glass.tintAlpha = component(alpha);
+    glass.opacity = float(toolkit::BayuSurfaceTokens::current().glassOpacity);
     return glass;
 }
 
@@ -884,6 +886,7 @@ void DockWindow::updateGlass()
     const double radius = std::min(cornerRadius(),
                                    double(std::min(m_panelRect.width(), m_panelRect.height())) / 2);
     m_glassDark = ui::Theme::current().darkMode;
+    m_glassOpacity = toolkit::BayuSurfaceTokens::current().glassOpacity;
     m_window->setBackgroundBlur(m_panelRect, int(std::lround(radius)), glass());
 }
 

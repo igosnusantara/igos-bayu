@@ -5,6 +5,7 @@
 #include "shell/controlcenter/control_center_view.h"
 
 #include <cmath>
+#include <utility>
 #include <vector>
 
 #include "base/i18n.h"
@@ -150,9 +151,11 @@ void ControlCenterView::refresh()
             && (m_services.wiredPrimary() || m_services.wirelessName().empty());
     const std::string network = wired ? m_services.wiredName() : m_services.wirelessName();
     m_network->setChecked(wired || !network.empty());
-    m_network->setStatus(!m_services.wirelessEnabled() && !wired ? tr("Off")
-                         : !network.empty()                         ? network
-                                                                   : tr("On"));
+    std::string networkStatus = !m_services.wirelessEnabled() && !wired ? tr("Off")
+            : !network.empty() ? network : tr("On");
+    if (!wired && !network.empty() && !m_services.wirelessStandard().empty())
+        networkStatus += " · " + m_services.wirelessStandard();
+    m_network->setStatus(std::move(networkStatus));
 
     m_bluetooth->setVisible(m_services.bluetoothAvailable());
     m_bluetooth->setChecked(m_services.bluetoothEnabled());

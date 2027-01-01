@@ -34,7 +34,8 @@ static std::vector<PageInfo> makePages()
          .keywords = trNoop("VPN, proxy, hotspot, tethering, internet")});
     add({.id = "appearance", .name = "appearance", .title = trNoop("Appearance"), .icon = "appearance.svg",
          .iconColor = Color::rgb(0x03B4CB), .category = trNoop("Desktop"),
-         .keywords = trNoop("theme, dark mode, light mode, accent color, dim wallpaper")});
+         .keywords = trNoop("theme, dark mode, light mode, accent color, dim wallpaper, applets, panel applets, "
+                            "system stats, network speed, clipboard, caffeine")});
     add({.id = "background", .name = "background", .title = trNoop("Wallpaper"), .icon = "wallpaper.svg",
          .iconColor = Color::rgb(0x34B4A7), .category = trNoop("Desktop"),
          .keywords = trNoop("background, desktop picture, image")});

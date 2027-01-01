@@ -23,9 +23,6 @@ namespace bayu::shell::panel {
 // PanelStyle.popupMargin: the gap every panel keeps from the bar and the
 // screen edge.
 inline constexpr double kPopupMargin = 6;
-// PanelStyle.tileRadius, and the panels' window radius.
-inline constexpr double kTileRadius = 16;
-
 bool dark();
 // PanelStyle.tileColor: a lift of the panel rather than a card on it.
 ui::Color tileColor();
@@ -36,6 +33,9 @@ ui::Color tileInkColor();
 ui::Color secondaryTextColor();
 // PanelStyle.panelTint over PanelGlass.
 render::GlassParams panelGlass();
+// Shared material and radius for regular applet and menu popovers.
+render::GlassParams popoverGlass();
+double popoverRadius();
 // StatusPanel's surfaceColor: the ink reference of the status panels.
 ui::Color statusSurfaceColor();
 // FishUI's Theme.textColor at `opacity`, as a Rectangle's opacity draws it.

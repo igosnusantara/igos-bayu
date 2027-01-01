@@ -133,6 +133,8 @@ public:
     virtual std::string hotspotName() const = 0;
     // The Wi-Fi network this machine is on, and its strength glyph.
     virtual std::string wirelessName() const = 0;
+    // Empty when the negotiated generation is unavailable on this system.
+    virtual std::string wirelessStandard() const { return {}; }
     virtual std::string wirelessIcon() const = 0;
     // An Ethernet device is there, an Ethernet connection is up, whether it is
     // NetworkManager's primary connection, and its name.

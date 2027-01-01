@@ -168,6 +168,8 @@ public:
     // The Appearance service's AccentColor index; only notifies observers.
     void setAccentColor(int index);
     int accentColor() const { return m_accentColor; }
+    double glassOpacity() const { return m_glassOpacity; }
+    void setGlassOpacity(double opacity);
 
     const Palette &palette() const;
 
@@ -193,6 +195,7 @@ private:
     TextRenderer m_textRenderer;
     bool m_darkMode = false;
     int m_accentColor = 0;
+    double m_glassOpacity = 0.82;
     std::vector<ThemeObserver *> m_observers;
 
     render::Renderer *m_renderer = nullptr;

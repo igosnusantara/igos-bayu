@@ -9,7 +9,10 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <sys/statvfs.h>
 
 namespace bayu::shell {
@@ -68,6 +71,73 @@ std::string readTrimmedFile(const std::filesystem::path &path)
             s.pop_back();
     }
     return s;
+}
+
+struct BlockDeviceInfo {
+    std::string model;
+    bool ssd = false;
+    bool knownType = false;
+};
+
+void collectBlockDevices(const std::filesystem::path &devicePath, std::set<std::string> &visited,
+                         std::vector<BlockDeviceInfo> &devices)
+{
+    std::error_code error;
+    const auto path = std::filesystem::canonical(devicePath, error);
+    if (error || !visited.insert(path.string()).second)
+        return;
+
+    // A mounted partition inherits the characteristics and model of its disk.
+    std::error_code partitionError;
+    if (std::filesystem::exists(path / "partition", partitionError)) {
+        collectBlockDevices(path.parent_path(), visited, devices);
+        return;
+    }
+
+    const auto slaves = path / "slaves";
+    bool hasSlaves = false;
+    for (std::filesystem::directory_iterator it(slaves, error), end; !error && it != end; it.increment(error)) {
+        hasSlaves = true;
+        collectBlockDevices(it->path(), visited, devices);
+    }
+    if (hasSlaves)
+        return;
+
+    const std::string deviceName = path.filename().string();
+    BlockDeviceInfo info;
+    info.model = readTrimmedFile(path / "device/model");
+    if (info.model.empty())
+        info.model = deviceName;
+    const std::string rotational = readTrimmedFile(path / "queue/rotational");
+    if (rotational == "0" || rotational == "1" || deviceName.rfind("nvme", 0) == 0) {
+        info.knownType = true;
+        info.ssd = rotational == "0" || deviceName.rfind("nvme", 0) == 0;
+    }
+    devices.push_back(std::move(info));
+}
+
+std::string rootDeviceLabel()
+{
+    struct stat root {};
+    if (stat("/", &root) != 0)
+        return {};
+    const auto path = std::filesystem::path("/sys/dev/block")
+            / (std::to_string(major(root.st_dev)) + ":" + std::to_string(minor(root.st_dev)));
+    std::set<std::string> visited;
+    std::vector<BlockDeviceInfo> devices;
+    collectBlockDevices(path, visited, devices);
+    if (devices.empty())
+        return {};
+
+    const bool allKnown = std::all_of(devices.begin(), devices.end(), [](const auto &d) { return d.knownType; });
+    const bool allSsd = allKnown && std::all_of(devices.begin(), devices.end(), [](const auto &d) { return d.ssd; });
+    const bool allHdd = allKnown && std::none_of(devices.begin(), devices.end(), [](const auto &d) { return d.ssd; });
+    std::string label = allSsd ? "SSD" : allHdd ? "HDD" : allKnown ? "Mixed storage" : "Storage";
+    if (devices.size() == 1 && !devices.front().model.empty())
+        label += " · " + devices.front().model;
+    else if (devices.size() > 1)
+        label += " · " + std::to_string(devices.size()) + " devices";
+    return label;
 }
 
 } // namespace
@@ -291,6 +361,7 @@ void SystemStatsMonitor::sampleDisk()
         m_stats.diskTotalBytes = uint64_t(st.f_blocks) * uint64_t(st.f_frsize);
         m_stats.diskFreeBytes = uint64_t(st.f_bavail) * uint64_t(st.f_frsize);
     }
+    m_stats.diskDeviceLabel = rootDeviceLabel();
 }
 
 void SystemStatsMonitor::sampleGpu()

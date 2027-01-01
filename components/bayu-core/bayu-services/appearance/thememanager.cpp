@@ -50,6 +50,7 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
     // init value
     m_continuousCorners = m_settings.boolValue("Appearance/ContinuousCorners", true);
     m_accentColor = int(m_settings.intValue("Appearance/AccentColor", 0));
+    m_glassOpacity = std::clamp(m_settings.doubleValue("Appearance/GlassOpacity", 0.82), 0.0, 1.0);
     m_cursorTheme = m_settings.stringValue("Appearance/CursorTheme", "default");
     m_cursorSize = int(m_settings.intValue("Appearance/CursorSize", 24));
     m_iconTheme = m_settings.stringValue("Appearance/IconTheme", "Bayu");
@@ -118,6 +119,7 @@ bool ThemeManager::publish()
     o.addMethod("wallpaperFolderImages", [this](const std::string &value) { return wallpaperFolderImages(value); },
                 {{"path"}, {"images"}});
     o.addMethod("setAccentColor", [this](int32_t value) { setAccentColor(value); }, {{"accentColor"}, {}});
+    o.addMethod("setGlassOpacity", [this](double value) { setGlassOpacity(value); }, {{"opacity"}, {}});
     o.addMethod("setBackgroundColor", [this](const std::string &value) { setBackgroundColor(value); },
                 {{"color"}, {}});
     o.addMethod("setBackgroundType", [this](int32_t value) { setBackgroundType(value); }, {{"type"}, {}});
@@ -142,6 +144,7 @@ bool ThemeManager::publish()
     o.addProperty("userWallpapers", [this] { return userWallpapers(); });
     o.addProperty("wallpaperFolders", [this] { return wallpaperFolders(); });
     o.addProperty("accentColor", [this] { return int32_t(accentColor()); });
+    o.addProperty("glassOpacity", [this] { return glassOpacity(); });
     o.addProperty("backgroundType", [this] { return int32_t(backgroundType()); });
     o.addProperty("backgroundColor", [this] { return backgroundColor(); });
     o.addProperty("cursorTheme", [this] { return cursorTheme(); });
@@ -157,6 +160,7 @@ bool ThemeManager::publish()
     o.addSignal("wallpaperFolderImagesChanged", "s");
     o.addSignal("continuousCornersChanged", "b");
     o.addSignal("accentColorChanged", "i");
+    o.addSignal("glassOpacityChanged", "d");
     o.addSignal("backgroundTypeChanged", "");
     o.addSignal("backgroundColorChanged", "");
     o.addSignal("cursorThemeChanged", "");
@@ -232,6 +236,16 @@ void ThemeManager::setAccentColor(int accentColor)
     write("AccentColor", m_accentColor);
 
     emitSignal("accentColorChanged", int32_t(m_accentColor));
+}
+
+void ThemeManager::setGlassOpacity(double opacity)
+{
+    opacity = std::clamp(opacity, 0.0, 1.0);
+    if (m_glassOpacity == opacity)
+        return;
+    m_glassOpacity = opacity;
+    write("GlassOpacity", m_glassOpacity);
+    emitSignal("glassOpacityChanged", m_glassOpacity);
 }
 
 std::string ThemeManager::cursorTheme() const

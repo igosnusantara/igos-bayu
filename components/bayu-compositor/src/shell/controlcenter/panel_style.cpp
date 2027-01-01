@@ -4,9 +4,11 @@
 
 #include "shell/controlcenter/panel_style.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "shell/shell_data.h"
+#include "toolkit/compositor_colors.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 
@@ -20,12 +22,12 @@ static ui::Color rgba(double red, double green, double blue, double alpha)
 
 bool dark()
 {
-    return ui::Theme::current().darkMode;
+    return toolkit::BayuSurfaceTokens::current().dark;
 }
 
 ui::Color tileColor()
 {
-    return dark() ? rgba(1, 1, 1, 0.1) : rgba(1, 1, 1, 0.8);
+    return toolkit::BayuSurfaceTokens::current().cardBg;
 }
 
 ui::Color tileInkColor()
@@ -35,21 +37,34 @@ ui::Color tileInkColor()
 
 ui::Color secondaryTextColor()
 {
-    return dark() ? rgba(1, 1, 1, 0.6) : ui::Theme::current().disabledText;
+    return toolkit::BayuSurfaceTokens::current().textSecondary;
 }
 
 render::GlassParams panelGlass()
 {
-    render::GlassParams glass = dark() ? popupGlass(0.13, 0.13, 0.14, 0.86)
-                                       : popupGlass(0.94, 0.94, 0.95, 0.86);
+    render::GlassParams glass = popoverGlass();
     glass.blurSigma = glassFixed(20.0);
     glass.saturation = glassFixed(2.4);
     return glass;
 }
 
+render::GlassParams popoverGlass()
+{
+    const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
+    const ui::Color bg = tokens.popoverBg;
+    render::GlassParams glass = popupGlass(bg.r / 255.0, bg.g / 255.0, bg.b / 255.0, bg.a / 255.0);
+    glass.opacity = float(tokens.glassOpacity);
+    return glass;
+}
+
+double popoverRadius()
+{
+    return toolkit::BayuSurfaceTokens::current().outerRadius;
+}
+
 ui::Color statusSurfaceColor()
 {
-    return dark() ? ui::Color::rgb(0x242529) : ui::Color::rgb(0xFAFAFC);
+    return toolkit::BayuSurfaceTokens::current().popoverBg;
 }
 
 ui::Color textColor(double opacity)
@@ -105,7 +120,8 @@ ui::RectF parityPlate(const ui::RectF &slot, double glyph, double scale)
 
 void paintTile(ui::Painter &painter, const ui::RectF &rect)
 {
-    painter.fillRoundedRect(rect, kTileRadius, tileColor(), ui::Corners::Continuous);
+    painter.fillRoundedRect(rect, toolkit::BayuSurfaceTokens::current().innerRadius, tileColor(),
+                            ui::Corners::Continuous);
 }
 
 std::string artwork(std::string_view name, bool white)

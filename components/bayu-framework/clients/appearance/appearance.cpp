@@ -28,6 +28,7 @@ Appearance::Appearance()
                                "dynamicWallpaperChanged",
                                "userWallpapersChanged", "wallpaperFoldersChanged", "continuousCornersChanged",
                                "accentColorChanged", "backgroundTypeChanged",
+                               "glassOpacityChanged",
                                "backgroundColorChanged", "cursorThemeChanged", "cursorSizeChanged",
                                "iconThemeChanged", "systemFontPointSizeChanged", "systemFontChanged"}) {
         m_matches.push_back(m_service.onSignal(member, [this](const dbus::Message&) { reload(); }));
@@ -112,6 +113,16 @@ int Appearance::accentColor() const
 void Appearance::setAccentColor(int index)
 {
     m_service.send("setAccentColor", int32_t(index));
+}
+
+double Appearance::glassOpacity() const
+{
+    return value<double>("glassOpacity", 0.82);
+}
+
+void Appearance::setGlassOpacity(double opacity)
+{
+    m_service.send("setGlassOpacity", opacity);
 }
 
 double Appearance::fontPointSize() const

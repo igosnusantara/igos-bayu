@@ -22,7 +22,6 @@ using bayu::i18n::tr;
 
 namespace {
 
-constexpr double kCardRadius = 18.0;
 constexpr double kPadding = 14.0;
 constexpr double kHeaderHeight = 28.0;
 constexpr double kWeekdayHeight = 22.0;
@@ -197,18 +196,17 @@ void CalendarWidget::pointerPress(const ui::PointerEvent &event)
 void CalendarWidget::paint(ui::Painter &painter)
 {
     updateToday();
-    const ui::Theme &theme = ui::Theme::current();
     const ui::RectF rect = localRect();
     if (rect.width <= 0 || rect.height <= 0)
         return;
 
-    painter.drawRoundedRect(rect, {kCardRadius, 0, ui::themeCorners()}, cardBg());
-
-    const ui::Color textColor = theme.text;
-    const ui::Color mutedColor = ui::Color {textColor.r, textColor.g, textColor.b, uint8_t(textColor.a * 0.55)};
-    const ui::Color dimColor = ui::Color {textColor.r, textColor.g, textColor.b, uint8_t(textColor.a * 0.30)};
-    const ui::Color hoverBg = theme.darkMode ? ui::Color {255, 255, 255, 28} : ui::Color {0, 0, 0, 20};
-    const ui::Color accent = theme.highlight;
+    const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
+    painter.drawRoundedRect(rect, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
+    const ui::Color textColor = tokens.textPrimary;
+    const ui::Color mutedColor = tokens.textSecondary;
+    const ui::Color dimColor = tokens.textSecondary.withAlpha(0.55);
+    const ui::Color hoverBg = tokens.hoverBg;
+    const ui::Color accent = tokens.accent;
 
     // Navigation buttons < >
     const ui::RectF prev = prevRect();

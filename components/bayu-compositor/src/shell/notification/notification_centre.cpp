@@ -19,6 +19,7 @@
 #include "shell/notification/notification_models.h"
 #include "shell/notification/weather_widget.h"
 #include "shell/notification/world_clock_widget.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/shell.h"
 #include "shell/shell_data.h"
 #include "shell/shell_host.h"
@@ -46,7 +47,7 @@ static ui::Color cardColor()
 // PanelStyle.tileInkColor: what the cards read as, opaque, for their ink.
 static ui::Color cardInkColor()
 {
-    return ui::Theme::current().secondBackground;
+    return toolkit::BayuSurfaceTokens::current().textPrimary;
 }
 
 static double smallSpacing()
@@ -780,13 +781,8 @@ void NotificationCentre::applyGlass()
     ShellWindow *window = shellWindow();
     if (!window)
         return;
-    // PanelGlass: PopupGlass with a heavier blur and saturation, tinted
-    // PanelStyle.panelTint.
-    const bool dark = ui::Theme::current().darkMode;
-    render::GlassParams glass = dark ? popupGlass(0.13, 0.13, 0.14, 0.86) : popupGlass(0.94, 0.94, 0.95, 0.86);
-    glass.blurSigma = glassFixed(20.0);
-    glass.saturation = glassFixed(2.4);
-    window->setBackgroundBlur(base::Rect(0, 0, m_geometry.width(), m_geometry.height()), int(kRadius), glass);
+    window->setBackgroundBlur(base::Rect(0, 0, m_geometry.width(), m_geometry.height()),
+                              int(panel::popoverRadius()), panel::panelGlass());
 }
 
 // --- The model's rows -------------------------------------------------------

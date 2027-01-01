@@ -161,17 +161,36 @@ TEST(WindowTabBarTest, IncomingTabsMakeRoom)
     EXPECT_EQ(hosted.bar->indexAtPosition({300, 15}), 1);
 }
 
-TEST(WindowTabBarTest, RenamesInPlace)
+TEST(WindowTabBarTest, RenamesRepeatedlyAndEscapeLeavesTheTitleUnchanged)
 {
     Hosted hosted(660, 2);
-    std::string renamed;
-    hosted.bar->onRenameRequested = [&](int, const std::string& title) { renamed = title; };
+    hosted.bar->onRenameRequested = [&](int index, const std::string& title) {
+        hosted.bar->setTabTitle(index, title);
+    };
     TestInput::setKeyboardFocus(hosted.window, true);
     hosted.bar->startRename(1);
     hosted.frames(1);
     TestInput::typeText(hosted.window, "logs");
     TestInput::typeKey(hosted.window, key::Return);
-    EXPECT_EQ(renamed, "logs");
+    EXPECT_EQ(hosted.bar->tabTitle(1), "logs");
+
+    hosted.bar->startRename(1);
+    hosted.frames(1);
+    TestInput::typeText(hosted.window, "build");
+    TestInput::typeKey(hosted.window, key::Return);
+    EXPECT_EQ(hosted.bar->tabTitle(1), "build");
+
+    hosted.bar->startRename(1);
+    hosted.frames(1);
+    TestInput::typeText(hosted.window, "discarded");
+    TestInput::typeKey(hosted.window, key::Escape);
+    EXPECT_EQ(hosted.bar->tabTitle(1), "build");
+
+    hosted.bar->startRename(1);
+    hosted.frames(1);
+    TestInput::typeText(hosted.window, "test");
+    TestInput::typeKey(hosted.window, key::Return);
+    EXPECT_EQ(hosted.bar->tabTitle(1), "test");
 }
 
 // A tab closing before the one being renamed or dragged, as a terminal tab

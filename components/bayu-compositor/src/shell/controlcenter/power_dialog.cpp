@@ -13,6 +13,7 @@
 #include "core/main_loop.h"
 #include "shell/shell.h"
 #include "shell/shell_window.h"
+#include "toolkit/compositor_colors.h"
 #include "ui/dialog_window.h"
 #include "ui/embedded_window.h"
 #include "ui/header_button.h"
@@ -124,7 +125,7 @@ protected:
 
     void paint(ui::Painter &painter) override
     {
-        painter.fillRect(localRect(), ui::Theme::current().secondBackground);
+        painter.fillRect(localRect(), toolkit::BayuSurfaceTokens::current().popoverBg.withAlpha(1.0));
     }
 
     void pointerPress(const ui::PointerEvent &event) override

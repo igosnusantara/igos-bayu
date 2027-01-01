@@ -4,10 +4,12 @@
 
 #include "shell/clipboard/clipboard_picker.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "shell/clipboard/clipboard_history.h"
 #include "shell/clipboard/clipboard_picker_view.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/shell_data.h"
 #include "shell/shell_window.h"
 #include "ui/theme.h"
@@ -66,10 +68,16 @@ base::Rect ClipboardPicker::geometry() const
 {
     const int width = ClipboardPickerView::kWidth;
     const int height = ClipboardPickerView::kHeight;
-    const Shell::Output *output = m_shell->output({});
+    const Shell::Output *output = m_anchor ? m_shell->outputAt(*m_anchor) : m_shell->output({});
     if (!output)
         return base::Rect(0, 0, width, height);
     const base::Rect area = m_shell->workArea(*output);
+    if (m_anchor) {
+        const int maxX = std::max(area.x(), area.right() - width);
+        const int maxY = std::max(area.y(), area.bottom() - height);
+        return base::Rect(std::clamp(m_anchor->x() - width / 2, area.x(), maxX),
+                          std::clamp(m_anchor->y() + 6, area.y(), maxY), width, height);
+    }
     return base::Rect(int(std::lround(area.x() + (area.width() - width) / 2.0)),
                       int(std::lround(area.y() + (area.height() - height) / 2.0)), width, height);
 }
@@ -81,21 +89,27 @@ void ClipboardPicker::place()
 
 void ClipboardPicker::applyGlass()
 {
-    const bool dark = ui::Theme::current().darkMode;
-    if (int(dark) == m_glassDark)
-        return;
-    m_glassDark = dark;
     // FishUI.PopupGlass with PanelStyle.glassTint, the OSD's.
-    const render::GlassParams glass = dark ? popupGlass(0.10, 0.10, 0.11, 0.75)
-                                           : popupGlass(0.90, 0.90, 0.92, 0.72);
+    const render::GlassParams glass = panel::popoverGlass();
     m_window->setBackgroundBlur(base::Rect(0, 0, ClipboardPickerView::kWidth, ClipboardPickerView::kHeight),
-                                int(ClipboardPickerView::kCardRadius), glass);
+                                int(panel::popoverRadius()), glass);
 }
 
 void ClipboardPicker::open()
 {
+    open(std::nullopt);
+}
+
+void ClipboardPicker::openAt(const base::Point &anchor)
+{
+    open(anchor);
+}
+
+void ClipboardPicker::open(std::optional<base::Point> anchor)
+{
     if (isOpen())
         return;
+    m_anchor = std::move(anchor);
     m_hadKeyboard = false;
     place();
     applyGlass();
@@ -108,6 +122,7 @@ void ClipboardPicker::close()
 {
     m_hadKeyboard = false;
     m_window->hide();
+    m_anchor.reset();
 }
 
 void ClipboardPicker::toggle()
@@ -116,6 +131,14 @@ void ClipboardPicker::toggle()
         close();
     else
         open();
+}
+
+void ClipboardPicker::toggleAt(const base::Point &anchor)
+{
+    if (isOpen())
+        close();
+    else
+        openAt(anchor);
 }
 
 } // namespace bayu::shell

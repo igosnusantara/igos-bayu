@@ -8,6 +8,7 @@
 #include "bayu/networkmanager/client.h"
 #include "bayu/networkmanager/handler.h"
 #include "bayu/networkmanager/wifi_utils.h"
+#include "core/main_loop.h"
 
 namespace bayu::shell {
 
@@ -47,6 +48,7 @@ StatusBarIndicators::Network WirelessStatus::network() const
     network.wirelessEnabled = ready() && m_client->manager("WirelessEnabled").value<bool>(false);
     network.hotspotActive = m_handler->hotspotActive();
     network.wirelessName = m_wirelessName;
+    network.wirelessStandard = m_wirelessStandard;
     network.wirelessIcon = m_wirelessIcon;
     network.wiredHwEnabled = m_wiredHwEnabled;
     network.wiredConnected = m_wiredConnected;
@@ -69,6 +71,9 @@ void WirelessStatus::updateActiveConnection()
     bool wiredConnected = false;
     bool wiredPrimary = false;
     std::string wiredName;
+    std::string wirelessLinkKey;
+    std::string wirelessInterface;
+    std::string wirelessAccessPoint;
     if (ready()) {
         for (const std::string &device : m_client->devices()) {
             if (m_client->deviceType(device) == nm::DeviceEthernet) {
@@ -125,6 +130,28 @@ void WirelessStatus::updateActiveConnection()
                     : nm::wifi::ssidLabel(ssid);
             icon = nm::wifi::strengthIcon(
                     int(m_client->property(path, nm::accessPointInterface, "Strength").value<uint8_t>()));
+            wirelessInterface = m_client->property(device, nm::deviceInterface, "Interface").value<std::string>();
+            wirelessAccessPoint = path;
+            wirelessLinkKey = wirelessInterface + "\n" + wirelessAccessPoint;
+        }
+    }
+    if (wirelessLinkKey != m_wirelessLinkKey) {
+        m_wirelessLinkKey = wirelessLinkKey;
+        m_wirelessStandard.clear();
+        m_iwProcess.reset();
+        if (!wirelessInterface.empty()) {
+            m_iwProcess = std::make_unique<base::Process>(core::mainLoop());
+            m_iwProcess->onFinished = [this, wirelessLinkKey](int exitCode, bool crashed) {
+                if (wirelessLinkKey != m_wirelessLinkKey || exitCode != 0 || crashed)
+                    return;
+                const std::string &output = m_iwProcess->standardOutput();
+                if (output.find("EHT-MCS") != std::string::npos
+                    || output.find("EHT-NSS") != std::string::npos)
+                    m_wirelessStandard = "Wi-Fi 7";
+                changed();
+            };
+            if (!m_iwProcess->start("iw", {"dev", wirelessInterface, "link"}))
+                m_iwProcess.reset();
         }
     }
     m_wirelessName = name;

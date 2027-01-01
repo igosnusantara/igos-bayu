@@ -38,7 +38,6 @@ public:
     static constexpr int kEdgeDistance = 6;
     static constexpr int kSpacing = 9;
     static constexpr double kMaximumScreenFill = 0.6;
-    static constexpr double kRadius = 18;
     static constexpr std::chrono::milliseconds kDefaultTimeout {7000};
     static constexpr std::chrono::milliseconds kMinimumTimeout {3000};
 

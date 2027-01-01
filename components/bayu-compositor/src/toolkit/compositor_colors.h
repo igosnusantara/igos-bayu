@@ -11,6 +11,33 @@
 
 namespace bayu::toolkit {
 
+// Semantic surface values shared by compositor panels, applet popovers and
+// Notification Center. Values follow the active UI theme and Appearance's
+// persisted glass opacity.
+struct BayuSurfaceTokens {
+    enum class ColorScheme { Light, Dark };
+
+    ColorScheme colorScheme = ColorScheme::Light;
+    bool dark = false;
+    double glassOpacity = 0.82;
+    ui::Color accent;
+    ui::Color popoverBg;
+    ui::Color popoverBorder;
+    ui::Color cardBg;
+    ui::Color textPrimary;
+    ui::Color textSecondary;
+    ui::Color separator;
+    ui::Color hoverBg;
+    ui::Color activeBg;
+    ui::Color innerHighlight;
+    double outerRadius = 18.0;
+    double innerRadius = 12.0;
+
+    double innerRadiusFor(double padding) const { return padding < outerRadius ? outerRadius - padding : 0.0; }
+
+    static BayuSurfaceTokens current();
+};
+
 // The colours of the panels the compositor draws, after the toolkit's;
 // compositor_colors.cpp gives them for each theme.
 enum class CompositorColor : uint16_t {
@@ -26,6 +53,13 @@ enum class CompositorColor : uint16_t {
 
     ClipboardSurface,
     ClipboardHairline,
+
+    PopoverSurface,
+    PopoverBorder,
+    SurfaceCard,
+    SurfaceTextPrimary,
+    SurfaceTextSecondary,
+    SurfaceSeparator,
 
     NotificationSecondaryText,
     NotificationBannerSurface,

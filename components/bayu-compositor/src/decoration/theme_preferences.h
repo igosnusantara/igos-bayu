@@ -28,6 +28,7 @@ public:
     void setDarkMode(bool dark);
     void setContinuousCorners(bool continuous);
     void setAccentColor(int index);
+    void setGlassOpacity(double opacity);
     void setCaptionPointSize(double points);
     // The font size signal carries no value, so it is read back from the service.
     void reloadCaptionPointSize();

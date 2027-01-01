@@ -52,6 +52,8 @@ public:
     // Destroys a closed window once the event it closed in is over.
     void releaseWindow(EditorWindow *window);
     void windowActivated(EditorWindow *window);
+    // Publishes the total number of open tabs to the Dock's launcher badge.
+    void updateTabBadge();
     std::vector<EditorWindow *> windows() const;
     // Opens files in the window used last, or focuses their tabs where they are open.
     void openPaths(const std::vector<std::string> &paths, int line = 0, EditorWindow *window = nullptr);

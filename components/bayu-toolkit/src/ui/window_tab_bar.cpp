@@ -191,6 +191,7 @@ public:
                 const int i = index();
                 const std::string text = m_editor->text();
                 m_bar->m_editing = -1;
+                m_editor->setVisible(false);
                 m_bar->updateSlots();
                 if (m_bar->onRenameRequested)
                     m_bar->onRenameRequested(i, text);
@@ -198,6 +199,7 @@ public:
             m_editor->onEditingFinished = [this] {
                 if (m_bar->m_editing == index()) {
                     m_bar->m_editing = -1;
+                    m_editor->setVisible(false);
                     m_bar->updateSlots();
                 }
             };
@@ -222,6 +224,7 @@ public:
     {
         if (event.key == key::Escape && m_editor && m_editor->isVisible()) {
             m_bar->m_editing = -1;
+            m_editor->setVisible(false);
             m_bar->updateSlots();
             return true;
         }

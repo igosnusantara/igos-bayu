@@ -856,6 +856,16 @@ find_library(PAM_LIBRARY pam REQUIRED)
 add_executable(bayu-auth-helper src/auth/auth_helper.cpp src/auth/auth_helper_policy.h)
 target_link_libraries(bayu-auth-helper PRIVATE ${PAM_LIBRARY})
 install(TARGETS bayu-auth-helper RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
+
+# Native Messaging endpoint for the optional Chrome tab-count companion.
+add_executable(bayu-chrome-tab-badge-host src/tools/chrome_tab_badge_host.cpp)
+target_link_libraries(bayu-chrome-tab-badge-host PRIVATE Bayu::ToolkitBase)
+install(TARGETS bayu-chrome-tab-badge-host RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
+set(BAYU_CHROME_TAB_BADGE_HOST "${CMAKE_INSTALL_FULL_LIBEXECDIR}/bayu-chrome-tab-badge-host")
+configure_file(data/chrome-tab-badge/com.bayu.ChromeTabBadge.json.in
+    ${CMAKE_CURRENT_BINARY_DIR}/com.bayu.ChromeTabBadge.json @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/com.bayu.ChromeTabBadge.json
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/bayu-compositor/chrome-tab-badge)
 install(FILES data/bayu-auth DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/pam.d)
 add_library(bayu-auth STATIC
     src/auth/auth_status.cpp src/auth/auth_status.h
@@ -898,6 +908,8 @@ target_link_libraries(bayu-shell PUBLIC bayu-wm bayu-input bayu-display
 target_compile_definitions(bayu-shell PRIVATE
     BAYU_SHELL_DATA_DIR="${CMAKE_INSTALL_FULL_DATADIR}/bayu-compositor/shell")
 install(DIRECTORY data/shell/ DESTINATION ${CMAKE_INSTALL_DATADIR}/bayu-compositor/shell)
+install(DIRECTORY data/chrome-tab-badge/
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/bayu-compositor/chrome-tab-badge)
 
 # The synthetic display: outputs and a presentation clock with no hardware.
 add_library(bayu-headless STATIC

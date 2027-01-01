@@ -63,6 +63,7 @@ private:
     std::vector<std::unique_ptr<ShellWindow>> m_released;
     // The dark mode each window's glass was tinted for.
     std::map<const ui::EmbeddedWindow *, bool> m_glassDark;
+    std::map<const ui::EmbeddedWindow *, double> m_glassOpacity;
     std::unique_ptr<ShellDrag> m_drag;
     std::unique_ptr<ShellTextInput> m_textInput;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);

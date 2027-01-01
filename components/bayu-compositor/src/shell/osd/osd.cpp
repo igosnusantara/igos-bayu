@@ -6,15 +6,18 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "base/dbus.h"
 #include "base/logging.h"
 #include "core/main_loop.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/osd/level_track.h"
 #include "shell/shell_data.h"
 #include "shell/shell_window.h"
 #include "ui/embedded_window.h"
 #include "ui/theme.h"
+#include "ui/view.h"
 #include "wm/window.h"
 
 namespace bayu::shell {
@@ -29,6 +32,30 @@ static constexpr double kVolumeStep = kNormalVolume * 0.04;
 // powerd's sixteen brightness steps.
 static constexpr double kBrightnessStep = 100.0 / 16;
 
+class Osd::Content final : public ui::View
+{
+public:
+    explicit Content(Osd *osd)
+        : m_osd(osd)
+        , m_themeGeneration(ui::Theme::generation())
+    {
+    }
+
+protected:
+    void layout() override
+    {
+        const uint64_t generation = ui::Theme::generation();
+        if (generation == m_themeGeneration)
+            return;
+        m_themeGeneration = generation;
+        m_osd->applyGlass();
+    }
+
+private:
+    Osd *m_osd;
+    uint64_t m_themeGeneration;
+};
+
 Osd::Osd(Shell *shell, std::unique_ptr<OsdLevels> levels)
     : m_shell(shell)
     , m_levels(std::move(levels))
@@ -41,7 +68,7 @@ Osd::Osd(Shell *shell, std::unique_ptr<OsdLevels> levels)
     m_window->setInputRegion(base::Region());
     auto track = std::make_unique<LevelTrack>();
     m_track = track.get();
-    auto content = std::make_unique<ui::View>();
+    auto content = std::make_unique<Content>(this);
     content->addChild(std::move(track));
     m_track->setGeometry({double(kPadding), double(kPadding), double(kWidth - 2 * kPadding),
                           double(kTrackHeight)});
@@ -129,11 +156,8 @@ void Osd::place()
 
 void Osd::applyGlass()
 {
-    const bool dark = ui::Theme::current().darkMode;
-    // PanelStyle.glassTint on PopupGlass.
-    const render::GlassParams glass = dark ? popupGlass(0.10, 0.10, 0.11, 0.75)
-                                           : popupGlass(0.90, 0.90, 0.92, 0.72);
-    m_window->setBackgroundBlur(base::Rect(0, 0, kWidth, kHeight), int(kRadius), glass);
+    m_window->setBackgroundBlur(base::Rect(0, 0, kWidth, kHeight), int(panel::popoverRadius()),
+                                panel::popoverGlass());
 }
 
 void Osd::present(Kind kind)

@@ -6,6 +6,7 @@
 #define BAYU_SHELL_CLIPBOARD_CLIPBOARD_PICKER_H_
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "base/geometry.h"
@@ -18,9 +19,9 @@ class ClipboardHistory;
 class ClipboardPickerView;
 class ShellWindow;
 
-// The clipboard history's picker: a 720 x 440 glass card centred in the primary
-// output's work area, opened by org.bayu.ClipboardHistory.toggle on the
-// compositor's shortcut. As a Picker window it only borrows the keyboard:
+// The clipboard history's 720 x 440 glass card: anchored below the panel icon
+// when opened there, centred in the primary output's work area from the
+// compositor shortcut. As a Picker window it only borrows the keyboard:
 // the application in front stays active, gets the keyboard back when the
 // card goes, and receives the paste. Losing the keyboard while shown (a
 // press elsewhere, another window activated) closes it.
@@ -39,13 +40,16 @@ public:
 
     bool isOpen() const;
     void open();
+    void openAt(const base::Point &anchor);
     void close();
     void toggle();
+    void toggleAt(const base::Point &anchor);
 
-    // Where the card goes: centred in the primary output's work area.
+    // Where the card goes: at its panel anchor, or centred for the shortcut.
     base::Rect geometry() const;
 
 private:
+    void open(std::optional<base::Point> anchor);
     void place();
     void applyGlass();
 
@@ -53,9 +57,9 @@ private:
     std::unique_ptr<ClipboardHistory> m_history;
     std::unique_ptr<ShellWindow> m_window;
     ClipboardPickerView *m_view = nullptr;
+    std::optional<base::Point> m_anchor;
     // The keyboard arrives after the window maps; only losing it counts.
     bool m_hadKeyboard = false;
-    int m_glassDark = -1;
     std::vector<base::Subscription> m_subscriptions;
 };
 

@@ -54,6 +54,7 @@ struct SystemStatsSnapshot
     // Disk (/)
     uint64_t diskTotalBytes = 0;
     uint64_t diskFreeBytes = 0;
+    std::string diskDeviceLabel;
 
     // GPU
     std::string gpuName;

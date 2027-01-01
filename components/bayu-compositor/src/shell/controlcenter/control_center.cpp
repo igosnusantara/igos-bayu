@@ -18,6 +18,7 @@
 #include "shell/shell_window.h"
 #include "shell/statusbar/power_actions.h"
 #include "shell/statusbar/status_bar.h"
+#include "toolkit/compositor_colors.h"
 #include "ui/application.h"
 #include "ui/embedded_window.h"
 #include "ui/keys.h"
@@ -252,7 +253,8 @@ void ControlCenter::openPanel(Panel panel, ShellWindow *bar, const base::Rect &a
     open.root->onEscape = [this, panel] { close(panel); };
     open.root->onLayout = [this, panel] {
         Open &shown = m_open[index(panel)];
-        if (shown.dark != ui::Theme::current().darkMode)
+        if (shown.dark != ui::Theme::current().darkMode
+                || shown.glassOpacity != toolkit::BayuSurfaceTokens::current().glassOpacity)
             updateWindow(panel);
     };
     open.window->setContentView(std::move(root));
@@ -319,6 +321,7 @@ void ControlCenter::updateWindow(Panel panel)
     if (!window)
         return;
     open.dark = ui::Theme::current().darkMode;
+    open.glassOpacity = toolkit::BayuSurfaceTokens::current().glassOpacity;
     int height = open.geometry.height();
     if (open.panel) {
         // The window follows the panel's height as it animates, and the
@@ -329,7 +332,7 @@ void ControlCenter::updateWindow(Panel panel)
     // Above the panel layout's bar, it keeps its bottom edge as it grows.
     if (open.bar)
         open.window->setPopupPlacement(placement(panel));
-    window->setBackgroundBlur(base::Rect(0, 0, open.geometry.width(), height), int(panel::kTileRadius),
+    window->setBackgroundBlur(base::Rect(0, 0, open.geometry.width(), height), int(panel::popoverRadius()),
                               panel::panelGlass());
 }
 

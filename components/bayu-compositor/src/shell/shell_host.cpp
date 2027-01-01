@@ -8,11 +8,12 @@
 
 #include "base/event_loop.h"
 #include "core/main_loop.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/shell.h"
-#include "shell/shell_data.h"
 #include "shell/shell_drag.h"
 #include "shell/shell_text_input.h"
 #include "shell/shell_window.h"
+#include "toolkit/compositor_colors.h"
 #include "ui/embedded_window.h"
 #include "ui/theme.h"
 
@@ -54,6 +55,7 @@ ShellWindow *ShellHost::windowFor(const ui::EmbeddedWindow *window) const
 void ShellHost::windowDestroying(ShellWindow *window)
 {
     m_glassDark.erase(window->window());
+    m_glassOpacity.erase(window->window());
     if (m_textInput)
         m_textInput->windowDestroying(window);
     if (m_drag)
@@ -63,7 +65,11 @@ void ShellHost::windowDestroying(ShellWindow *window)
 void ShellHost::frameStarting(ShellWindow *window)
 {
     const auto it = m_glassDark.find(window->window());
-    if (it != m_glassDark.end() && it->second != ui::Theme::current().darkMode)
+    const auto opacity = m_glassOpacity.find(window->window());
+    const double currentOpacity = toolkit::BayuSurfaceTokens::current().glassOpacity;
+    if (it != m_glassDark.end()
+            && (it->second != ui::Theme::current().darkMode || opacity == m_glassOpacity.end()
+                || opacity->second != currentOpacity))
         blurChanged(window->window());
 }
 
@@ -129,10 +135,11 @@ void ShellHost::blurChanged(ui::EmbeddedWindow *window)
     // masked by their bubble.
     const bool dark = ui::Theme::current().darkMode;
     m_glassDark[window] = dark;
+    m_glassOpacity[window] = toolkit::BayuSurfaceTokens::current().glassOpacity;
     shellWindow->setBackgroundBlur(base::Rect(left, top, int(std::lround(rect.x + rect.width)) - left,
                                               int(std::lround(rect.y + rect.height)) - top),
                                    int(std::lround(window->blurRadius())),
-                                   dark ? popupGlass(0.17, 0.17, 0.19, 0.6) : popupGlass(1, 1, 1, 0.6),
+                                   panel::popoverGlass(),
                                    window->blurShape());
 }
 

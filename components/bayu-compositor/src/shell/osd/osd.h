@@ -80,7 +80,6 @@ public:
     // PanelStyle.popupMargin: the gap below the status bar.
     static constexpr int kTopMargin = 6;
     // FishUI's bigRadius * 1.5.
-    static constexpr double kRadius = 18;
     static constexpr std::chrono::milliseconds kHideDelay {1500};
     // How long a requested value stands for the reported one.
     static constexpr std::chrono::milliseconds kSettle {500};
@@ -107,6 +106,8 @@ public:
     base::Rect geometry() const;
 
 private:
+    class Content;
+
     void present(Kind kind);
     void hide();
     void place();

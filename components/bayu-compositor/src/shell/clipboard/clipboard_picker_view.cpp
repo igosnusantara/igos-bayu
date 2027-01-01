@@ -114,7 +114,7 @@ public:
         m_selected = selected;
         const ClipboardEntry &entry = model.entry(row);
         m_pin->setText(entry.pinned ? "★" : "☆");
-        m_pin->setColor(entry.pinned ? ui::Theme::current().highlight : ui::Theme::current().disabledText);
+        m_pin->setColor(entry.pinned ? toolkit::BayuSurfaceTokens::current().accent : ui::Theme::current().disabledText);
         m_pin->setFontSize(ui::Theme::current().fontSize() * 1.2);
         m_pin->setFontFamily(ui::Theme::current().fontFamily);
         m_kind = entry.kind;
@@ -181,8 +181,10 @@ protected:
     void paint(ui::Painter &painter) override
     {
         if (m_selected) {
-            painter.drawRoundedRect(localRect(), {ClipboardPickerView::kRowRadius, 0, ui::themeCorners()},
-                                    ui::Theme::current().highlight);
+            painter.drawRoundedRect(localRect(),
+                                    {toolkit::BayuSurfaceTokens::current().innerRadiusFor(ClipboardPickerView::kPadding),
+                                     0, ui::themeCorners()},
+                                    toolkit::BayuSurfaceTokens::current().accent);
         }
         const ui::Color ink = hairlineColor();
         painter.drawRoundedRect({8, geometry().height - 1, std::max(0.0, geometry().width - 16), 1}, {}, ink);
@@ -290,7 +292,8 @@ protected:
 
     void paint(ui::Painter &painter) override
     {
-        painter.drawRoundedRect(localRect(), {kCardRadius, 0, ui::themeCorners()}, surfaceColor().withAlpha(0.92));
+        painter.drawRoundedRect(localRect(), {toolkit::BayuSurfaceTokens::current().outerRadius, 0,
+                                              ui::themeCorners()}, surfaceColor());
     }
 
     bool keyPress(const ui::KeyEvent &event) override
@@ -510,9 +513,7 @@ bool ClipboardPickerView::handleKey(const ui::KeyEvent &event)
     const bool shift = event.modifiers & ui::ShiftModifier;
     switch (event.key) {
     case ui::key::Escape:
-        if (!m_filter->text().empty())
-            m_filter->setText({});
-        else if (onCloseRequested)
+        if (onCloseRequested)
             onCloseRequested();
         return true;
     case ui::key::Up:

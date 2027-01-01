@@ -165,7 +165,8 @@ void ThemeIcon::paint(Painter& painter)
     const Rect rect = iconRect(painter, localRect(), m_size);
     // Tinted in device pixels with SourceIn, before placing the raster.
     sk_sp<SkColorFilter> tint;
-    const Color color = m_color ? m_color->resolve() : Color{0, 0, 0, 0};
+    const Color color = m_color ? m_color->resolve()
+                                : (m_name.ends_with("-symbolic") ? Theme::current().text : Color{0, 0, 0, 0});
     if (color.a > 0)
         tint = SkColorFilters::Blend(SkColorSetARGB(color.a, color.r, color.g, color.b), SkBlendMode::kSrcIn);
     if (m_provider) {

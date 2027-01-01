@@ -486,7 +486,7 @@ void NotificationCard::updateBody()
         return;
     m_bodyText = m_notification.body;
     m_bodyTheme = generation;
-    std::vector<ui::Label::Span> spans = styledTextSpans(m_bodyText, ui::Theme::current().highlight);
+    std::vector<ui::Label::Span> spans = styledTextSpans(m_bodyText, toolkit::BayuSurfaceTokens::current().accent);
     // Plain text needs no runs.
     if (spans.size() == 1 && !spans.front().weight && !spans.front().color && !spans.front().italic
         && !spans.front().underline)
@@ -617,7 +617,8 @@ void NotificationCard::paint(ui::Painter &painter)
         painter.drawSmoothRectangle(track, 2, controlTint(0));
         const double fill = track.width * m_progress->value();
         if (fill > 0)
-            painter.drawSmoothRectangle({track.x, track.y, fill, track.height}, 2, ui::Theme::current().highlight);
+            painter.drawSmoothRectangle({track.x, track.y, fill, track.height}, 2,
+                                        toolkit::BayuSurfaceTokens::current().accent);
     }
 }
 

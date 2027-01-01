@@ -85,6 +85,7 @@ private:
     base::Job m_cursorSizeLoad;
     ui::RectF m_glassRect;
     bool m_glassDark = false;
+    double m_glassOpacity = -1.0;
 };
 
 } // namespace bayu::shell

@@ -9,6 +9,7 @@
 #include <string>
 
 #include "core/main_loop.h"
+#include "shell/controlcenter/panel_style.h"
 #include "shell/shell_window.h"
 #include "toolkit/compositor_colors.h"
 #include "ui/embedded_window.h"
@@ -23,8 +24,6 @@ namespace {
 
 constexpr double kPad = 12.0;
 constexpr double kGap = 10.0;
-constexpr double kCardRadius = 14.0;
-
 constexpr ui::Color kDownloadGreen {34, 197, 94, 255};
 constexpr ui::Color kUploadBlue {59, 130, 246, 255};
 
@@ -33,10 +32,9 @@ ui::Color cardBg()
     return ui::color(toolkit::CompositorColor::NotificationCentreCard);
 }
 
-ui::Color mutedText(const ui::Theme &theme)
+ui::Color mutedText()
 {
-    const ui::Color t = theme.text;
-    return {t.r, t.g, t.b, uint8_t(t.a * 0.60)};
+    return toolkit::BayuSurfaceTokens::current().textSecondary;
 }
 
 std::string ifaceKind(const std::string &name)
@@ -96,10 +94,10 @@ protected:
 
     void paint(ui::Painter &painter) override
     {
-        const ui::Theme &theme = ui::Theme::current();
-        const ui::Color text = theme.text;
-        const ui::Color muted = mutedText(theme);
-        const ui::Color track = theme.darkMode ? ui::Color {255, 255, 255, 24} : ui::Color {0, 0, 0, 18};
+        const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
+        const ui::Color text = tokens.textPrimary;
+        const ui::Color muted = mutedText();
+        const ui::Color track = tokens.separator;
         const double w = geometry().width;
         const double cardW = w - kPad * 2;
         const auto &s = m_monitor.last();
@@ -130,13 +128,13 @@ protected:
             const ui::RectF dlCard {kPad, y, halfW, 72.0};
             const ui::RectF ulCard {kPad + halfW + kGap, y, halfW, 72.0};
 
-            painter.drawRoundedRect(dlCard, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(dlCard, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {dlCard.x + 12, dlCard.y + 10, halfW - 24, 16}, "↓ Download", kDownloadGreen, 11.5, 600,
                              ui::Label::TextAlignment::Left);
             paintText(painter, {dlCard.x + 12, dlCard.y + 32, halfW - 24, 28},
                              NetworkSpeedMonitor::formatRate(s.rxBytesPerSec), text, 19.0, 700, ui::Label::TextAlignment::Left);
 
-            painter.drawRoundedRect(ulCard, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(ulCard, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {ulCard.x + 12, ulCard.y + 10, halfW - 24, 16}, "↑ Upload", kUploadBlue, 11.5, 600,
                              ui::Label::TextAlignment::Left);
             paintText(painter, {ulCard.x + 12, ulCard.y + 32, halfW - 24, 28},
@@ -147,7 +145,7 @@ protected:
         // 3. 60-second sparkline card
         {
             const ui::RectF card {kPad, y, cardW, 102.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
 
             double maxVal = 1024.0;
             for (double v : s.rxHistory)
@@ -188,7 +186,7 @@ protected:
         // 4. Session summary card (Received / Sent / Peak) + Reset button
         {
             const ui::RectF card {kPad, y, cardW, 74.0};
-            painter.drawRoundedRect(card, {kCardRadius, 0, ui::themeCorners()}, cardBg());
+            painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 8, 120, 16}, "Session", text, 11.5, 600, ui::Label::TextAlignment::Left);
 
             m_resetRect = {card.right() - 62, card.y + 7, 50, 18};
@@ -267,6 +265,7 @@ void NetworkSpeedPopover::open(ShellWindow *parent, const base::Point &position)
     m_content = content.get();
     m_window->setContentView(std::move(content));
     m_window->resize({double(kWidth), double(kHeight)});
+    m_window->setBackgroundBlur({0, 0, double(kWidth), double(kHeight)}, panel::popoverRadius());
     m_window->onCloseRequested = [this] { close(); };
     m_window->addShortcut(0, ui::key::Escape, [this] { close(); });
 

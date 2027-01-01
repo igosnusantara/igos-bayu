@@ -1,0 +1,7 @@
+{
+  "name": "com.bayu.ChromeTabBadge",
+  "description": "Publishes Chrome tab counts to the BAYU Dock",
+  "path": "@BAYU_CHROME_TAB_BADGE_HOST@",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://__EXTENSION_ID__/"]
+}

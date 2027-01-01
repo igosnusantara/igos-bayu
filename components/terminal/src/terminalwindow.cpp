@@ -562,6 +562,7 @@ void TerminalWindow::insertTab(std::unique_ptr<TerminalPage> page, int index)
     attach(raw);
     m_content->requestLayout();
     showPage(index);
+    m_windows.updateTabBadge();
 }
 
 std::unique_ptr<TerminalPage> TerminalWindow::takeTab(int index)
@@ -578,6 +579,7 @@ std::unique_ptr<TerminalPage> TerminalWindow::takeTab(int index)
     else
         m_currentIndex = -1;
     updateTitle();
+    m_windows.updateTabBadge();
     return std::unique_ptr<TerminalPage>(static_cast<TerminalPage*>(view.release()));
 }
 

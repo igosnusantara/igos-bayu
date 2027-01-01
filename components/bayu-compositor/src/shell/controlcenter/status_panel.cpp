@@ -14,6 +14,7 @@
 #include "shell/controlcenter/level_slider.h"
 #include "shell/controlcenter/panel_style.h"
 #include "shell/controlcenter/tiles.h"
+#include "toolkit/compositor_colors.h"
 #include "ui/animation.h"
 #include "ui/icon.h"
 #include "ui/label.h"
@@ -82,10 +83,10 @@ static double cubicBezier(double x1, double y1, double x2, double y2, double t)
 // A row's background ink over the panel's surface.
 static ui::Color rowColor(bool pressed, bool hovered)
 {
-    const ui::Color surface = panel::statusSurfaceColor();
+    const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
     if (pressed)
-        return panel::on(surface, 0.14);
-    return hovered ? panel::on(surface, 0.08) : ui::Color {0, 0, 0, 0};
+        return tokens.activeBg;
+    return hovered ? tokens.hoverBg : ui::Color {0, 0, 0, 0};
 }
 
 PanelRow::PanelRow()
@@ -308,7 +309,7 @@ void PanelRow::paint(ui::Painter &painter)
         painter.fillRoundedRect(localRect(), kBackgroundRadius, background);
     const ui::Color surface = panel::statusSurfaceColor();
     // A step past the row's hover ink, so the badge still shows on a hovered row.
-    const ui::Color badge = m_active ? ui::Theme::current().highlight
+    const ui::Color badge = m_active ? toolkit::BayuSurfaceTokens::current().accent
                                      : panel::on(surface, panel::isDark(surface) ? 0.16 : 0.12);
     const double inset = kRowMargin - kBackgroundMargin + kRowInset;
     const ui::RectF slot {inset, (geometry().height - kBadgeSize) / 2, kBadgeSize, kBadgeSize};
