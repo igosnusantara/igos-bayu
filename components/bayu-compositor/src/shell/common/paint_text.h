@@ -10,6 +10,13 @@
 
 namespace bayu::shell {
 
+class PaintableLabel : public ui::Label
+{
+public:
+    using ui::Label::Label;
+    using ui::Label::paint;
+};
+
 // Paints a single line of text into `rect` using bayu::ui::Label so all widgets
 // share the exact same fontconfig, theme, weight, and HiDPI rendering path.
 inline void paintText(ui::Painter &painter, const ui::RectF &rect, const std::string &text,
@@ -18,7 +25,7 @@ inline void paintText(ui::Painter &painter, const ui::RectF &rect, const std::st
 {
     if (text.empty() || rect.width <= 0 || rect.height <= 0)
         return;
-    ui::Label label(text);
+    PaintableLabel label(text);
     label.setFontSize(fontSize);
     label.setWeight(weight);
     label.setColor(color);
@@ -28,7 +35,7 @@ inline void paintText(ui::Painter &painter, const ui::RectF &rect, const std::st
 
     painter.save();
     painter.translate({rect.x, rect.y});
-    label.render(painter);
+    label.paint(painter);
     painter.restore();
 }
 
