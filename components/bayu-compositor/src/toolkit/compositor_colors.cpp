@@ -36,7 +36,7 @@ BayuSurfaceTokens BayuSurfaceTokens::current()
         };
         return ui::Color {lift(color.r), lift(color.g), lift(color.b), color.a};
     };
-    const double cardScale = opacity / 0.82;
+    const double cardScale = theme.customGlass ? opacity / 0.82 : 1.0;
     BayuSurfaceTokens tokens;
     tokens.colorScheme = dark ? BayuSurfaceTokens::ColorScheme::Dark
                               : BayuSurfaceTokens::ColorScheme::Light;
@@ -44,15 +44,23 @@ BayuSurfaceTokens BayuSurfaceTokens::current()
     tokens.customGlass = theme.customGlass;
     tokens.glassOpacity = opacity;
     tokens.accent = softenedAccent(theme.highlight);
-    tokens.popoverBg = (dark ? ui::Color::rgb(0x28282B) : ui::Color::rgb(0xFAFAFA)).withAlpha(opacity);
-    tokens.popoverBorder = (dark ? kWhite : kBlack).withAlpha(dark ? 0.14 : 0.12);
-    tokens.cardBg = (dark ? kWhite : kBlack).withAlpha(std::clamp((dark ? 0.06 : 0.04) * cardScale, 0.0, 1.0));
+    tokens.popoverBg = (dark ? ui::Color::rgb(0x28282B) : ui::Color::rgb(0xF4F4F6)).withAlpha(opacity);
+    tokens.popoverBorder = (dark ? kWhite : kBlack).withAlpha(dark ? 0.14 : 0.15);
+    tokens.cardBg = (dark ? kWhite : kBlack).withAlpha(std::clamp((dark ? 0.06 : 0.05) * cardScale, 0.0, 1.0));
     tokens.textPrimary = dark ? ui::Color::rgb(0xF0F0F0) : ui::Color::rgb(0x1A1A1A);
-    tokens.textSecondary = dark ? ui::Color::rgb(0xA0A0A6) : ui::Color::rgb(0x5C5C60);
+    tokens.textSecondary = dark ? ui::Color::rgb(0xABABB2) : ui::Color::rgb(0x5C5C60);
     tokens.separator = (dark ? kWhite : kBlack).withAlpha(dark ? 0.10 : 0.08);
-    tokens.hoverBg = (dark ? kWhite : kBlack).withAlpha(dark ? 0.08 : 0.05);
-    tokens.activeBg = (dark ? kWhite : kBlack).withAlpha(dark ? 0.14 : 0.10);
-    tokens.innerHighlight = kWhite.withAlpha(dark ? 0.10 : 0.45);
+    tokens.hoverBg = (dark ? kWhite : kBlack).withAlpha(dark ? 0.11 : 0.08);
+    tokens.activeBg = (dark ? kWhite : kBlack).withAlpha(dark ? 0.18 : 0.14);
+    tokens.innerHighlight = kWhite.withAlpha(dark ? 0.12 : 0.45);
+    if (theme.customGlass) {
+        if (theme.popoverBgOverride)
+            tokens.popoverBg = theme.popoverBgOverride->withAlpha(opacity);
+        if (theme.hoverBgOverride)
+            tokens.hoverBg = *theme.hoverBgOverride;
+        if (theme.activeBgOverride)
+            tokens.activeBg = *theme.activeBgOverride;
+    }
     return tokens;
 }
 

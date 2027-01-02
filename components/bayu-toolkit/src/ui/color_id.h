@@ -106,6 +106,9 @@ enum class ColorId : uint16_t {
     WindowTabBarTrack,
     WindowTabBarSelected,
     WindowTabBarSelectedEdge,
+    WindowTabBarHover,
+    WindowTabBarDivider,
+    WindowTabBarCloseHover,
 
     ToolTipBackground,
     ToolTipShadow,

@@ -55,6 +55,10 @@ public:
     void setGlassOpacity(double opacity);
     bool customGlass() const;
     void setCustomGlass(bool enabled);
+    std::string customBase() const;
+    void setCustomBase(const std::string& base);
+    std::string surfaceOverride(const std::string& key) const;
+    void setSurfaceOverride(const std::string& key, const std::string& value);
 
     double fontPointSize() const;
     void setFontPointSize(double size);

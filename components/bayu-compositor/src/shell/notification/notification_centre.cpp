@@ -399,11 +399,13 @@ public:
             if (parent())
                 parent()->requestLayout();
             requestLayout();
+            m_centre->fitPanelHeight(m_bottom.target());
         };
     }
 
     void setTargetBottom(double bottom) { m_bottom.setTarget(bottom, m_centre->m_motion); }
     double bottom() const { return m_bottom.value(); }
+    double targetBottom() const { return m_bottom.target(); }
 
     double heightForWidth(double) const override { return m_bottom.value() + ui::Theme::current().largeSpacing; }
     ui::SizeF sizeHint() const override { return {0, heightForWidth(0)}; }
@@ -493,12 +495,10 @@ NotificationCentre::NotificationCentre(Shell *shell, NotificationHistory &histor
     m_subscriptions.push_back(shell->windowManager()->outputsChanged.connect([this] {
         if (!m_open || !m_parent)
             return;
-        // The work area changed under it: as tall as the new one.
+        // Keep the content fit while updating the new safe maximum.
         const Placement placement = placementFor(m_parent, m_placedGeometry.topLeft());
-        if (placement.geometry.size() != m_geometry.size()) {
-            m_geometry = placement.geometry;
-            m_window->resize({double(m_geometry.width()), double(m_geometry.height())});
-        }
+        m_maxHeight = placement.geometry.height();
+        fitPanelHeight(m_list ? m_list->targetBottom() : 0);
     }));
     m_subscriptions.push_back(ui::Application::instance()->languageChanged.connect([this] { retranslate(); }));
 }
@@ -700,6 +700,7 @@ void NotificationCentre::build(const Placement &placement)
     loadWidgetPrefs();
     m_parent = placement.parent;
     m_geometry = placement.geometry;
+    m_maxHeight = placement.geometry.height();
 
     const base::Rect parent = m_parent->geometry();
     ui::PopupPlacement popup;
@@ -774,6 +775,7 @@ void NotificationCentre::build(const Placement &placement)
     m_window->onPointerPressed = [this](ui::PointF position, ui::MouseButton) { disarmClears(position); };
 
     resetRows();
+    relayout();
 }
 
 void NotificationCentre::applyGlass()
@@ -783,6 +785,23 @@ void NotificationCentre::applyGlass()
         return;
     window->setBackgroundBlur(base::Rect(0, 0, m_geometry.width(), m_geometry.height()),
                               int(panel::popoverRadius()), panel::panelGlass());
+}
+
+void NotificationCentre::fitPanelHeight(double listBottom)
+{
+    if (!m_window || m_maxHeight <= 0)
+        return;
+    const ui::Theme &theme = ui::Theme::current();
+    const double listTop = theme.largeSpacing + kHeaderHeight + theme.largeSpacing;
+    const int desired = int(std::ceil(listTop + std::max(0.0, listBottom) + theme.largeSpacing));
+    const int maximum = std::max(0, m_maxHeight);
+    const int minimum = std::min(int(std::ceil(listTop + theme.largeSpacing)), maximum);
+    const int height = std::clamp(desired, minimum, maximum);
+    if (height == m_geometry.height())
+        return;
+    m_geometry = base::Rect(m_geometry.topLeft(), base::Size(m_geometry.width(), height));
+    m_window->resize({double(m_geometry.width()), double(height)});
+    applyGlass();
 }
 
 // --- The model's rows -------------------------------------------------------

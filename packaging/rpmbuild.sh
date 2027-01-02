@@ -178,8 +178,26 @@ rpmbuild -ba packaging/bayu-desktop.spec --define "_topdir $top" \
   --define "bayu_version $version" --define "bayu_release $release" \
   --define "bayu_target $BAYU_TARGET"
 log "Menyalin hasil SRPM/RPM ke out/rpms/..."
+shopt -s nullglob
+built_srpms=("$top"/SRPMS/bayu-desktop-"$version"-"$release"*.src.rpm)
+built_rpms=("$top"/RPMS/*/*-"$version"-"$release"*.rpm)
+((${#built_srpms[@]} > 0 && ${#built_rpms[@]} > 0)) || {
+  echo "ERROR: Tidak ditemukan SRPM/RPM untuk bayu-$version-$release di $top" >&2
+  exit 1
+}
 mkdir -p out/rpms
-cp -v "$top"/SRPMS/*.src.rpm "$top"/RPMS/*/*.rpm out/rpms/
+rm -f out/rpms/bayu-desktop-*.src.rpm
+if [[ $BAYU_TARGET == all ]]; then
+  # The full target replaces every Bayu package from earlier builds.
+  rm -f out/rpms/bayu-*.rpm out/rpms/nabau-*.rpm out/rpms/xdg-desktop-portal-bayu-*.rpm
+else
+  # Every supported partial target builds bayu-toolkit too.
+  rm -f out/rpms/bayu-toolkit-*.rpm
+  if [[ $BAYU_TARGET == nabau || $BAYU_TARGET == bayu-dm-nabau ]]; then
+    rm -f out/rpms/nabau-*.rpm
+  fi
+fi
+cp -v "${built_srpms[@]}" "${built_rpms[@]}" out/rpms/
 if ((cleanup_top)); then
   rm -rf "$top"
 fi

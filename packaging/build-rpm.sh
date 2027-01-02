@@ -131,6 +131,32 @@ esac
 
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
+target_builds_nabau() {
+  [[ $TARGET == all || ",$TARGET," == *",nabau,"* ]]
+}
+
+replace_repo_nabau() {
+  if target_builds_nabau; then
+    # The repo may contain an older Nabau build left by a previous run.
+    rm -f out/repo/nabau-*.rpm
+  fi
+}
+
+replace_repo_toolkit() {
+  # bayu-toolkit is rebuilt for every target; keep only this run's packages.
+  rm -f out/repo/bayu-toolkit-*.rpm
+}
+
+replace_repo_bayu_outputs() {
+  if [[ $TARGET == all || $TARGET == bayu,nabau ]]; then
+    # Keep the repository's Bayu packages on the same build as this full run.
+    rm -f out/repo/bayu-*.rpm out/repo/nabau-*.rpm out/repo/xdg-desktop-portal-bayu-*.rpm
+  else
+    replace_repo_nabau
+    replace_repo_toolkit
+  fi
+}
+
 if [[ $USE_CCACHE != 0 ]]; then
   mkdir -p "$CCACHE_HOST_DIR"
   export CCACHE_DIR="$CCACHE_HOST_DIR"
@@ -151,7 +177,9 @@ if is_native; then
   shopt -s nullglob
   rpms=(out/rpms/*.x86_64.rpm out/rpms/*.noarch.rpm)
   ((${#rpms[@]} > 0)) || { echo "ERROR: Tidak ada RPM hasil build di out/rpms/" >&2; exit 1; }
-  mkdir -p out/repo && cp -v "${rpms[@]}" out/repo/
+  mkdir -p out/repo
+  replace_repo_bayu_outputs
+  cp -v "${rpms[@]}" out/repo/
 
   log "[3/3] Memperbarui metadata repodata dengan createrepo_c..."
   createrepo_c -v --update "$ROOT/out/repo"
@@ -215,7 +243,9 @@ else
   log "[3/4] Menyalin RPM ke out/repo/..."
   shopt -s nullglob
   rpms=(out/rpms/*.x86_64.rpm out/rpms/*.noarch.rpm)
-  mkdir -p out/repo && cp -v "${rpms[@]}" out/repo/
+  mkdir -p out/repo
+  replace_repo_bayu_outputs
+  cp -v "${rpms[@]}" out/repo/
 
   log "[4/4] Memperbarui metadata repodata dengan createrepo_c..."
   podman run --rm -v "$ROOT/out/repo":/repo:Z bayu-builder createrepo_c -v --update /repo

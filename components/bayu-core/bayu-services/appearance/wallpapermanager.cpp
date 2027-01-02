@@ -1,6 +1,7 @@
 #include "wallpapermanager.h"
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <filesystem>
 #include <set>
@@ -41,6 +42,14 @@ static bool exists(const std::string &path)
 {
     std::error_code error;
     return fs::exists(path, error);
+}
+
+static bool validHexColor(const std::string &color)
+{
+    if (color.size() != 7 || color.front() != '#') return false;
+    uint32_t rgb = 0;
+    const auto [end, error] = std::from_chars(color.data() + 1, color.data() + color.size(), rgb, 16);
+    return error == std::errc{} && end == color.data() + color.size();
 }
 
 static void removeRecursively(const std::string &path)
@@ -225,6 +234,12 @@ WallpaperManager::WallpaperManager(Settings &settings, Clock clock)
     m_settings.sync();
     m_backgroundType = int(m_settings.intValue("Appearance/BackgroundType", 0));
     m_backgroundColor = m_settings.stringValue("Appearance/BackgroundColor", "#2B8ADA");
+    const std::string wallpaperMode = m_settings.stringValue("Appearance/WallpaperMode", m_backgroundType ? "solid" : "image");
+    m_backgroundType = wallpaperMode == "solid" ? 1 : 0;
+    m_backgroundColor = m_settings.stringValue("Appearance/WallpaperColor", m_backgroundColor);
+    if (!validHexColor(m_backgroundColor)) m_backgroundColor = "#2B8ADA";
+    const std::string overridePath = m_settings.stringValue("Appearance/WallpaperPath", "");
+    if (!overridePath.empty() && exists(overridePath)) m_wallpaperPath = overridePath;
 
     m_follows = std::clamp(int(m_settings.intValue("Appearance/WallpaperFollows", DynamicWallpaper::Time)),
                            int(DynamicWallpaper::Time), int(DynamicWallpaper::Theme));
@@ -287,6 +302,7 @@ void WallpaperManager::setWallpaper(const std::string &path)
     if (m_wallpaperPath != wallpaperPath) {
         m_wallpaperPath = wallpaperPath;
         write("Wallpaper", wallpaperPath);
+        write("WallpaperPath", wallpaperPath);
         wallpaperChanged.emit(wallpaperPath);
     }
 }
@@ -332,6 +348,7 @@ void WallpaperManager::showPicture(const std::string &path)
         return;
     m_wallpaperPath = path;
     write("Wallpaper", path);
+    write("WallpaperPath", path);
     wallpaperChanged.emit(path);
 }
 
@@ -519,6 +536,7 @@ void WallpaperManager::setBackgroundType(int type)
     if (m_backgroundType != type) {
         m_backgroundType = type;
         write("BackgroundType", m_backgroundType);
+        write("WallpaperMode", std::string(type == 1 ? "solid" : "image"));
         backgroundTypeChanged.emit();
     }
 }
@@ -530,9 +548,11 @@ std::string WallpaperManager::backgroundColor() const
 
 void WallpaperManager::setBackgroundColor(const std::string &color)
 {
+    if (!validHexColor(color)) return;
     if (m_backgroundColor != color) {
         m_backgroundColor = color;
         write("BackgroundColor", m_backgroundColor);
+        write("WallpaperColor", m_backgroundColor);
         backgroundColorChanged.emit();
     }
 }

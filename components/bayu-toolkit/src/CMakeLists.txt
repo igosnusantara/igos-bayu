@@ -121,6 +121,7 @@ set(BAYU_TOOLKIT_PUBLIC_HEADERS
     ui/window.h
     ui/window_header.h
     ui/window_tab_bar.h
+    ui/window_tab_bar_tokens.h
 )
 
 add_library(bayu-toolkit SHARED

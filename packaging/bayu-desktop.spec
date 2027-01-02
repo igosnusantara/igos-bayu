@@ -65,7 +65,7 @@
 %global __brp_mangle_shebangs %{nil}
 
 Name:           bayu-desktop
-Version:        %{?bayu_version}%{!?bayu_version:0.3.42}
+Version:        %{?bayu_version}%{!?bayu_version:0.1.0}
 Release:        %{?bayu_release}%{!?bayu_release:1}%{?dist}
 Summary:        Bayu desktop environment (metapackage)
 License:        GPL-3.0-or-later AND BSD-3-Clause

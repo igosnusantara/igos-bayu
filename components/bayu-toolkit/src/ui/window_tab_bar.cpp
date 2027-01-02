@@ -16,6 +16,7 @@
 #include "ui/painter.h"
 #include "ui/text_field.h"
 #include "ui/theme.h"
+#include "ui/window_tab_bar_tokens.h"
 #include "ui/window.h"
 
 namespace bayu::ui {
@@ -38,6 +39,31 @@ static double outCubic(double t)
 static Color withAlpha(Color color, double alpha)
 {
     return color.withAlpha(alpha);
+}
+
+WindowTabBarTokens WindowTabBarTokens::current(bool dark, Color text)
+{
+    const ColorProvider& provider = ColorProvider::forMode(dark);
+    const Theme& theme = provider.theme();
+    const auto surface = [&theme](Color color) {
+        return theme.customGlass
+                ? color.withAlpha((color.a / 255.0) * std::clamp(theme.glassOpacity, 0.0, 1.0))
+                : color;
+    };
+    return {
+            .tabBarBackground = surface(provider.get(ColorId::WindowTabBarTrack)),
+            // The active tab is one opaque plate. A translucent plate layered
+            // over the track reads as a second horizontal band, especially
+            // when the header backdrop changes under glass.
+            .tabActiveSurface = theme.secondBackground,
+            .tabInactiveSurface = (dark ? Color::rgb(0xFFFFFF) : Color::rgb(0x000000)).withAlpha(0.025),
+            .tabHoverSurface = surface(provider.get(ColorId::WindowTabBarHover)),
+            .tabDividerColor = provider.get(ColorId::WindowTabBarDivider),
+            .tabTextActive = text,
+            .tabTextInactive = withAlpha(text, 0.62),
+            .tabCloseHoverSurface = surface(provider.get(ColorId::WindowTabBarCloseHover)),
+            .tabRadius = 10,
+    };
 }
 
 double WindowTabBar::Tween::value(uint64_t now) const
@@ -163,8 +189,7 @@ public:
     }
     bool closeShown() const
     {
-        const int i = index();
-        return (i == m_bar->m_current || hovered()) && m_bar->m_dragIndex < 0 && m_bar->m_editing != i;
+        return m_bar->m_dragIndex < 0;
     }
 
     void updateLook()
@@ -172,7 +197,12 @@ public:
         const int i = index();
         const bool selected = i == m_bar->m_current;
         m_label->setWeight(selected ? 500 : 400);
-        m_label->setColor(selected ? m_bar->textRecipe() : withAlpha(m_bar->textRecipe(), 0.6));
+        if (m_bar->m_chromeStyleEnabled) {
+            const WindowTabBarTokens style = m_bar->tokens();
+            m_label->setColor(selected ? ColorRecipe(style.tabTextActive) : ColorRecipe(style.tabTextInactive));
+        } else {
+            m_label->setColor(selected ? m_bar->textRecipe() : withAlpha(m_bar->textRecipe(), 0.6));
+        }
         m_label->setVisible(m_bar->m_editing != i);
         m_close->setVisible(closeShown());
         requestPaint();
@@ -270,19 +300,27 @@ protected:
         const RectF pill = localRect().adjusted(2, 2, -2, -2);
         const bool selected = raised();
         Color fill = {0, 0, 0, 0};
-        if (selected)
+        if (m_bar->m_chromeStyleEnabled && selected) {
             fill = m_bar->selectedColor();
-        else if (m_pressed && m_bar->m_pressedFeedback)
+        } else if (m_bar->m_chromeStyleEnabled && !selected && !hovered() && i != m_bar->m_springLoad) {
+            fill = m_bar->tokens().tabInactiveSurface;
+        } else if (m_pressed && m_bar->m_pressedFeedback)
             fill = withAlpha(m_bar->textColor(), 0.10);
         else if (hovered() || i == m_bar->m_springLoad)
             fill = m_bar->hoverColor();
         if (fill.a > 0) {
-            const Color edge = selected ? m_bar->colors().get(ColorId::WindowTabBarSelectedEdge) : Color{0, 0, 0, 0};
-            painter.drawSmoothRectangle(pill, pill.height / 2, fill, edge.a > 0 ? 1 : 0, edge);
+            if (m_bar->m_chromeStyleEnabled) {
+                painter.drawRoundedRect(pill, {m_bar->tokens().tabRadius}, fill);
+            } else {
+                const Color edge = selected ? m_bar->colors().get(ColorId::WindowTabBarSelectedEdge)
+                                            : Color{0, 0, 0, 0};
+                painter.drawSmoothRectangle(pill, pill.height / 2, fill, edge.a > 0 ? 1 : 0, edge);
+            }
         }
         // Between two resting tabs only; a raised or hovered pill has its own edge.
         if (!m_bar->sliding() && i < m_bar->count() - 1 && i != m_bar->m_current && !hovered()
-            && m_bar->m_current != i + 1) {
+            && m_bar->m_current != i + 1
+            && (!m_bar->m_chromeStyleEnabled || !m_bar->m_tabs[size_t(i + 1)]->hovered())) {
             painter.fillRect({localRect().width - 1, std::round((localRect().height - 14) / 2), 1, 14},
                              m_bar->separatorColor());
         }
@@ -394,15 +432,21 @@ private:
 void WindowTabBar::CloseButton::paint(Painter& painter)
 {
     const RectF bounds = localRect();
-    const Color text = m_bar->textColor();
+    const WindowTabBarTokens style = m_bar->m_chromeStyleEnabled ? m_bar->tokens() : WindowTabBarTokens{};
+    const Color text = m_bar->m_chromeStyleEnabled
+            ? (m_tab->index() == m_bar->m_current || m_tab->hovered() || m_hovered
+                       ? style.tabTextActive : style.tabTextInactive)
+            : m_bar->textColor();
     if (m_hovered) {
-        const Color plate = m_pressed ? withAlpha(text, 0.16) : m_bar->hoverColor();
+        const Color plate = m_bar->m_chromeStyleEnabled ? style.tabCloseHoverSurface
+                : m_pressed                         ? withAlpha(text, 0.16)
+                                                    : m_bar->hoverColor();
         painter.fillRoundedRect(bounds, bounds.height / 2, plate);
     }
     const Rect box = painter.snappedRect(bounds);
     sk_sp<SkImage> glyph = IconLoader::instance().glyph("close", box.width, text);
     painter.save();
-    painter.multiplyOpacity(m_hovered ? 1.0 : 0.6);
+    painter.multiplyOpacity(m_hovered || m_tab->index() == m_bar->m_current || m_tab->hovered() ? 1.0 : 0.82);
     painter.drawImage(glyph.get(), box.x, box.y);
     painter.restore();
 }
@@ -523,6 +567,11 @@ const ColorProvider& WindowTabBar::colors() const
     return ColorProvider::forMode(m_darkMode.value_or(Theme::current().darkMode));
 }
 
+WindowTabBarTokens WindowTabBar::tokens() const
+{
+    return WindowTabBarTokens::current(m_darkMode.value_or(Theme::current().darkMode), textColor());
+}
+
 Color WindowTabBar::textColor() const
 {
     return m_textColor ? m_textColor->resolve() : Theme::current().text;
@@ -535,27 +584,27 @@ ColorRecipe WindowTabBar::textRecipe() const
 
 Color WindowTabBar::trackColor() const
 {
-    return colors().get(ColorId::WindowTabBarTrack);
+    return m_chromeStyleEnabled ? tokens().tabBarBackground : colors().get(ColorId::WindowTabBarTrack);
 }
 
 Color WindowTabBar::selectedColor() const
 {
-    return colors().get(ColorId::WindowTabBarSelected);
+    return m_chromeStyleEnabled ? tokens().tabActiveSurface : colors().get(ColorId::WindowTabBarSelected);
 }
 
 Color WindowTabBar::hoverColor() const
 {
-    return withAlpha(textColor(), 0.05);
+    return m_chromeStyleEnabled ? tokens().tabHoverSurface : withAlpha(textColor(), 0.05);
 }
 
 Color WindowTabBar::separatorColor() const
 {
-    return withAlpha(textColor(), 0.12);
+    return m_chromeStyleEnabled ? tokens().tabDividerColor : withAlpha(textColor(), 0.12);
 }
 
 Color WindowTabBar::dimTextColor() const
 {
-    return withAlpha(textColor(), 0.6);
+    return m_chromeStyleEnabled ? tokens().tabTextInactive : withAlpha(textColor(), 0.6);
 }
 
 int WindowTabBar::count() const
@@ -738,6 +787,15 @@ void WindowTabBar::setDarkMode(std::optional<bool> dark)
 void WindowTabBar::setTextColor(std::optional<ColorRecipe> color)
 {
     m_textColor = std::move(color);
+    updateSlots();
+    requestPaint();
+}
+
+void WindowTabBar::setChromeStyleEnabled(bool enabled)
+{
+    if (m_chromeStyleEnabled == enabled)
+        return;
+    m_chromeStyleEnabled = enabled;
     updateSlots();
     requestPaint();
 }

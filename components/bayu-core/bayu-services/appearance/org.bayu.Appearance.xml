@@ -47,6 +47,10 @@
     <method name="setCustomGlass">
         <arg name="enabled" type="b" direction="in"/>
     </method>
+    <method name="setCustomBase"><arg name="base" type="s" direction="in"/></method>
+    <method name="setSurfaceOverride">
+        <arg name="key" type="s" direction="in"/><arg name="value" type="s" direction="in"/>
+    </method>
     <method name="setBackgroundColor">
         <arg name="color" type="s" direction="in"/>
     </method>
@@ -84,6 +88,10 @@
     <property name="accentColor" type="i" access="read"/>
     <property name="glassOpacity" type="d" access="read"/>
     <property name="customGlass" type="b" access="read"/>
+    <property name="customBase" type="s" access="read"/>
+    <property name="popoverBgOverride" type="s" access="read"/>
+    <property name="hoverBgOverride" type="s" access="read"/>
+    <property name="activeBgOverride" type="s" access="read"/>
     <property name="backgroundType" type="i" access="read"/>
     <property name="backgroundColor" type="s" access="read"/>
     <property name="cursorTheme" type="s" access="read"/>
@@ -117,6 +125,7 @@
     <signal name="customGlassChanged">
         <arg type="b"/>
     </signal>
+    <signal name="surfaceTokensChanged"></signal>
     <signal name="backgroundTypeChanged"></signal>
     <signal name="backgroundColorChanged"></signal>
     <signal name="cursorThemeChanged"></signal>

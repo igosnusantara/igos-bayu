@@ -9,10 +9,22 @@
 #include "wallpapermanager.h"
 
 #include <algorithm>
+#include <charconv>
 
 #include "common/language_environment.h"
 
 using namespace bayu::base;
+
+static bool validSurfaceColor(const std::string &value)
+{
+    if (value.empty())
+        return true;
+    if (value.size() != 7 || value.front() != '#')
+        return false;
+    uint32_t rgb = 0;
+    const auto [end, error] = std::from_chars(value.data() + 1, value.data() + value.size(), rgb, 16);
+    return error == std::errc{} && end == value.data() + value.size();
+}
 
 static const std::string s_systemFontName = "Appearance/Font";
 static const std::string s_systemFixedFontName = "Appearance/FixedFont";
@@ -52,6 +64,16 @@ ThemeManager::ThemeManager(Settings &settings, dbus::Connection *session, dbus::
     m_accentColor = int(m_settings.intValue("Appearance/AccentColor", 0));
     m_glassOpacity = std::clamp(m_settings.doubleValue("Appearance/GlassOpacity", 0.82), 0.0, 1.0);
     m_customGlass = m_settings.boolValue("Appearance/CustomGlass", false);
+    const bool configuredDark = m_settings.boolValue("Appearance/DarkMode", false);
+    m_customBase = m_settings.stringValue("Appearance/CustomBase", configuredDark ? "dark" : "light");
+    if (m_customBase != "light" && m_customBase != "dark")
+        m_customBase = configuredDark ? "dark" : "light";
+    m_popoverBgOverride = m_settings.stringValue("Appearance/PopoverBgOverride", "");
+    m_hoverBgOverride = m_settings.stringValue("Appearance/HoverBgOverride", "");
+    m_activeBgOverride = m_settings.stringValue("Appearance/ActiveBgOverride", "");
+    if (!validSurfaceColor(m_popoverBgOverride)) m_popoverBgOverride.clear();
+    if (!validSurfaceColor(m_hoverBgOverride)) m_hoverBgOverride.clear();
+    if (!validSurfaceColor(m_activeBgOverride)) m_activeBgOverride.clear();
     m_cursorTheme = m_settings.stringValue("Appearance/CursorTheme", "default");
     m_cursorSize = int(m_settings.intValue("Appearance/CursorSize", 24));
     m_iconTheme = m_settings.stringValue("Appearance/IconTheme", "Bayu");
@@ -122,6 +144,10 @@ bool ThemeManager::publish()
     o.addMethod("setAccentColor", [this](int32_t value) { setAccentColor(value); }, {{"accentColor"}, {}});
     o.addMethod("setGlassOpacity", [this](double value) { setGlassOpacity(value); }, {{"opacity"}, {}});
     o.addMethod("setCustomGlass", [this](bool enabled) { setCustomGlass(enabled); }, {{"enabled"}, {}});
+    o.addMethod("setCustomBase", [this](const std::string &value) { setCustomBase(value); }, {{"base"}, {}});
+    o.addMethod("setSurfaceOverride", [this](const std::string &key, const std::string &value) {
+        setSurfaceOverride(key, value);
+    }, {{"key", "value"}, {}});
     o.addMethod("setBackgroundColor", [this](const std::string &value) { setBackgroundColor(value); },
                 {{"color"}, {}});
     o.addMethod("setBackgroundType", [this](int32_t value) { setBackgroundType(value); }, {{"type"}, {}});
@@ -148,6 +174,10 @@ bool ThemeManager::publish()
     o.addProperty("accentColor", [this] { return int32_t(accentColor()); });
     o.addProperty("glassOpacity", [this] { return glassOpacity(); });
     o.addProperty("customGlass", [this] { return customGlass(); });
+    o.addProperty("customBase", [this] { return customBase(); });
+    o.addProperty("popoverBgOverride", [this] { return popoverBgOverride(); });
+    o.addProperty("hoverBgOverride", [this] { return hoverBgOverride(); });
+    o.addProperty("activeBgOverride", [this] { return activeBgOverride(); });
     o.addProperty("backgroundType", [this] { return int32_t(backgroundType()); });
     o.addProperty("backgroundColor", [this] { return backgroundColor(); });
     o.addProperty("cursorTheme", [this] { return cursorTheme(); });
@@ -165,6 +195,7 @@ bool ThemeManager::publish()
     o.addSignal("accentColorChanged", "i");
     o.addSignal("glassOpacityChanged", "d");
     o.addSignal("customGlassChanged", "b");
+    o.addSignal("surfaceTokensChanged", "");
     o.addSignal("backgroundTypeChanged", "");
     o.addSignal("backgroundColorChanged", "");
     o.addSignal("cursorThemeChanged", "");
@@ -259,6 +290,29 @@ void ThemeManager::setCustomGlass(bool enabled)
     m_customGlass = enabled;
     write("CustomGlass", m_customGlass);
     emitSignal("customGlassChanged", m_customGlass);
+    emitSignal("surfaceTokensChanged");
+}
+
+void ThemeManager::setCustomBase(const std::string &base)
+{
+    if (base != "light" && base != "dark") return;
+    if (m_customBase == base) return;
+    m_customBase = base;
+    write("CustomBase", m_customBase);
+    emitSignal("surfaceTokensChanged");
+}
+
+void ThemeManager::setSurfaceOverride(const std::string &key, const std::string &value)
+{
+    if (!validSurfaceColor(value)) return;
+    std::string *target = nullptr;
+    if (key == "PopoverBgOverride") target = &m_popoverBgOverride;
+    else if (key == "HoverBgOverride") target = &m_hoverBgOverride;
+    else if (key == "ActiveBgOverride") target = &m_activeBgOverride;
+    if (!target || *target == value) return;
+    *target = value;
+    write(key, value);
+    emitSignal("surfaceTokensChanged");
 }
 
 std::string ThemeManager::cursorTheme() const

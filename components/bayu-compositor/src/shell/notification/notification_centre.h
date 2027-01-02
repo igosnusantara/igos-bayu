@@ -40,10 +40,10 @@ class ShellWindow;
 
 // The notification centre: the history in a
 // 380 px popup of the status bar on PanelGlass, from 6 below the work
-// area's top to 6 above its bottom, under the item that opened it or 6 from
-// the output's right edge. Each application's notifications stack behind
-// its newest; a click fans the stack out under a header with "Show Less"
-// and a clear button, or shows a card's whole body. Cards fade out and the
+// area, fitting its content up to the available safe height, under the item
+// that opened it or 6 from the output's right edge. Each application's
+// notifications stack behind its newest; a click fans the stack out under a
+// header with "Show Less" and a clear button, or shows a card's whole body. Cards fade out and the
 // gap closes before they leave the history. While it is open, new
 // notifications go to the history instead of banners.
 class NotificationCentre
@@ -110,6 +110,7 @@ private:
     void build(const Placement &placement);
     void destroyWindow();
     void applyGlass();
+    void fitPanelHeight(double listBottom);
     void onHidden();
     void retranslate();
 
@@ -144,6 +145,7 @@ private:
     ShellWindow *m_parent = nullptr;
     base::Rect m_geometry;
     base::Rect m_placedGeometry;
+    int m_maxHeight = 0;
     bool m_open = false;
     Content *m_content = nullptr;
     ui::Label *m_title = nullptr;

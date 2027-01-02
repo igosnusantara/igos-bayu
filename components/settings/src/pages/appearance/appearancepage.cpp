@@ -12,11 +12,16 @@
 #include "base/i18n.h"
 #include "bayu/appearance/appearance.h"
 #include "pages/dock/docksettings.h"
+#include "ui/color_provider.h"
 #include "ui/icon.h"
 #include "ui/animation.h"
+#include "ui/combo_box.h"
+#include "ui/file_chooser.h"
 #include "ui/layout.h"
+#include "ui/label.h"
 #include "ui/cell_layout.h"
 #include "ui/segmented_control.h"
+#include "ui/text_field.h"
 #include "ui/painter.h"
 #include "ui/segmented_control.h"
 #include "ui/theme.h"
@@ -160,14 +165,59 @@ protected:
     }
 };
 
+class SurfaceLivePreview final : public View
+{
+public:
+    SizeF sizeHint() const override { return {360, 104}; }
+protected:
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const bool dark = theme.darkMode;
+        const Color base = dark ? Color::rgb(0x24252A) : Color::rgb(0xD9E3EF);
+        Color surface = (dark ? Color::rgb(0x28282B) : Color::rgb(0xF4F4F6)).withAlpha(theme.customGlass ? theme.glassOpacity : .92);
+        if (theme.customGlass && theme.popoverBgOverride) surface = theme.popoverBgOverride->withAlpha(theme.glassOpacity);
+        const Color hover = theme.customGlass && theme.hoverBgOverride ? *theme.hoverBgOverride :
+                            (dark ? Color{255,255,255,28} : Color{0,0,0,20});
+        const Color active = theme.customGlass && theme.activeBgOverride ? *theme.activeBgOverride :
+                             (dark ? Color{255,255,255,46} : Color{0,0,0,36});
+        const RectF r = localRect();
+        painter.fillRoundedRect(r, 12, base);
+        painter.fillRoundedRect({r.x + 12, r.y + 12, r.width - 24, r.height - 24}, 10, surface,
+                                1, (dark ? Color{255,255,255,36} : Color{0,0,0,28}));
+        const Color primary = dark ? Color::rgb(0xF0F0F0) : Color::rgb(0x1A1A1A);
+        const Color secondary = dark ? Color::rgb(0xABABB2) : Color::rgb(0x5C5C60);
+        painter.fillRoundedRect({r.x + 24, r.y + 27, 92, 4}, 2, primary);
+        painter.fillRoundedRect({r.x + 24, r.y + 38, 68, 3}, 1.5, secondary);
+        painter.fillRoundedRect({r.x + 130, r.y + 27, 48, 28}, 7, (dark ? Color{255,255,255,10} : Color{0,0,0,7}));
+        painter.fillRoundedRect({r.x + 184, r.y + 27, 48, 28}, 7, hover);
+        painter.fillRoundedRect({r.x + 238, r.y + 27, 48, 28}, 7, active);
+    }
+};
+
+static double linearChannel(double value)
+{
+    value /= 255.0;
+    return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+}
+
+static double textContrast(Color foreground, Color background)
+{
+    const auto luminance = [](Color c) {
+        return 0.2126 * linearChannel(c.r) + 0.7152 * linearChannel(c.g) + 0.0722 * linearChannel(c.b);
+    };
+    const double a = luminance(foreground), b = luminance(background);
+    return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
+}
+
 // The custom-glass controls live in the Themes card and unfold only while
-// Custom is selected. Clipping the fixed-height contents makes the card grow
-// and shrink with the same short animation.
+// Custom is selected. Clipping the contents keeps the controls within the card.
 class GlassControls final : public View
 {
 public:
     GlassControls()
     {
+        setLayoutHints({.fillWidth = true});
         setClipsChildren(true);
         m_divider = addChild<AppearanceDivider>();
         m_row = addChild<RowLayout>();
@@ -193,27 +243,9 @@ public:
         if (expanded == m_expanded)
             return;
         m_expanded = expanded;
-        if (expanded)
-            setVisible(true);
-        if (!window()) {
-            m_reveal = expanded ? 1 : 0;
-            setVisible(expanded);
-            requestLayout();
-            return;
-        }
-        if (!m_animation) {
-            m_animation = std::make_unique<Animation>(window());
-            m_animation->setDuration(std::chrono::milliseconds(180));
-            m_animation->setEasing(Animation::Easing::OutCubic);
-            m_animation->onUpdate = [this](double value) {
-                m_reveal = m_revealFrom + ((m_expanded ? 1.0 : 0.0) - m_revealFrom) * value;
-                requestLayout();
-                if (value >= 1 && !m_expanded)
-                    setVisible(false);
-            };
-        }
-        m_revealFrom = m_reveal;
-        m_animation->start();
+        m_reveal = expanded ? 1 : 0;
+        setVisible(expanded);
+        requestLayout();
     }
 
     double heightForWidth(double width) const override
@@ -233,9 +265,7 @@ private:
     AppearanceDivider* m_divider = nullptr;
     RowLayout* m_row = nullptr;
     SliderRow* m_slider = nullptr;
-    std::unique_ptr<Animation> m_animation;
     double m_reveal = 0;
-    double m_revealFrom = 0;
     bool m_expanded = false;
 };
 
@@ -245,6 +275,32 @@ public:
     explicit AppearancePage(SettingsWindow& window)
         : Page(window, tr("Appearance"))
     {
+        Section* desktop = content()->addChild<Section>(tr("Desktop layout"));
+        Card* layouts = desktop->addChild<Card>();
+        RowLayout* layoutTiles = layouts->addChild<RowLayout>();
+        layoutTiles->setSpacing(metrics::tileSpacing);
+        const char* const layoutNames[] = {tr("Dock"), tr("Panel")};
+        const char* const layoutPictures[] = {"images/layout_dock.svg", "images/layout_panel.svg"};
+        for (int i = 0; i < 2; ++i) {
+            ImageSelectionItem* tile = layoutTiles->addChild<ImageSelectionItem>(dataPath(layoutPictures[i]),
+                                                                                 layoutNames[i], SizeF{80, 80});
+            tile->onClicked = [this, i] {
+                m_dockSettings.setLayout(i);
+                updateDesktopLayout();
+            };
+            m_layouts.push_back(tile);
+        }
+        Footnote* desktopNote = layoutTiles->addChild<Footnote>(tr("Takes effect right away."));
+        desktopNote->setLayoutHints({.fillWidth = true});
+
+        layouts->addChild<AppearanceDivider>();
+        SwitchRow* panelBackground = layouts->addChild<SwitchRow>(tr("Background bar panel"));
+        panelBackground->setName("panel:background");
+        panelBackground->setChecked(m_dockSettings.panelBackgroundEnabled());
+        panelBackground->onToggled = [this](bool checked) {
+            m_dockSettings.setPanelBackgroundEnabled(checked);
+        };
+
         Section* modes = content()->addChild<Section>(tr("Themes"));
         Card* modeCard = modes->addChild<Card>();
         RowLayout* tiles = modeCard->addChild<RowLayout>();
@@ -270,6 +326,69 @@ public:
             m_glassControls->slider()->setValue(value);
         };
         m_glassControls->onReset = [this] { m_appearance.setGlassOpacity(0.82); };
+
+        Card* liveCard = modes->addChild<Card>();
+        liveCard->addChild<Label>(tr("Live Preview"));
+        m_livePreview = liveCard->addChild<SurfaceLivePreview>();
+        m_livePreview->setLayoutHints({.fillWidth = true});
+        m_contrastWarning = liveCard->addChild<Label>(tr("Contrast is below 4.5:1 for primary text."));
+        m_contrastWarning->setVisible(false);
+
+        Card* customCard = modes->addChild<Card>();
+        RowLayout* customActions = customCard->addChild<RowLayout>();
+        m_customize = customActions->addChild<Label>(tr("Customize from Current"));
+        m_customize->setLayoutHints({.fillWidth = true});
+        IconButton* clone = customActions->addChild<IconButton>("edit", 20);
+        clone->onClicked = [this] {
+            m_appearance.setCustomBase(m_appearance.darkMode() ? "dark" : "light");
+            m_appearance.setCustomGlass(true);
+        };
+        const auto addOverride = [this, customCard](const char* title, const char* key) {
+            RowLayout* row = customCard->addChild<RowLayout>();
+            row->setSpacing(metrics::rowSpacing);
+            Label* label = row->addChild<Label>(tr(title));
+            label->setLayoutHints({.fillWidth = true});
+            TextField* field = row->addChild<TextField>(m_appearance.surfaceOverride(key));
+            field->setPlaceholder("#RRGGBB");
+            field->setMaximumLength(7);
+            field->onTextChanged = [this, field, key] { m_appearance.setSurfaceOverride(key, field->text()); };
+            IconButton* reset = row->addChild<IconButton>("refresh", 18);
+            reset->onClicked = [this, field, key] { field->setText({}); m_appearance.setSurfaceOverride(key, {}); };
+            m_overrideFields.push_back(field);
+        };
+        addOverride("Popover background", "PopoverBgOverride");
+        addOverride("Hover color", "HoverBgOverride");
+        addOverride("Active color", "ActiveBgOverride");
+
+        Card* wallpaperCard = modes->addChild<Card>();
+        wallpaperCard->addChild<Label>(tr("Wallpaper"));
+        RowLayout* wallpaperModeRow = wallpaperCard->addChild<RowLayout>();
+        wallpaperModeRow->addChild<Label>(tr("Mode"));
+        m_wallpaperMode = wallpaperModeRow->addChild<ComboBox>(std::vector<std::string>{tr("Image"), tr("Solid Color")});
+        m_wallpaperMode->setLayoutHints({.fillWidth = true});
+        m_wallpaperMode->setCurrentIndex(m_appearance.backgroundType() == 1 ? 1 : 0);
+        m_wallpaperMode->onActivated = [this](int index) {
+            m_appearance.setBackgroundType(index == 1 ? 1 : 0);
+            m_wallpaperColor->setVisible(index == 1);
+            m_chooseWallpaper->setVisible(index == 0);
+        };
+        m_wallpaperColor = wallpaperCard->addChild<TextField>(m_appearance.backgroundColor());
+        m_wallpaperColor->setPlaceholder("#RRGGBB");
+        m_wallpaperColor->setMaximumLength(7);
+        m_wallpaperColor->setVisible(m_appearance.backgroundType() == 1);
+        m_wallpaperColor->onTextChanged = [this] { m_appearance.setBackgroundColor(m_wallpaperColor->text()); };
+        m_chooseWallpaper = wallpaperCard->addChild<IconButton>("folder", 20);
+        m_chooseWallpaper->setVisible(m_appearance.backgroundType() != 1);
+        m_chooseWallpaper->onClicked = [this, &window] {
+            m_wallpaperChooser = std::make_unique<FileChooser>(&window.window());
+            m_wallpaperChooser->setTitle(tr("Choose wallpaper"));
+            m_wallpaperChooser->setFilters({FileChooser::Filter{"Images", {"*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg"}, {}}});
+            m_wallpaperChooser->onAccepted = [this](const std::vector<std::string>& paths, const std::string&) {
+                if (!paths.empty()) { m_appearance.setWallpaper(paths.front()); m_appearance.setBackgroundType(0); }
+                m_wallpaperChooser.reset();
+            };
+            m_wallpaperChooser->open();
+        };
 
         Section* accents = content()->addChild<Section>(tr("Accent color"));
         Card* accentCard = accents->addChild<Card>();
@@ -297,31 +416,6 @@ public:
             item->onClicked = [&window, page] { window.pushPage(page); };
         }
 
-        Section* desktop = content()->addChild<Section>(tr("Desktop layout"));
-        Card* layouts = desktop->addChild<Card>();
-        RowLayout* layoutTiles = layouts->addChild<RowLayout>();
-        layoutTiles->setSpacing(metrics::tileSpacing);
-        const char* const layoutNames[] = {tr("Dock"), tr("Panel")};
-        const char* const layoutPictures[] = {"images/layout_dock.svg", "images/layout_panel.svg"};
-        for (int i = 0; i < 2; ++i) {
-            ImageSelectionItem* tile = layoutTiles->addChild<ImageSelectionItem>(dataPath(layoutPictures[i]),
-                                                                                 layoutNames[i], SizeF{80, 80});
-            tile->onClicked = [this, i] {
-                m_dockSettings.setLayout(i);
-                updateDesktopLayout();
-            };
-            m_layouts.push_back(tile);
-        }
-        Footnote* desktopNote = layoutTiles->addChild<Footnote>(tr("Takes effect right away."));
-        desktopNote->setLayoutHints({.fillWidth = true});
-
-        layouts->addChild<AppearanceDivider>();
-        SwitchRow* panelBackground = layouts->addChild<SwitchRow>(tr("Background bar panel"));
-        panelBackground->setName("panel:background");
-        panelBackground->setChecked(m_dockSettings.panelBackgroundEnabled());
-        panelBackground->onToggled = [this](bool checked) {
-            m_dockSettings.setPanelBackgroundEnabled(checked);
-        };
         Section* advanced = content()->addChild<Section>(tr("Advanced settings"));
         Card* advancedLinks = advanced->addChild<Card>(Card::Style::List);
         NavigationItem* panelSettings = advancedLinks->addChild<NavigationItem>(tr("Panel Settings"));
@@ -341,6 +435,11 @@ public:
             update();
             if (m_glassControls && !m_glassControls->slider()->isPressed())
                 m_glassControls->slider()->setValue(m_appearance.glassOpacity());
+            for (size_t i = 0; i < m_overrideFields.size(); ++i) {
+                const char* key = i == 0 ? "PopoverBgOverride" : i == 1 ? "HoverBgOverride" : "ActiveBgOverride";
+                const std::string value = m_appearance.surfaceOverride(key);
+                if (m_overrideFields[i]->text() != value) m_overrideFields[i]->setText(value);
+            }
         });
         updateDesktopLayout();
         update();
@@ -387,6 +486,18 @@ private:
         m_auto->setChecked(!customGlass && automatic);
         m_glassControls->slider()->setSliderEnabled(customGlass);
         m_glassControls->setExpanded(customGlass);
+        for (TextField* field : m_overrideFields) field->setEnabled(customGlass);
+        m_livePreview->requestPaint();
+        m_wallpaperMode->setCurrentIndex(m_appearance.backgroundType() == 1 ? 1 : 0);
+        const bool solidWallpaper = m_appearance.backgroundType() == 1;
+        m_wallpaperColor->setVisible(solidWallpaper);
+        m_chooseWallpaper->setVisible(!solidWallpaper);
+        if (m_wallpaperColor->text() != m_appearance.backgroundColor())
+            m_wallpaperColor->setText(m_appearance.backgroundColor());
+        Color previewBackground = theme.darkMode ? Color::rgb(0x28282B) : Color::rgb(0xF4F4F6);
+        if (customGlass && theme.popoverBgOverride) previewBackground = *theme.popoverBgOverride;
+        const Color previewText = theme.darkMode ? Color::rgb(0xF0F0F0) : Color::rgb(0x1A1A1A);
+        m_contrastWarning->setVisible(textContrast(previewText, previewBackground) < 4.5);
         m_light->setChecked(!customGlass && !automatic && !theme.darkMode);
         m_dark->setChecked(!customGlass && !automatic && theme.darkMode);
         for (size_t i = 0; i < m_swatches.size(); ++i)
@@ -401,6 +512,14 @@ private:
     ImageSelectionItem* m_auto;
     ImageSelectionItem* m_customGlass;
     GlassControls* m_glassControls = nullptr;
+    SurfaceLivePreview* m_livePreview = nullptr;
+    Label* m_customize = nullptr;
+    Label* m_contrastWarning = nullptr;
+    std::vector<TextField*> m_overrideFields;
+    ComboBox* m_wallpaperMode = nullptr;
+    TextField* m_wallpaperColor = nullptr;
+    IconButton* m_chooseWallpaper = nullptr;
+    std::unique_ptr<FileChooser> m_wallpaperChooser;
     std::vector<ImageSelectionItem*> m_layouts;
     std::vector<AccentSwatch*> m_swatches;
 };

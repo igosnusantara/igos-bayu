@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "ui/color_mixer.h"
+#include "ui/window_tab_bar_tokens.h"
 #include "ui/view.h"
 
 namespace bayu::ui {
@@ -49,6 +50,8 @@ public:
     // than the theme.
     void setDarkMode(std::optional<bool> dark);
     void setTextColor(std::optional<ColorRecipe> color);
+    // Enables the shared Chrome-style surfaces for apps that opt into them.
+    void setChromeStyleEnabled(bool enabled);
     // The terminal and the editor: 140 to 220; the file manager: at least
     // 140 and no maximum (0).
     void setTabWidthRange(double minimum, double maximum);
@@ -127,6 +130,7 @@ private:
 
     // The bar's own colour mode's colours.
     const ColorProvider& colors() const;
+    WindowTabBarTokens tokens() const;
     Color textColor() const;
     ColorRecipe textRecipe() const;
     Color trackColor() const;
@@ -163,6 +167,7 @@ private:
     double m_maximumTabWidth = 220;
     Margins m_trackInsets;
     bool m_pressedFeedback = false;
+    bool m_chromeStyleEnabled = false;
     bool m_loneTabDraggable = true;
     int m_springLoad = -1;
 

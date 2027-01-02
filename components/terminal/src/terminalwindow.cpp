@@ -443,6 +443,7 @@ void TerminalWindow::applySettings()
     updateBackground();
 
     m_headerContent->title->setFontFamily(m_settings.fontName());
+    m_headerContent->tabBar->setChromeStyleEnabled(true);
     m_headerContent->tabBar->setDarkMode(m_chromeDark);
     m_headerContent->tabBar->setTextColor(m_chromeForeground);
     for (TerminalPage* page : m_pages)

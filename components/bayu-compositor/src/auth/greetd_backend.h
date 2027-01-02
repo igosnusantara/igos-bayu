@@ -57,6 +57,7 @@ private:
     Secret m_pending;
     LoginSession m_session;
     Phase m_phase = Phase::Idle;
+    bool m_hasPendingSecret = false;
     bool m_sessionOpen = false;
     bool m_retry = false;
 };

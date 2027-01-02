@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "ui/geometry.h"
@@ -19,6 +20,10 @@ struct Theme
     double glassOpacity = 0.82;
     // Solid surfaces are used by default; the slider is applied in Custom mode.
     bool customGlass = false;
+    bool customBaseDark = false;
+    std::optional<Color> popoverBgOverride;
+    std::optional<Color> hoverBgOverride;
+    std::optional<Color> activeBgOverride;
 
     Color background;
     Color secondBackground;

@@ -305,6 +305,7 @@ EditorWindow::EditorWindow(EditorApplication &application, Options options)
     m_window->setContentView(std::move(content));
 
     WindowTabBar *tabBar = m_header->tabBar;
+    tabBar->setChromeStyleEnabled(true);
     tabBar->setLoneTabDraggable(false);
     tabBar->onCurrentChanged = [this](int index) { selectTab(index); };
     tabBar->onCloseRequested = [this](int index) { closeTab(index); };

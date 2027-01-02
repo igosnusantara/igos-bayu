@@ -78,6 +78,12 @@ public:
     void setGlassOpacity(double opacity);
     bool customGlass() const { return m_customGlass; }
     void setCustomGlass(bool enabled);
+    std::string customBase() const { return m_customBase; }
+    void setCustomBase(const std::string &base);
+    std::string popoverBgOverride() const { return m_popoverBgOverride; }
+    std::string hoverBgOverride() const { return m_hoverBgOverride; }
+    std::string activeBgOverride() const { return m_activeBgOverride; }
+    void setSurfaceOverride(const std::string &key, const std::string &value);
 
     std::string cursorTheme() const;
     void setCursorTheme(const std::string &theme);
@@ -116,6 +122,10 @@ private:
     int m_accentColor = 0;
     double m_glassOpacity = 0.82;
     bool m_customGlass = false;
+    std::string m_customBase = "dark";
+    std::string m_popoverBgOverride;
+    std::string m_hoverBgOverride;
+    std::string m_activeBgOverride;
 
     std::string m_cursorTheme;
     int m_cursorSize = 24;

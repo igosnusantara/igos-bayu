@@ -108,6 +108,9 @@ void addToolkitColors(ColorMixer& mixer, const Theme& theme)
     mixer[ColorId::WindowTabBarSelected] = kWhite.withAlpha(dark ? 0.13 : 0.8);
     // Light mode raises a white pill on a pale track; a hairline keeps its edge.
     mixer[ColorId::WindowTabBarSelectedEdge] = dark ? kTransparent : Color::fromArgb(0x0F000000);
+    mixer[ColorId::WindowTabBarHover] = (dark ? kWhite : kBlack).withAlpha(dark ? 0.09 : 0.07);
+    mixer[ColorId::WindowTabBarDivider] = (dark ? kWhite : kBlack).withAlpha(0.14);
+    mixer[ColorId::WindowTabBarCloseHover] = (dark ? kWhite : kBlack).withAlpha(dark ? 0.16 : 0.12);
 
     mixer[ColorId::ToolTipBackground] = withAlpha(ColorId::SecondBackground, 0.95);
     mixer[ColorId::ToolTipShadow] = kBlack.withAlpha(0.15);

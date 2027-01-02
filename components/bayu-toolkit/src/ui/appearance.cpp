@@ -3,6 +3,8 @@
 
 #include "ui/appearance.h"
 
+#include <algorithm>
+#include <charconv>
 #include <cstring>
 #include <string>
 #include <systemd/sd-bus.h>
@@ -20,6 +22,17 @@ static constexpr const char* kInterface = "org.bayu.Services.Appearance";
 static const Color kAccents[] = {
     accent::blue, accent::red, accent::green, accent::purple, accent::pink, accent::orange, accent::grey,
 };
+
+static std::optional<Color> colorFromHex(const std::string& text)
+{
+    if (text.size() != 7 || text.front() != '#')
+        return std::nullopt;
+    uint32_t value = 0;
+    const auto [end, error] = std::from_chars(text.data() + 1, text.data() + text.size(), value, 16);
+    if (error != std::errc{} || end != text.data() + text.size())
+        return std::nullopt;
+    return Color::rgb(value);
+}
 
 AppearanceWatcher::AppearanceWatcher(base::dbus::Connection& connection)
     : m_connection(connection)
@@ -102,6 +115,12 @@ void AppearanceWatcher::apply(sd_bus_message* reply)
     std::string fixedFamily = Theme::current().fixedFontFamily;
     std::string iconTheme = Theme::current().iconTheme;
     bool continuous = Theme::current().continuousCorners;
+    bool customGlass = Theme::current().customGlass;
+    bool customBaseDark = Theme::current().customBaseDark;
+    double glassOpacity = Theme::current().glassOpacity;
+    std::optional<Color> popoverOverride = Theme::current().popoverBgOverride;
+    std::optional<Color> hoverOverride = Theme::current().hoverBgOverride;
+    std::optional<Color> activeOverride = Theme::current().activeBgOverride;
 
     if (sd_bus_message_enter_container(reply, 'a', "{sv}") < 0)
         return;
@@ -121,6 +140,8 @@ void AppearanceWatcher::apply(sd_bus_message* reply)
                 dark = value;
             else if (key == "continuousCorners")
                 continuous = value;
+            else if (key == "customGlass")
+                customGlass = value;
         } else if (type == "i") {
             int value = 0;
             sd_bus_message_read(reply, "i", &value);
@@ -131,6 +152,8 @@ void AppearanceWatcher::apply(sd_bus_message* reply)
             sd_bus_message_read(reply, "d", &value);
             if (key == "systemFontPointSize" && value > 0)
                 pointSize = value;
+            else if (key == "glassOpacity")
+                glassOpacity = std::clamp(value, 0.0, 1.0);
         } else if (type == "s") {
             const char* value = nullptr;
             sd_bus_message_read(reply, "s", &value);
@@ -140,6 +163,14 @@ void AppearanceWatcher::apply(sd_bus_message* reply)
                 fixedFamily = value;
             else if (key == "iconTheme" && value && *value)
                 iconTheme = value;
+            else if (key == "customBase" && value)
+                customBaseDark = std::string_view(value) == "dark";
+            else if (key == "popoverBgOverride" && value)
+                popoverOverride = colorFromHex(value);
+            else if (key == "hoverBgOverride" && value)
+                hoverOverride = colorFromHex(value);
+            else if (key == "activeBgOverride" && value)
+                activeOverride = colorFromHex(value);
         } else {
             sd_bus_message_skip(reply, contents);
         }
@@ -148,7 +179,13 @@ void AppearanceWatcher::apply(sd_bus_message* reply)
     }
     sd_bus_message_exit_container(reply);
 
-    Theme theme = dark ? Theme::dark() : Theme::light();
+    Theme theme = (customGlass ? customBaseDark : dark) ? Theme::dark() : Theme::light();
+    theme.customGlass = customGlass;
+    theme.customBaseDark = customBaseDark;
+    theme.glassOpacity = std::clamp(glassOpacity, 0.0, 1.0);
+    theme.popoverBgOverride = popoverOverride;
+    theme.hoverBgOverride = hoverOverride;
+    theme.activeBgOverride = activeOverride;
     if (accent >= 0 && accent < int(std::size(kAccents)))
         theme.highlight = kAccents[accent];
     theme.fontPointSize = pointSize;

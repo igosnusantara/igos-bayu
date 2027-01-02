@@ -875,10 +875,16 @@ private:
         const double height = child->heightForWidth(kWidth);
         const bool heading = child->name() == "heading";
         const bool spacer = child->name() == "spacer";
-        const double x = heading ? kHorizontalPadding : spacer ? 0 : kBackgroundMargin;
+        const bool detail = child->name() == "disclosure" || child->name() == "details-grid";
+        const bool networkHeading = child->name() == "other-heading";
+        const double x = heading ? kHorizontalPadding
+                : networkHeading ? kBackgroundMargin + 14
+                : detail ? kBackgroundMargin + 14
+                         : spacer ? 0 : kBackgroundMargin;
         const double width = heading ? kWidth - 2 * kHorizontalPadding
-                : spacer             ? kWidth
-                                     : geometry().width - 2 * kBackgroundMargin;
+                : networkHeading ? geometry().width - 2 * kBackgroundMargin - 14
+                : detail ? geometry().width - 2 * kBackgroundMargin - 14
+                         : spacer ? kWidth : geometry().width - 2 * kBackgroundMargin;
         child->setGeometry({x, y, width, height});
         y += height + kListSpacing;
     }
@@ -1020,6 +1026,7 @@ void NetworkPanel::rebuild()
         details->setExpanded(true);
         m_detailsToggle = details;
         NetworkDetailsGrid *grid = m_list->addChild<NetworkDetailsGrid>(link);
+        grid->setName("details-grid");
         m_detailsGrid = grid;
         details->onClicked = [this, details, grid] {
             const bool expanded = !grid->isVisible();
@@ -1039,6 +1046,7 @@ void NetworkPanel::rebuild()
     m_hotspot->onClicked = [this] { this->services().stopHotspot(); };
 
     m_networkHeading = addHeading(tr("SSID"), "other-heading");
+    m_networkHeading->setColor(panel::textColor());
 
     for (size_t i = 0; i < m_networks.size(); ++i) {
         const WirelessNetwork &network = m_networks[i];

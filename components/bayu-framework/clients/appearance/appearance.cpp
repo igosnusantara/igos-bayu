@@ -30,6 +30,7 @@ Appearance::Appearance()
                                "accentColorChanged", "backgroundTypeChanged",
                                "glassOpacityChanged",
                                "customGlassChanged",
+                               "surfaceTokensChanged",
                                "backgroundColorChanged", "cursorThemeChanged", "cursorSizeChanged",
                                "iconThemeChanged", "systemFontPointSizeChanged", "systemFontChanged"}) {
         m_matches.push_back(m_service.onSignal(member, [this](const dbus::Message&) { reload(); }));
@@ -134,6 +135,30 @@ bool Appearance::customGlass() const
 void Appearance::setCustomGlass(bool enabled)
 {
     m_service.send("setCustomGlass", enabled);
+}
+
+std::string Appearance::customBase() const
+{
+    return value<std::string>("customBase", "dark");
+}
+
+void Appearance::setCustomBase(const std::string& base)
+{
+    if (base == "light" || base == "dark") m_service.send("setCustomBase", base);
+}
+
+std::string Appearance::surfaceOverride(const std::string& key) const
+{
+    if (key == "PopoverBgOverride") return value<std::string>("popoverBgOverride", "");
+    if (key == "HoverBgOverride") return value<std::string>("hoverBgOverride", "");
+    if (key == "ActiveBgOverride") return value<std::string>("activeBgOverride", "");
+    return {};
+}
+
+void Appearance::setSurfaceOverride(const std::string& key, const std::string& color)
+{
+    if (key == "PopoverBgOverride" || key == "HoverBgOverride" || key == "ActiveBgOverride")
+        m_service.send("setSurfaceOverride", key, color);
 }
 
 double Appearance::fontPointSize() const

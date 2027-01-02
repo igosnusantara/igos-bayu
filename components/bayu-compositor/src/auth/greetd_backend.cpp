@@ -79,12 +79,13 @@ void GreetdBackend::authenticate(const std::string &userName, Secret secret)
     if (m_phase == Phase::Authenticating || m_phase == Phase::Starting
         || m_phase == Phase::Complete)
         return;
-    if (userName.empty() || secret.isEmpty() || m_socket < 0) {
+    if (userName.empty() || m_socket < 0) {
         fail();
         return;
     }
     m_userName = userName;
     m_pending = std::move(secret);
+    m_hasPendingSecret = true;
     m_retry = true;
     if (m_phase == Phase::Cancelling)
         return;
@@ -107,6 +108,7 @@ void GreetdBackend::createSession()
 void GreetdBackend::reset()
 {
     m_pending.clear();
+    m_hasPendingSecret = false;
     m_retry = false;
     if (m_phase == Phase::Idle && m_sessionOpen) {
         m_phase = Phase::Cancelling;
@@ -202,6 +204,7 @@ void GreetdBackend::handleResponse(const base::json::Value &response)
                 createSession();
         } else if (m_phase == Phase::Authenticating) {
             m_pending.clear();
+            m_hasPendingSecret = false;
             m_phase = Phase::Starting;
             // The command and environment are for greetd; bayu-dm starts
             // the session its id names and sets the environment itself.
@@ -227,9 +230,10 @@ void GreetdBackend::handleResponse(const base::json::Value &response)
     }
     const std::string kind = response["auth_message_type"].toString();
     base::json::Value answer;
-    if (kind == "secret" && !m_pending.isEmpty()) {
+    if (kind == "secret" && m_hasPendingSecret) {
         answer = base::json::Value(std::string_view(m_pending.constData(), m_pending.size()));
         m_pending.clear();
+        m_hasPendingSecret = false;
     } else if (kind == "visible") {
         answer = m_userName;
     } else if (kind != "info" && kind != "error") {
@@ -254,6 +258,7 @@ void GreetdBackend::fail()
 {
     m_timeout.stop();
     m_pending.clear();
+    m_hasPendingSecret = false;
     m_retry = false;
     if (m_phase == Phase::Complete)
         return;
