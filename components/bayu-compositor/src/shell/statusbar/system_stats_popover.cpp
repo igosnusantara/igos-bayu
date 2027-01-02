@@ -24,7 +24,7 @@ namespace {
 
 constexpr double kPad = 12.0;
 constexpr double kGap = 10.0;
-constexpr double kCpuHeight = 170.0;
+constexpr double kCpuHeight = 206.0;
 constexpr double kMemoryHeight = 96.0;
 constexpr double kNetworkHeight = 108.0;
 constexpr double kBatteryHeight = 76.0;
@@ -142,9 +142,9 @@ protected:
                 paintText(painter, {cx, by + 13, colW, 15}, vals[i], text, 11.0, 600, ui::Label::TextAlignment::Left);
             }
 
-            // Top 5 processes
+            // Top 8 processes
             double py = by + 34;
-            for (size_t i = 0; i < s.topProcesses.size() && i < 5; ++i) {
+            for (size_t i = 0; i < s.topProcesses.size() && i < 8; ++i) {
                 const auto &p = s.topProcesses[i];
                 paintText(painter, {card.x + 12, py, card.width - 80, 12}, p.name, muted, 10.0, 500, ui::Label::TextAlignment::Left);
                 char pBuf[16];

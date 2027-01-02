@@ -9,6 +9,7 @@
 
 #include "base/desktop_entry.h"
 #include "base/logging.h"
+#include "base/paths.h"
 #include "base/settings.h"
 #include "bayu/powerprofiles/power_profiles.h"
 #include "bayu/upower/battery_status.h"
@@ -53,6 +54,8 @@ StatusBar::StatusBar(dbus::Connection *sessionBus, dbus::Connection *systemBus, 
         m_panelBackgroundEnabled = settings.boolValue("Panel/BackgroundEnabled", true);
         m_panelWindowTitles = settings.boolValue("Panel/WindowTitles", false);
         m_panelConfig = PanelConfig::load();
+        base::Settings services(base::paths::bayuConfig("services"));
+        m_panelConfig.setOrder(services.stringListValue("Panel/AppletOrder", PanelConfig::defaultOrder()));
         CF_INFO(cfStatusBar) << "Loaded panel config from " << PanelConfig::defaultPath()
                              << " (system-stats=" << m_panelConfig.isEnabled(PanelConfig::kSystemStatsId)
                              << ", network-speed=" << m_panelConfig.isEnabled(PanelConfig::kNetworkSpeedId)
@@ -136,6 +139,10 @@ bool StatusBar::registerServices()
                           dbus::ArgumentNames{{"id", "intervalMs"}, {}});
         object->addMethod("appletIntervalMs", [this](const std::string &id) { return appletIntervalMs(id); },
                           dbus::ArgumentNames{{"id"}, {"intervalMs"}});
+        object->addMethod("setAppletOrder", [this](const std::vector<std::string> &order) { setAppletOrder(order); },
+                          dbus::ArgumentNames{{"order"}, {}});
+        object->addMethod("appletOrder", [this] { return m_panelConfig.order; },
+                          dbus::ArgumentNames{{}, {"order"}});
         object->addMethod("setPanelWindowTitles", [this](bool titles) { setPanelWindowTitles(titles); },
                           dbus::ArgumentNames{{"titles"}, {}});
         // The same as the menu's: the user is asked first. The session's
@@ -258,6 +265,12 @@ void StatusBar::setAppletInterval(const std::string &id, int intervalMs)
 void StatusBar::setAppletOrder(const std::vector<std::string> &order)
 {
     m_panelConfig.setOrder(order);
+    base::Settings services(base::paths::bayuConfig("services"));
+    if (m_panelConfig.order == PanelConfig::defaultOrder())
+        services.remove("Panel/AppletOrder");
+    else
+        services.setValue("Panel/AppletOrder", m_panelConfig.order);
+    services.sync();
     m_panelConfig.save();
     panelConfigChanged();
 }

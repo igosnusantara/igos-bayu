@@ -233,11 +233,12 @@ WallpaperManager::WallpaperManager(Settings &settings, Clock clock)
     m_settings.setValue("Appearance/UserWallpapers", m_userWallpapers);
     m_settings.sync();
     m_backgroundType = int(m_settings.intValue("Appearance/BackgroundType", 0));
-    m_backgroundColor = m_settings.stringValue("Appearance/BackgroundColor", "#2B8ADA");
-    const std::string wallpaperMode = m_settings.stringValue("Appearance/WallpaperMode", m_backgroundType ? "solid" : "image");
+    m_backgroundColor = m_settings.stringValue("Appearance/BackgroundColor", "#28282B");
+    const std::string wallpaperMode = m_settings.stringValue("Appearance/WallpaperMode", "solid");
     m_backgroundType = wallpaperMode == "solid" ? 1 : 0;
-    m_backgroundColor = m_settings.stringValue("Appearance/WallpaperColor", m_backgroundColor);
-    if (!validHexColor(m_backgroundColor)) m_backgroundColor = "#2B8ADA";
+    m_backgroundColor = m_settings.stringValue("Appearance/WallpaperColor",
+            m_settings.boolValue("Appearance/DarkMode", false) ? "#28282B" : "#F4F4F6");
+    if (!validHexColor(m_backgroundColor)) m_backgroundColor = "#F4F4F6";
     const std::string overridePath = m_settings.stringValue("Appearance/WallpaperPath", "");
     if (!overridePath.empty() && exists(overridePath)) m_wallpaperPath = overridePath;
 
@@ -337,6 +338,13 @@ void WallpaperManager::setDarkMode(bool dark)
     if (dark == m_darkMode)
         return;
     m_darkMode = dark;
+    if (!m_settings.contains("Appearance/WallpaperColor")) {
+        const std::string color = dark ? "#28282B" : "#F4F4F6";
+        if (m_backgroundColor != color) {
+            m_backgroundColor = color;
+            backgroundColorChanged.emit();
+        }
+    }
     if (m_follows == DynamicWallpaper::Theme)
         updateDynamic();
 }

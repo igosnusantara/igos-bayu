@@ -29,7 +29,8 @@ struct PanelConfig
     static constexpr const char *kClipboardId = "clipboard";
     static constexpr const char *kCaffeineId = "caffeine";
 
-    std::vector<std::string> order = {kSystemStatsId, kNetworkSpeedId, kClipboardId, kCaffeineId};
+    static std::vector<std::string> defaultOrder();
+    std::vector<std::string> order = defaultOrder();
     std::map<std::string, AppletConfig> applets = {
             {kSystemStatsId, AppletConfig{.enabled = true, .intervalMs = 2000, .showTemp = true}},
             {kNetworkSpeedId, AppletConfig{.enabled = true, .intervalMs = 1000}},

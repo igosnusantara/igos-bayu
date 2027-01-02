@@ -4,6 +4,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "base/dbus.h"
 
@@ -53,6 +54,8 @@ public:
     void setNetworkSpeedIntervalMs(int intervalMs);
     bool appletEnabled(const std::string &id) const;
     void setAppletEnabled(const std::string& id, bool enabled);
+    const std::vector<std::string>& appletOrder() const { return m_appletOrder; }
+    void setAppletOrder(const std::vector<std::string>& order);
     // The open applications as icons (false) or a button with each window's title.
     bool panelWindowTitles() const { return m_panelWindowTitles; }
     void setPanelWindowTitles(bool titles);
@@ -66,6 +69,7 @@ private:
     double m_panelGlassTint = 0.5;
     bool m_panelBackgroundEnabled = true;
     bool m_networkSpeedEnabled = true;
+    std::vector<std::string> m_appletOrder = {"network-speed", "system-stats", "clipboard", "caffeine"};
     int m_networkSpeedIntervalMs = 1000;
     bool m_panelWindowTitles = false;
     int m_iconSize = 0;

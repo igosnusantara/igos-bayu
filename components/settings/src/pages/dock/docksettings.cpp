@@ -29,12 +29,15 @@ DockSettings::DockSettings()
     m_panelGlassTint = std::clamp(shell.doubleValue("Panel/GlassTint", 0.5), 0.0, 1.0);
     m_panelBackgroundEnabled = shell.boolValue("Panel/BackgroundEnabled", true);
     m_panelWindowTitles = shell.boolValue("Panel/WindowTitles", false);
+    const Settings services(paths::bayuConfig("services"));
+    m_appletOrder = services.stringListValue("Panel/AppletOrder", m_appletOrder);
     bool enabled = true;
     if (m_statusbar.call("appletEnabled", std::string("network-speed")).read(enabled))
         m_networkSpeedEnabled = enabled;
     int32_t intervalMs = m_networkSpeedIntervalMs;
     if (m_statusbar.call("appletIntervalMs", std::string("network-speed")).read(intervalMs))
         m_networkSpeedIntervalMs = std::clamp(intervalMs, 500, 10000);
+    m_statusbar.call("appletOrder").read(m_appletOrder);
 }
 
 // Called on every slider move; none of these waits for the dock.
@@ -140,6 +143,14 @@ void DockSettings::setNetworkSpeedIntervalMs(int intervalMs)
 void DockSettings::setAppletEnabled(const std::string& id, bool enabled)
 {
     m_statusbar.send("setAppletEnabled", id, enabled);
+}
+
+void DockSettings::setAppletOrder(const std::vector<std::string>& order)
+{
+    if (order == m_appletOrder)
+        return;
+    m_statusbar.send("setAppletOrder", order);
+    m_appletOrder = order;
 }
 
 bool DockSettings::appletEnabled(const std::string &id) const

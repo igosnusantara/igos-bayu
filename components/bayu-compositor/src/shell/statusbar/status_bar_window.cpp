@@ -5,6 +5,7 @@
 #include "shell/statusbar/status_bar_window.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <ctime>
@@ -838,6 +839,28 @@ void StatusBarWindow::armClock()
 void StatusBarWindow::updateApplets()
 {
     const PanelConfig &cfg = m_statusBar->panelConfig();
+    const std::array<std::pair<const char *, ui::View *>, 4> appletViews = {{{PanelConfig::kNetworkSpeedId, m_networkSpeedItem},
+            {PanelConfig::kSystemStatsId, m_systemStatsItem}, {PanelConfig::kClipboardId, m_clipboardItem},
+            {PanelConfig::kCaffeineId, m_caffeineItem}}};
+    size_t firstApplet = m_root->children().size();
+    for (size_t i = 0; i < m_root->children().size(); ++i) {
+        if (std::any_of(appletViews.begin(), appletViews.end(), [&](const auto &entry) {
+                return entry.second == m_root->children()[i].get();
+            })) {
+            firstApplet = i;
+            break;
+        }
+    }
+    for (size_t i = 0; i < cfg.order.size() && firstApplet + i < m_root->children().size(); ++i) {
+        const auto wanted = std::find_if(appletViews.begin(), appletViews.end(), [&](const auto &entry) {
+            return cfg.order[i] == entry.first;
+        });
+        if (wanted == appletViews.end() || !wanted->second)
+            continue;
+        ui::View *position = m_root->children()[firstApplet + i].get();
+        if (position != wanted->second)
+            m_root->moveChildBefore(wanted->second, position);
+    }
     const bool showStats = cfg.isEnabled(PanelConfig::kSystemStatsId);
     const bool showNet = cfg.isEnabled(PanelConfig::kNetworkSpeedId);
     const bool showClip = cfg.isEnabled(PanelConfig::kClipboardId);

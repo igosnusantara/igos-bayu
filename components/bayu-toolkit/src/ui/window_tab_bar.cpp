@@ -52,11 +52,10 @@ WindowTabBarTokens WindowTabBarTokens::current(bool dark, Color text)
     };
     return {
             .tabBarBackground = surface(provider.get(ColorId::WindowTabBarTrack)),
-            // The active tab is one opaque plate. A translucent plate layered
-            // over the track reads as a second horizontal band, especially
-            // when the header backdrop changes under glass.
-            .tabActiveSurface = theme.secondBackground,
-            .tabInactiveSurface = (dark ? Color::rgb(0xFFFFFF) : Color::rgb(0x000000)).withAlpha(0.025),
+            // Keep the selected tab visibly lifted in dark headers, where the
+            // second background can otherwise make it darker than its neighbours.
+            .tabActiveSurface = dark ? Color::rgb(0xFFFFFF).withAlpha(0.13) : theme.secondBackground,
+            .tabInactiveSurface = (dark ? Color::rgb(0xFFFFFF) : Color::rgb(0x000000)).withAlpha(dark ? 0.045 : 0.025),
             .tabHoverSurface = surface(provider.get(ColorId::WindowTabBarHover)),
             .tabDividerColor = provider.get(ColorId::WindowTabBarDivider),
             .tabTextActive = text,

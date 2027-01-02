@@ -315,8 +315,8 @@ void SystemStatsMonitor::sampleTopProcesses()
     std::sort(procs.begin(), procs.end(), [](const TopProcess &a, const TopProcess &b) {
         return a.cpuPercent > b.cpuPercent;
     });
-    if (procs.size() > 5)
-        procs.resize(5);
+    if (procs.size() > 8)
+        procs.resize(8);
     m_stats.topProcesses = std::move(procs);
 }
 

@@ -76,6 +76,11 @@ std::string dataHome()
 
 } // namespace
 
+std::vector<std::string> PanelConfig::defaultOrder()
+{
+    return {kNetworkSpeedId, kSystemStatsId, kClipboardId, kCaffeineId};
+}
+
 std::string PanelConfig::defaultPath()
 {
     return configHome() + "/bayu/panel.toml";
@@ -146,6 +151,7 @@ PanelConfig PanelConfig::load(const std::string &path)
             }
         }
     }
+    config.setOrder(std::move(config.order));
     return config;
 }
 
@@ -210,7 +216,18 @@ void PanelConfig::setIntervalMs(const std::string &id, int ms)
 
 void PanelConfig::setOrder(std::vector<std::string> newOrder)
 {
-    order = std::move(newOrder);
+    const std::vector<std::string> defaults = defaultOrder();
+    std::vector<std::string> normalized;
+    for (const std::string &id : newOrder) {
+        if (std::find(defaults.begin(), defaults.end(), id) != defaults.end()
+            && std::find(normalized.begin(), normalized.end(), id) == normalized.end())
+            normalized.push_back(id);
+    }
+    for (const std::string &id : defaults) {
+        if (std::find(normalized.begin(), normalized.end(), id) == normalized.end())
+            normalized.push_back(id);
+    }
+    order = std::move(normalized);
 }
 
 } // namespace bayu::shell

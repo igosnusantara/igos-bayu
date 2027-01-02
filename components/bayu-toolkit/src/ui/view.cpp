@@ -84,6 +84,24 @@ std::unique_ptr<View> View::takeChild(View* child)
     return view;
 }
 
+void View::moveChildBefore(View* child, View* before)
+{
+    const auto from = std::find_if(m_children.begin(), m_children.end(),
+                                   [child](const auto& view) { return view.get() == child; });
+    if (from == m_children.end() || child == before)
+        return;
+    auto to = before ? std::find_if(m_children.begin(), m_children.end(),
+                                    [before](const auto& view) { return view.get() == before; }) : m_children.end();
+    if (before && to == m_children.end())
+        return;
+    child->invalidate();
+    if (from < to)
+        std::rotate(from, from + 1, to);
+    else if (to < from)
+        std::rotate(to, from, from + 1);
+    requestLayout();
+}
+
 void View::raiseChild(View* child)
 {
     const auto it = std::find_if(m_children.begin(), m_children.end(),

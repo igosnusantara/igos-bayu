@@ -995,12 +995,14 @@ void WeatherWidget::paint(ui::Painter &painter)
     const std::string condLine = std::string(conditionIcon(m_data.currentCode, m_data.isDay)) + " "
         + conditionText(m_data.currentCode);
     char hlBuf[64];
-    std::snprintf(hlBuf, sizeof(hlBuf), "H:%d°  L:%d°",
+    std::snprintf(hlBuf, sizeof(hlBuf), "High: %d°  Low: %d°",
                   int(std::round(m_data.highTempC)), int(std::round(m_data.lowTempC)));
 
     const std::string title = m_data.city + (m_manualLocation ? "  ✎" : "  ⌖");
     paintText(painter, {kPadding, kPadding, 190, 22}, title, textColor, 14.0, 700, ui::Label::TextAlignment::Left);
     paintText(painter, {kPadding, kPadding + 22, 200, 18}, condLine, mutedColor, 11.5, 500, ui::Label::TextAlignment::Left);
+    // The expanded labels fit inside this single-line left column, before the
+    // current-temperature block begins at rect.width - kPadding - 120.
     paintText(painter, {kPadding, kPadding + 41, 200, 16}, hlBuf, mutedColor, 11.0, 500, ui::Label::TextAlignment::Left);
 
     paintText(painter, {rect.width - kPadding - 120, kPadding + 4, 120, 48}, curTempStr, textColor, 32.0, 600,

@@ -109,6 +109,8 @@ public:
     }
     void addChild(std::unique_ptr<View> child);
     std::unique_ptr<View> takeChild(View* child);
+    // Reorders an existing child before another child, or to the end when before is null.
+    void moveChildBefore(View* child, View* before);
     // Moves the child above its siblings.
     void raiseChild(View* child);
     const std::vector<std::unique_ptr<View>>& children() const { return m_children; }
