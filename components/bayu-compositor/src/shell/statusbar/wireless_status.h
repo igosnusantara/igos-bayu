@@ -50,6 +50,10 @@ private:
     std::string m_wirelessLinkKey;
     std::string m_wirelessIcon;
     std::unique_ptr<base::Process> m_iwProcess;
+    std::unique_ptr<base::Process> m_countryProcess;
+    std::unique_ptr<base::Process> m_countryScanProcess;
+    std::string m_countryInterface;
+    std::string m_wirelessCountryCode;
     bool m_wiredHwEnabled = false;
     bool m_wiredConnected = false;
     bool m_wiredPrimary = false;

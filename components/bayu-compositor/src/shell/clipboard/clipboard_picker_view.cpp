@@ -114,7 +114,12 @@ public:
         m_selected = selected;
         const ClipboardEntry &entry = model.entry(row);
         m_pin->setText(entry.pinned ? "★" : "☆");
-        m_pin->setColor(entry.pinned ? toolkit::BayuSurfaceTokens::current().accent : ui::Theme::current().disabledText);
+        const toolkit::BayuSurfaceTokens tokens = toolkit::BayuSurfaceTokens::current();
+        const ui::Color favoriteColor = ui::Color::rgb(tokens.dark || selected ? 0xFACC15 : 0xEAB308);
+        const ui::Color pinColor = entry.pinned ? favoriteColor
+                                                 : selected ? ui::Color::rgb(0xFFFFFF)
+                                                            : ui::Theme::current().disabledText;
+        m_pin->setColor(pinColor);
         m_pin->setFontSize(ui::Theme::current().fontSize() * 1.2);
         m_pin->setFontFamily(ui::Theme::current().fontFamily);
         m_kind = entry.kind;

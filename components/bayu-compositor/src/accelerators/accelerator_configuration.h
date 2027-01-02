@@ -49,6 +49,12 @@ const char *toString(AcceleratorConfigResult result);
 
 using ActionIdToAcceleratorsMap = std::map<AcceleratorActionId, std::vector<Accelerator>>;
 
+struct AcceleratorReplacement {
+    AcceleratorActionId id = 0;
+    Accelerator oldAccelerator;
+    Accelerator newAccelerator;
+};
+
 // Owns the current action <-> accelerator mappings, the system defaults they
 // started from and the user's overrides on top of them.
 class AcceleratorConfiguration
@@ -92,6 +98,7 @@ public:
     AcceleratorConfigResult replaceAccelerator(AcceleratorActionId id,
                                                const Accelerator &oldAccelerator,
                                                const Accelerator &newAccelerator);
+    AcceleratorConfigResult replaceAccelerators(const std::vector<AcceleratorReplacement> &replacements);
     AcceleratorConfigResult restoreDefault(AcceleratorActionId id);
     AcceleratorConfigResult restoreAllDefaults();
 

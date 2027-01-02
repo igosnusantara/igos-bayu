@@ -17,6 +17,8 @@ struct Theme
     bool darkMode = false;
     // Shared Bayu glass opacity, updated by the Appearance service.
     double glassOpacity = 0.82;
+    // Solid surfaces are used by default; the slider is applied in Custom mode.
+    bool customGlass = false;
 
     Color background;
     Color secondBackground;

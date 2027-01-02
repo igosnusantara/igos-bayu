@@ -82,7 +82,12 @@ ClearButton::ClearButton(ui::Window *window, Kind kind)
     m_label = addChild<ui::Label>(tr("Clear"));
     m_label->setWeight(500);
     m_label->setElide(ui::Label::Elide::None);
-    m_label->setVisible(false);
+    if (kind == Kind::Clear) {
+        m_progress->snap(1);
+        m_label->setVisible(true);
+    } else {
+        m_label->setVisible(false);
+    }
     setClipsChildren(true);
     m_progress->onChanged = [this] {
         updateLabel();
@@ -91,7 +96,7 @@ ClearButton::ClearButton(ui::Window *window, Kind kind)
             onWidthChanged();
     };
     m_languageChanged = ui::Application::instance()->languageChanged.connect([this] {
-        m_label->setText(tr("Clear"));
+        m_label->setText(m_armed ? tr("Are you sure to clear all notification?") : tr("Clear"));
         requestLayout();
         if (onWidthChanged)
             onWidthChanged();
@@ -117,6 +122,12 @@ void ClearButton::setArmed(bool armed)
     if (armed == m_armed)
         return;
     m_armed = armed;
+    if (m_kind == Kind::Clear) {
+        m_label->setText(armed ? tr("Are you sure to clear all notification?") : tr("Clear"));
+        requestLayout();
+        if (onWidthChanged)
+            onWidthChanged();
+    }
     // A NumberAnimation restarted from where the value is.
     m_progress->setTarget(armed ? 1 : 0, true);
     if (onArmedChanged)
@@ -136,7 +147,8 @@ void ClearButton::reset()
     m_armed = false;
     m_hovered = false;
     m_pressed = false;
-    m_progress->snap(0);
+    m_progress->snap(m_kind == Kind::Clear ? 1 : 0);
+    m_label->setText(tr("Clear"));
     updateLabel();
 }
 
@@ -155,6 +167,11 @@ double ClearButton::currentWidth() const
 
 void ClearButton::updateLabel()
 {
+    if (m_kind == Kind::Clear) {
+        m_label->setOpacity(1);
+        m_label->setVisible(true);
+        return;
+    }
     const double opacity = std::max(0.0, (progress() - 0.3) / 0.7);
     m_label->setOpacity(opacity);
     m_label->setVisible(opacity > 0);
@@ -225,7 +242,7 @@ void ClearButton::paint(ui::Painter &painter)
         painter.drawSmoothRectangle(rect, radius, m_tint(m_pressed ? 2 : 1));
     }
 
-    const double glyphOpacity = 1 - std::min(1.0, progress() / 0.5);
+    const double glyphOpacity = m_kind == Kind::Clear ? 0 : 1 - std::min(1.0, progress() / 0.5);
     if (glyphOpacity <= 0)
         return;
     painter.save();

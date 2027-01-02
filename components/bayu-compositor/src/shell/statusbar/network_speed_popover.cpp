@@ -24,6 +24,10 @@ namespace {
 
 constexpr double kPad = 12.0;
 constexpr double kGap = 10.0;
+constexpr double kHeaderHeight = 42.0;
+constexpr double kRateCardHeight = 72.0;
+constexpr double kHistoryCardHeight = 102.0;
+constexpr double kSessionCardHeight = 74.0;
 constexpr ui::Color kDownloadGreen {34, 197, 94, 255};
 constexpr ui::Color kUploadBlue {59, 130, 246, 255};
 
@@ -72,6 +76,12 @@ public:
     }
 
     bool acceptsPointer() const override { return true; }
+    ui::SizeF sizeHint() const override
+    {
+        const double height = 2 * kPad + kHeaderHeight + (kRateCardHeight + kGap)
+                + (kHistoryCardHeight + kGap) + kSessionCardHeight;
+        return {double(NetworkSpeedPopover::kWidth), height};
+    }
 
 protected:
     void pointerPress(const ui::PointerEvent &event) override
@@ -120,13 +130,13 @@ protected:
             : "● Disconnected";
         paintText(painter, {kPad, y + 20, cardW, 16}, statusLine, s.online ? kDownloadGreen : muted, 10.5, 500,
                          ui::Label::TextAlignment::Left);
-        y += 42.0;
+        y += kHeaderHeight;
 
         // 2. Two side-by-side speed cards (Download green / Upload blue)
         {
             const double halfW = (cardW - kGap) * 0.5;
-            const ui::RectF dlCard {kPad, y, halfW, 72.0};
-            const ui::RectF ulCard {kPad + halfW + kGap, y, halfW, 72.0};
+            const ui::RectF dlCard {kPad, y, halfW, kRateCardHeight};
+            const ui::RectF ulCard {kPad + halfW + kGap, y, halfW, kRateCardHeight};
 
             painter.drawRoundedRect(dlCard, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {dlCard.x + 12, dlCard.y + 10, halfW - 24, 16}, "↓ Download", kDownloadGreen, 11.5, 600,
@@ -139,12 +149,12 @@ protected:
                              ui::Label::TextAlignment::Left);
             paintText(painter, {ulCard.x + 12, ulCard.y + 32, halfW - 24, 28},
                              NetworkSpeedMonitor::formatRate(s.txBytesPerSec), text, 19.0, 700, ui::Label::TextAlignment::Left);
-            y += 72.0 + kGap;
+            y += kRateCardHeight + kGap;
         }
 
         // 3. 60-second sparkline card
         {
-            const ui::RectF card {kPad, y, cardW, 102.0};
+            const ui::RectF card {kPad, y, cardW, kHistoryCardHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
 
             double maxVal = 1024.0;
@@ -185,7 +195,7 @@ protected:
 
         // 4. Session summary card (Received / Sent / Peak) + Reset button
         {
-            const ui::RectF card {kPad, y, cardW, 74.0};
+            const ui::RectF card {kPad, y, cardW, kSessionCardHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 8, 120, 16}, "Session", text, 11.5, 600, ui::Label::TextAlignment::Left);
 
@@ -264,8 +274,9 @@ void NetworkSpeedPopover::open(ShellWindow *parent, const base::Point &position)
     auto content = std::make_unique<ContentView>(m_monitor);
     m_content = content.get();
     m_window->setContentView(std::move(content));
-    m_window->resize({double(kWidth), double(kHeight)});
-    m_window->setBackgroundBlur({0, 0, double(kWidth), double(kHeight)}, panel::popoverRadius());
+    const ui::SizeF contentSize = m_content->sizeHint();
+    m_window->resize(contentSize);
+    m_window->setBackgroundBlur({0, 0, contentSize.width, contentSize.height}, panel::popoverRadius());
     m_window->onCloseRequested = [this] { close(); };
     m_window->addShortcut(0, ui::key::Escape, [this] { close(); });
 

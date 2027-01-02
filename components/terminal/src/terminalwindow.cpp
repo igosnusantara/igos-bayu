@@ -10,6 +10,7 @@
 #include "base/i18n.h"
 #include "base/strings.h"
 #include "ui/animation.h"
+#include "ui/about_dialog.h"
 #include "ui/application.h"
 #include "ui/dialog_window.h"
 #include "ui/drag.h"
@@ -73,6 +74,8 @@ protected:
         pages->setGeometry({0, kHeaderHeight, width, std::max(0.0, height - kHeaderHeight)});
         for (const auto& page : pages->children())
             page->setGeometry(pages->localRect());
+        if (m_owner->m_themeGeneration != Theme::generation())
+            m_owner->applySettings();
         m_owner->updateBackground();
     }
 
@@ -83,6 +86,9 @@ private:
 // The title with one tab, the tab bar with more, the menu button and the "+" button.
 class TerminalWindow::HeaderContent : public View
 {
+private:
+    TerminalWindow* m_owner;
+
 public:
     explicit HeaderContent(TerminalWindow* owner)
         : m_owner(owner)
@@ -191,7 +197,6 @@ private:
         return static_cast<TerminalWindow*>(const_cast<void*>(source->context));
     }
 
-    TerminalWindow* m_owner;
 };
 
 // Over the content: the zoom indicator and the visual bell.
@@ -359,7 +364,11 @@ TerminalWindow::TerminalWindow(Windows& windows, TerminalSettings& settings, Opt
     };
 
     m_window->onCloseRequested = [this] { close(); };
-    m_window->onActiveChanged = [this] { updateTitle(); };
+    m_window->onActiveChanged = [this] {
+        if (m_window->isActive())
+            m_windows.noteActiveWindow(this);
+        updateTitle();
+    };
     m_window->onStatesChanged = [this] { applySettings(); };
 
     m_connections.push_back(m_settings.changed.connect([this] { applySettings(); }));
@@ -414,10 +423,15 @@ void TerminalWindow::zoom(int step)
 
 void TerminalWindow::applySettings()
 {
-    m_colorScheme = m_settings.colorScheme();
+    m_themeGeneration = Theme::generation();
+    const bool bayuTheme = m_settings.colorScheme() == "Bayu";
+    m_colorScheme = bayuTheme ? (Theme::current().darkMode ? "TokyoNight" : "One-Light")
+                              : m_settings.colorScheme();
     const Konsole::ColorSchemeInfo info = Konsole::TerminalView::colorSchemeInfo(m_colorScheme);
-    m_terminalBackground = info.valid ? info.background : Color::rgb(0x1A1B26);
-    m_chromeForeground = info.valid ? info.foreground : Theme::current().text;
+    m_terminalBackground = bayuTheme ? Theme::current().background
+                                     : info.valid ? info.background : Theme::current().background;
+    m_chromeForeground = bayuTheme ? Theme::current().text
+                                   : info.valid ? info.foreground : Theme::current().text;
     m_schemeColors.assign(info.colors.begin(), info.colors.end());
     if (!info.valid)
         m_schemeColors.clear();
@@ -433,6 +447,8 @@ void TerminalWindow::applySettings()
     m_headerContent->tabBar->setTextColor(m_chromeForeground);
     for (TerminalPage* page : m_pages)
         page->applySettings();
+    if (m_settingsDialog)
+        m_settingsDialog->update();
     updateTitle();
 }
 
@@ -868,6 +884,18 @@ void TerminalWindow::showSettings()
     if (!m_settingsDialog)
         m_settingsDialog = std::make_unique<SettingsDialog>(this);
     m_settingsDialog->show();
+}
+
+void TerminalWindow::showAbout()
+{
+    if (!m_aboutDialog) {
+        m_aboutDialog = std::make_unique<AboutDialog>(m_window.get());
+        m_aboutDialog->setName(tr("BAYU Terminal"));
+        m_aboutDialog->setDescription(tr("A terminal for BAYU Desktop."));
+        m_aboutDialog->setIconSource("utilities-terminal");
+        m_aboutDialog->setLink("https://github.com/igos-nusantara/bayu");
+    }
+    m_aboutDialog->show();
 }
 
 // A link in the output can name any scheme, and opening one starts whatever

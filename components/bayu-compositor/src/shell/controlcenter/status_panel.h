@@ -216,6 +216,7 @@ public:
     void setShownForScans(bool shown);
 
     ui::Switch *wirelessSwitch() const { return m_switch; }
+    ui::Switch *wiredSwitch() const { return m_wiredSwitch; }
     const std::vector<PanelRow *> &rows() const { return m_rows; }
     const std::vector<PanelRow *> &connectedRows() const { return m_connectedRows; }
     const std::vector<PanelRow *> &vpnRows() const { return m_vpnRows; }
@@ -230,21 +231,27 @@ private:
     double listHeight() const;
     void rebuild();
 
-    ui::Switch *m_switch;
+    ui::Switch *m_switch = nullptr;
+    ui::Switch *m_wiredSwitch = nullptr;
     ui::ScrollView *m_scroll;
     List *m_list;
-    ui::Label *m_connectedHeading = nullptr;
-    ui::Label *m_wifiHeading = nullptr;
+    ui::View *m_detailsToggle = nullptr;
+    ui::View *m_detailsGrid = nullptr;
     ui::Label *m_vpnHeading = nullptr;
     PanelRow *m_hotspot = nullptr;
     std::vector<PanelRow *> m_connectedRows;
     std::vector<PanelRow *> m_vpnRows;
     std::vector<PanelRow *> m_rows;
+    ui::Label *m_networkHeading = nullptr;
     std::vector<NetworkConnection> m_connected;
     std::vector<NetworkConnection> m_vpns;
     std::vector<WirelessNetwork> m_networks;
+    WirelessLinkDetails m_linkDetails;
     bool m_hotspotActive = false;
     bool m_wirelessEnabled = false;
+    bool m_wirelessHardwareEnabled = false;
+    bool m_wiredEnabled = false;
+    bool m_wiredHardwareEnabled = false;
     base::Timer m_scanTimer;
 };
 

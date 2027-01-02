@@ -2,8 +2,9 @@
 
 `BayuSurfaceTokens` is the compositor's shared semantic palette for panels,
 applets, popovers, and Notification Center. It derives light and dark colors
-from the current UI theme and carries the global glass opacity configured in
-**Settings → Appearance → Panel & Glass**.
+from the current UI theme. Light, Dark, and Auto use a readable 0.92 surface
+opacity; **Custom** applies the saved glass opacity from **Settings → Appearance
+→ Panel & Glass**.
 
 ## Implementation
 
@@ -13,9 +14,10 @@ The tokens are declared and calculated in `compositor_colors.h` and
 | Token | Light default | Dark default |
 | --- | --- | --- |
 | `colorScheme` | `ColorScheme::Light` | `ColorScheme::Dark` |
+| `customGlass` | false | false |
 | `accent` | selected Appearance accent | selected accent, softened 12% toward white |
-| `glassOpacity` | 0.82 | 0.82 |
-| `popoverBg` | `#FAFAFA` at glass opacity | `#28282B` at glass opacity |
+| `glassOpacity` | 0.92 in solid modes; slider value in Custom | 0.92 in solid modes; slider value in Custom |
+| `popoverBg` | `#FAFAFA` at effective opacity | `#28282B` at effective opacity |
 | `popoverBorder` | black at 12% | white at 14% |
 | `cardBg` | black at 4% | white at 6% |
 | `textPrimary` | `#1A1A1A` | `#F0F0F0` |
@@ -62,16 +64,19 @@ surfaces, which need a stronger blur.
 The shared surface tokens/material are used by Control Center and its Network,
 Volume, and Battery panels; Notification Center and notification banners;
 Dock tooltips; Clipboard; System Stats; Network Speed; OSD; and the screenshot
-toolbar. The Dock uses the global glass opacity while retaining its separate
-`Dock/GlassTint` treatment. Calendar, World Clock, Weather, and notification
+toolbar. The Dock and Panel use the global glass opacity. The older
+`Dock/GlassTint` and `Panel/GlassTint` values still describe tint styling, not
+opacity, and are no longer exposed as separate opacity sliders. Calendar,
+World Clock, Weather, and notification
 cards use the shared card, text, separator, or accent colors. Caffeine has no
 separate popover view; its toolkit menus use the shared ShellHost popup material.
 
 ## Settings and persistence
 
 The Appearance service stores the slider value as `Appearance/GlassOpacity` in
-the user's Bayu services settings (`~/.config/bayu/services.conf`). The
-default is `0.82`; the slider accepts `0.0` through `1.0` and its **Reset to
-Default** button writes `0.82`. The service emits `glassOpacityChanged`, which
-updates the compositor theme and causes open theme-aware surfaces to repaint
-or reapply their glass material without a relogin.
+the user's Bayu services settings (`~/.config/bayu/services.conf`). The slider
+default is `0.82`, accepts `0.0` through `1.0`, and its **Reset to Default**
+button writes `0.82`. `Appearance/CustomGlass` is a boolean that defaults to
+`false`; enabling it selects the slider opacity instead of the solid 0.92
+opacity. The service emits `glassOpacityChanged` and `customGlassChanged`, so
+theme-aware surfaces repaint or reapply their glass material without relogin.

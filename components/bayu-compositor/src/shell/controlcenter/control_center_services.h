@@ -14,6 +14,13 @@
 
 namespace bayu::shell {
 
+enum class AppearanceMode {
+    Dark,
+    Light,
+    Auto,
+    Custom,
+};
+
 // A Wi-Fi row of the network panel (AppletProxyModel's wireless rows).
 struct WirelessNetwork {
     enum class State {
@@ -80,6 +87,24 @@ struct NetworkConnection {
     bool operator==(const NetworkConnection &) const = default;
 };
 
+// The live Wi-Fi link details NetworkManager currently exposes.
+struct WirelessLinkDetails {
+    std::string interfaceName;
+    std::string ipAddress;
+    std::string gateway;
+    std::string dns;
+    std::string security;
+    std::string macAddress;
+    std::string bssid;
+    std::string channel;
+    std::string countryCode;
+    std::string signal;
+    std::string txRate;
+    std::string phyMode;
+
+    bool operator==(const WirelessLinkDetails &) const = default;
+};
+
 // An output of the sound panel.
 struct AudioOutput {
     uint32_t id = 0;
@@ -136,9 +161,11 @@ public:
     // Empty when the negotiated generation is unavailable on this system.
     virtual std::string wirelessStandard() const { return {}; }
     virtual std::string wirelessIcon() const = 0;
+    virtual WirelessLinkDetails wirelessLinkDetails() const { return {}; }
     // An Ethernet device is there, an Ethernet connection is up, whether it is
     // NetworkManager's primary connection, and its name.
     virtual bool wiredHardwareEnabled() const = 0;
+    virtual bool wiredEnabled() const { return wiredConnected(); }
     virtual bool wiredConnected() const = 0;
     virtual bool wiredPrimary() const = 0;
     virtual std::string wiredName() const = 0;
@@ -150,6 +177,7 @@ public:
     // Connected first, as the panel lists them.
     virtual std::vector<WirelessNetwork> wirelessNetworks() const = 0;
     virtual void enableWireless(bool enable) = 0;
+    virtual void enableWired(bool) {}
     virtual void requestScan() = 0;
     virtual void stopHotspot() = 0;
     // What a row's click does (NetworkPanel's onClicked); true when the panel
@@ -163,6 +191,11 @@ public:
 
     // --- Switches ---
     virtual void setDarkMode(bool dark) = 0;
+    virtual AppearanceMode appearanceMode() const { return AppearanceMode::Light; }
+    virtual void setAppearanceMode(AppearanceMode mode) { setDarkMode(mode == AppearanceMode::Dark); }
+    virtual bool nightLightAvailable() const { return false; }
+    virtual bool nightLightEnabled() const { return false; }
+    virtual void setNightLightEnabled(bool) {}
     virtual bool doNotDisturb() const = 0;
     virtual void setDoNotDisturb(bool enabled) = 0;
     virtual bool cameraEnabled() const = 0;

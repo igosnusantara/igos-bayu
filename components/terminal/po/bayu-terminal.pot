@@ -119,19 +119,19 @@ msgstr ""
 msgid "Show in File Manager"
 msgstr ""
 
-#: src/terminalpage.cpp
+#: src/terminalpage.cpp src/terminalmenu.cpp
 msgid "Copy"
 msgstr ""
 
-#: src/terminalpage.cpp src/terminalwindow.cpp
+#: src/terminalpage.cpp src/terminalwindow.cpp src/terminalmenu.cpp
 msgid "Paste"
 msgstr ""
 
-#: src/terminalpage.cpp
+#: src/terminalpage.cpp src/terminalmenu.cpp
 msgid "Select All"
 msgstr ""
 
-#: src/terminalpage.cpp
+#: src/terminalpage.cpp src/terminalmenu.cpp
 msgid "Find…"
 msgstr ""
 
@@ -143,11 +143,11 @@ msgstr ""
 msgid "Reset Terminal"
 msgstr ""
 
-#: src/terminalpage.cpp
+#: src/terminalpage.cpp src/terminalmenu.cpp
 msgid "New Tab"
 msgstr ""
 
-#: src/terminalpage.cpp
+#: src/terminalpage.cpp src/terminalmenu.cpp
 msgid "New Window"
 msgstr ""
 
@@ -167,8 +167,52 @@ msgstr ""
 msgid "Rename Tab…"
 msgstr ""
 
-#: src/terminalwindow.cpp
+#: src/terminalwindow.cpp src/terminalmenu.cpp
 msgid "Close Tab"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Preferences…"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "About BAYU Terminal"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Quit"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "File"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Close Window"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Edit"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "View"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Zoom In"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Zoom Out"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Reset Zoom"
+msgstr ""
+
+#: src/terminalmenu.cpp
+msgid "Toggle Full Screen"
 msgstr ""
 
 #: src/terminalwindow.cpp

@@ -15,6 +15,9 @@ namespace {
 
 constexpr ui::Color kWhite = ui::Color::rgb(0xFFFFFF);
 constexpr ui::Color kBlack = ui::Color::rgb(0x000000);
+// Readable surfaces are the default. The Appearance slider controls alpha
+// only after the user explicitly chooses Custom glass.
+constexpr double kSolidSurfaceOpacity = 0.92;
 
 } // namespace
 
@@ -22,7 +25,8 @@ BayuSurfaceTokens BayuSurfaceTokens::current()
 {
     const ui::Theme &theme = ui::Theme::current();
     const bool dark = theme.darkMode;
-    const double opacity = std::clamp(theme.glassOpacity, 0.0, 1.0);
+    const double opacity = theme.customGlass ? std::clamp(theme.glassOpacity, 0.0, 1.0)
+                                             : kSolidSurfaceOpacity;
     const auto softenedAccent = [dark](ui::Color color) {
         if (!dark)
             return color;
@@ -37,6 +41,7 @@ BayuSurfaceTokens BayuSurfaceTokens::current()
     tokens.colorScheme = dark ? BayuSurfaceTokens::ColorScheme::Dark
                               : BayuSurfaceTokens::ColorScheme::Light;
     tokens.dark = dark;
+    tokens.customGlass = theme.customGlass;
     tokens.glassOpacity = opacity;
     tokens.accent = softenedAccent(theme.highlight);
     tokens.popoverBg = (dark ? ui::Color::rgb(0x28282B) : ui::Color::rgb(0xFAFAFA)).withAlpha(opacity);

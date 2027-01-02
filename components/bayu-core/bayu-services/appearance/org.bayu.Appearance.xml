@@ -44,6 +44,9 @@
     <method name="setGlassOpacity">
         <arg name="opacity" type="d" direction="in"/>
     </method>
+    <method name="setCustomGlass">
+        <arg name="enabled" type="b" direction="in"/>
+    </method>
     <method name="setBackgroundColor">
         <arg name="color" type="s" direction="in"/>
     </method>
@@ -80,6 +83,7 @@
     <property name="wallpaperFolders" type="as" access="read"/>
     <property name="accentColor" type="i" access="read"/>
     <property name="glassOpacity" type="d" access="read"/>
+    <property name="customGlass" type="b" access="read"/>
     <property name="backgroundType" type="i" access="read"/>
     <property name="backgroundColor" type="s" access="read"/>
     <property name="cursorTheme" type="s" access="read"/>
@@ -109,6 +113,9 @@
     </signal>
     <signal name="glassOpacityChanged">
         <arg type="d"/>
+    </signal>
+    <signal name="customGlassChanged">
+        <arg type="b"/>
     </signal>
     <signal name="backgroundTypeChanged"></signal>
     <signal name="backgroundColorChanged"></signal>

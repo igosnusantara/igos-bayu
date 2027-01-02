@@ -864,7 +864,10 @@ install(TARGETS bayu-chrome-tab-badge-host RUNTIME DESTINATION ${CMAKE_INSTALL_L
 set(BAYU_CHROME_TAB_BADGE_HOST "${CMAKE_INSTALL_FULL_LIBEXECDIR}/bayu-chrome-tab-badge-host")
 configure_file(data/chrome-tab-badge/com.bayu.ChromeTabBadge.json.in
     ${CMAKE_CURRENT_BINARY_DIR}/com.bayu.ChromeTabBadge.json @ONLY)
+configure_file(data/chrome-tab-badge/com.bayu.ChromeTabBadge.flatpak.json.in
+    ${CMAKE_CURRENT_BINARY_DIR}/com.bayu.ChromeTabBadge.flatpak.json @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/com.bayu.ChromeTabBadge.json
+    ${CMAKE_CURRENT_BINARY_DIR}/com.bayu.ChromeTabBadge.flatpak.json
     DESTINATION ${CMAKE_INSTALL_DATADIR}/bayu-compositor/chrome-tab-badge)
 install(FILES data/bayu-auth DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/pam.d)
 add_library(bayu-auth STATIC

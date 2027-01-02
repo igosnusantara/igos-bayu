@@ -239,6 +239,10 @@ msgid "Appearance"
 msgstr "外观"
 
 #: src/pages/appearance/appearancepage.cpp
+msgid "Themes"
+msgstr "主题"
+
+#: src/pages/appearance/appearancepage.cpp
 msgid "Light"
 msgstr "浅色"
 

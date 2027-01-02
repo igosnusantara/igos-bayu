@@ -64,6 +64,7 @@ public:
         std::string wirelessName;
         // Negotiated PHY generation, empty when the driver/iw cannot report it.
         std::string wirelessStandard;
+        std::string wirelessCountryCode;
         // A FishUI glyph name, network-wireless-connected-NN.
         std::string wirelessIcon;
 

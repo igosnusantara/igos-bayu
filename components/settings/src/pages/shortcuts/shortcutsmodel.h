@@ -55,6 +55,7 @@ public:
         std::string description;
         std::vector<Accelerator> accelerators;
         std::vector<Accelerator> defaults;
+        bool modifierOnly = false;
 
         bool isDefault() const { return accelerators == defaults; }
     };
@@ -92,6 +93,7 @@ public:
                               uint32_t keysym, uint32_t modifiers);
     Result removeAccelerator(const std::string& action, uint32_t keysym, uint32_t modifiers);
     Result restoreDefault(const std::string& action);
+    Result setDeskGroupModifiers(const std::string& action, uint32_t modifiers);
     Result restoreAllDefaults();
 
     // While recording, the compositor performs no shortcut, so pressing Meta

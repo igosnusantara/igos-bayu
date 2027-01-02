@@ -1,0 +1,8 @@
+{
+  "name": "com.bayu.ChromeTabBadge",
+  "description": "Publishes Chrome tab counts to the BAYU Dock from Flatpak browsers",
+  "path": "/usr/bin/flatpak-spawn",
+  "args": ["--host", "@BAYU_CHROME_TAB_BADGE_HOST@"],
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://__EXTENSION_ID__/"]
+}

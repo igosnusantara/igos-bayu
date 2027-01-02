@@ -66,6 +66,8 @@ public:
                                    uint32_t oldModifiers, uint32_t keycode, uint32_t keysym,
                                    uint32_t modifiers);
     std::string restoreDefault(const std::string &action);
+    std::string setDeskGroupModifiers(const std::string &action, uint32_t modifiers);
+    std::string restoreDeskGroup(const std::string &action);
     std::string restoreAllDefaults();
 
     // {"keysym", "keyName", "keyText", "modifierKey"} for a key the recorder
@@ -107,6 +109,7 @@ private:
     ConflictErrorState maybeHandleNonMetaAccelerator(const Accelerator &accelerator,
                                                      AcceleratorActionId id);
     std::string result(AcceleratorConfigResult result, const std::string &conflictAction = {}) const;
+    std::string updateDeskGroup(const std::string &action, std::optional<uint32_t> modifiers);
     void setPreventOwner(const std::string &owner);
     void releasePreventOwner(const std::string &owner);
 

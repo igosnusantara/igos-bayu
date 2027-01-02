@@ -239,6 +239,10 @@ msgid "Appearance"
 msgstr "Tampilan"
 
 #: src/pages/appearance/appearancepage.cpp
+msgid "Themes"
+msgstr "Tema"
+
+#: src/pages/appearance/appearancepage.cpp
 msgid "Light"
 msgstr "Caang"
 

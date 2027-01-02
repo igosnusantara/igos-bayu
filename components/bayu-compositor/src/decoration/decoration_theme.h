@@ -170,6 +170,8 @@ public:
     int accentColor() const { return m_accentColor; }
     double glassOpacity() const { return m_glassOpacity; }
     void setGlassOpacity(double opacity);
+    bool customGlass() const { return m_customGlass; }
+    void setCustomGlass(bool enabled);
 
     const Palette &palette() const;
 
@@ -196,6 +198,7 @@ private:
     bool m_darkMode = false;
     int m_accentColor = 0;
     double m_glassOpacity = 0.82;
+    bool m_customGlass = false;
     std::vector<ThemeObserver *> m_observers;
 
     render::Renderer *m_renderer = nullptr;

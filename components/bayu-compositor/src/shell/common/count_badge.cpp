@@ -52,7 +52,11 @@ void CountBadge::setCount(int64_t count)
 
 double CountBadge::heightFor(double iconSize, double ratio)
 {
-    return std::max(14.0, std::round(iconSize * ratio));
+    // Dock badges used to bottom out at 14 px, which kept them too small on
+    // the compact task icons. Preserve the launcher's minimum while giving
+    // dock badges the requested 20% increase, including their count text.
+    const double minimum = ratio == kLauncherRatio ? 14.0 : 17.0;
+    return std::max(minimum, std::round(iconSize * ratio));
 }
 
 void CountBadge::setHeightRatio(double ratio)

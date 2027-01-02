@@ -240,6 +240,10 @@ msgid "Appearance"
 msgstr "外観"
 
 #: src/pages/appearance/appearancepage.cpp
+msgid "Themes"
+msgstr "テーマ"
+
+#: src/pages/appearance/appearancepage.cpp
 msgid "Light"
 msgstr "ライト"
 

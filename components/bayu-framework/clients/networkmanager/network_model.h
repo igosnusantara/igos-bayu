@@ -43,6 +43,7 @@ struct NetworkItem
     std::string ipV6Address;
     std::string gateway;
     std::string nameServer;
+    std::vector<std::string> nameServers;
     std::string macAddress;
     std::string vpnType;
     // Why the VPN can't be used, or why its last attempt failed.

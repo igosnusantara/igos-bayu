@@ -3,26 +3,32 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cmath>
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include "base/i18n.h"
 #include "bayu/appearance/appearance.h"
 #include "pages/dock/docksettings.h"
 #include "ui/icon.h"
+#include "ui/animation.h"
 #include "ui/layout.h"
 #include "ui/cell_layout.h"
+#include "ui/segmented_control.h"
 #include "ui/painter.h"
 #include "ui/segmented_control.h"
 #include "ui/theme.h"
 #include "widgets/card.h"
+#include "widgets/iconbutton.h"
 #include "widgets/imageselectionitem.h"
 #include "widgets/listrow.h"
 #include "widgets/metrics.h"
 #include "widgets/picture.h"
 #include "widgets/rowicon.h"
+#include "widgets/sections.h"
 #include "widgets/sliderrow.h"
-#include "widgets/standardbutton.h"
 #include "widgets/sections.h"
 #include "window/page.h"
 #include "window/pagelist.h"
@@ -30,6 +36,7 @@
 
 using namespace bayu::ui;
 using bayu::appearance::Appearance;
+using bayu::i18n::format;
 using bayu::i18n::tr;
 
 namespace settings {
@@ -118,24 +125,151 @@ private:
     bool m_pressed = false;
 };
 
+// A frosted pane over a coloured backdrop, as a preview of Custom glass.
+class GlassModePreview final : public View
+{
+public:
+    SizeF sizeHint() const override { return {58, 44}; }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const RectF bounds = localRect();
+        const Color backdrop = theme.darkMode ? Color::rgb(0x35435A) : Color::rgb(0xBED4E7);
+        const Color pane = theme.darkMode ? Color{38, 42, 50, 220} : Color{250, 251, 253, 220};
+        const Color edge = theme.darkMode ? Color{255, 255, 255, 90} : Color{40, 50, 65, 80};
+        painter.drawRoundedRect(bounds, {7, 0, themeCorners()}, backdrop);
+        painter.drawRoundedRect({5, 6, bounds.width - 10, bounds.height - 12}, {6, 0, themeCorners()}, pane,
+                                1, edge);
+        painter.fillRoundedRect({11, 14, bounds.width - 22, 3}, 1.5, theme.highlight.withAlpha(0.75));
+        painter.fillRoundedRect({11, 21, bounds.width - 30, 2}, 1, theme.text.withAlpha(0.35));
+        painter.fillRoundedRect({11, 27, bounds.width - 26, 2}, 1, theme.text.withAlpha(0.25));
+    }
+};
+
+class AppearanceDivider final : public View
+{
+public:
+    double heightForWidth(double) const override { return 1; }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        painter.fillRoundedRect({0, 0, geometry().width, geometry().height}, 0, color(ColorId::Separator));
+    }
+};
+
+// The custom-glass controls live in the Themes card and unfold only while
+// Custom is selected. Clipping the fixed-height contents makes the card grow
+// and shrink with the same short animation.
+class GlassControls final : public View
+{
+public:
+    GlassControls()
+    {
+        setClipsChildren(true);
+        m_divider = addChild<AppearanceDivider>();
+        m_row = addChild<RowLayout>();
+        m_row->setSpacing(metrics::rowSpacing);
+        m_slider = m_row->addChild<SliderRow>(tr("Glass effect (Dock, Panel & Popovers)"));
+        m_slider->setName("appearance:glass-opacity");
+        m_slider->setCaptions(tr("More clear"), tr("More opaque"));
+        m_slider->setRange(0, 1);
+        IconButton* reset = m_row->addChild<IconButton>("refresh", 20);
+        reset->setLayoutHints({.preferredWidth = 30, .preferredHeight = 30});
+        reset->onClicked = [this] {
+            if (onReset)
+                onReset();
+        };
+        setVisible(false);
+    }
+
+    SliderRow* slider() const { return m_slider; }
+    std::function<void()> onReset;
+
+    void setExpanded(bool expanded)
+    {
+        if (expanded == m_expanded)
+            return;
+        m_expanded = expanded;
+        if (expanded)
+            setVisible(true);
+        if (!window()) {
+            m_reveal = expanded ? 1 : 0;
+            setVisible(expanded);
+            requestLayout();
+            return;
+        }
+        if (!m_animation) {
+            m_animation = std::make_unique<Animation>(window());
+            m_animation->setDuration(std::chrono::milliseconds(180));
+            m_animation->setEasing(Animation::Easing::OutCubic);
+            m_animation->onUpdate = [this](double value) {
+                m_reveal = m_revealFrom + ((m_expanded ? 1.0 : 0.0) - m_revealFrom) * value;
+                requestLayout();
+                if (value >= 1 && !m_expanded)
+                    setVisible(false);
+            };
+        }
+        m_revealFrom = m_reveal;
+        m_animation->start();
+    }
+
+    double heightForWidth(double width) const override
+    {
+        return m_reveal * (metrics::s + 1 + m_row->heightForWidth(width));
+    }
+
+protected:
+    void layout() override
+    {
+        const double fullHeight = metrics::s + 1 + m_row->heightForWidth(geometry().width);
+        m_divider->setGeometry({0, 0, geometry().width, 1});
+        m_row->setGeometry({0, metrics::s + 1, geometry().width, fullHeight - metrics::s - 1});
+    }
+
+private:
+    AppearanceDivider* m_divider = nullptr;
+    RowLayout* m_row = nullptr;
+    SliderRow* m_slider = nullptr;
+    std::unique_ptr<Animation> m_animation;
+    double m_reveal = 0;
+    double m_revealFrom = 0;
+    bool m_expanded = false;
+};
+
 class AppearancePage : public Page
 {
 public:
     explicit AppearancePage(SettingsWindow& window)
         : Page(window, tr("Appearance"))
     {
-        Section* modes = content()->addChild<Section>(tr("Appearance"));
+        Section* modes = content()->addChild<Section>(tr("Themes"));
         Card* modeCard = modes->addChild<Card>();
         RowLayout* tiles = modeCard->addChild<RowLayout>();
         tiles->setSpacing(metrics::tileSpacing);
-        // The 100x68 artwork at its own size inside the 4px inset.
-        const SizeF preview{108, 76};
+        // Four choices fit on the page at its minimum window width.
+        const SizeF preview{82, 64};
         m_light = tiles->addChild<ImageSelectionItem>(dataPath("images/light_mode.svg"), tr("Light"), preview);
         m_light->onClicked = [this] { chooseDarkMode(false); };
         m_dark = tiles->addChild<ImageSelectionItem>(dataPath("images/dark_mode.svg"), tr("Dark"), preview);
         m_dark->onClicked = [this] { chooseDarkMode(true); };
         m_auto = tiles->addChild<ImageSelectionItem>(dataPath("images/auto_mode.svg"), tr("Auto"), preview);
-        m_auto->onClicked = [this] { m_appearance.setDarkModeSchedule(Appearance::SunsetToSunrise); };
+        m_auto->onClicked = [this] {
+            m_appearance.setCustomGlass(false);
+            m_appearance.setDarkModeSchedule(Appearance::SunsetToSunrise);
+        };
+        m_customGlass = tiles->addChild<ImageSelectionItem>(std::make_unique<GlassModePreview>(), tr("Custom"),
+                                                            preview);
+        m_customGlass->onClicked = [this] { m_appearance.setCustomGlass(true); };
+        m_glassControls = modeCard->addChild<GlassControls>();
+        m_glassControls->slider()->setValue(m_appearance.glassOpacity());
+        m_glassControls->slider()->onMoved = [this](double value) {
+            m_appearance.setGlassOpacity(value);
+            m_glassControls->slider()->setValue(value);
+        };
+        m_glassControls->onReset = [this] { m_appearance.setGlassOpacity(0.82); };
 
         Section* accents = content()->addChild<Section>(tr("Accent color"));
         Card* accentCard = accents->addChild<Card>();
@@ -151,47 +285,6 @@ public:
             m_swatches.push_back(swatch);
         }
 
-        Section* surfaces = content()->addChild<Section>(tr("Panel & Glass"));
-        Card* surfaceCard = surfaces->addChild<Card>(Card::Style::List);
-        m_glassOpacity = surfaceCard->addChild<SliderRow>(tr("Glass effect"));
-        m_glassOpacity->setName("appearance:glass-opacity");
-        m_glassOpacity->setCaptions(tr("More clear"), tr("More opaque"));
-        m_glassOpacity->setRange(0, 1);
-        m_glassOpacity->setValue(m_appearance.glassOpacity());
-        m_glassOpacity->onMoved = [this](double value) { m_appearance.setGlassOpacity(value); };
-        StandardButton* resetSurface = surfaces->addChild<StandardButton>(tr("Reset to Default"));
-        resetSurface->onClicked = [this] { m_appearance.setGlassOpacity(0.82); };
-
-        Section* applets = content()->addChild<Section>(tr("Applets"));
-        Card* appletsCard = applets->addChild<Card>(Card::Style::List);
-        SwitchRow* sysStats = appletsCard->addChild<SwitchRow>(tr("System Stats"));
-        sysStats->setName("applet:system-stats");
-        sysStats->setChecked(m_dockSettings.appletEnabled("system-stats"));
-        sysStats->onToggled = [this](bool checked) { m_dockSettings.setAppletEnabled("system-stats", checked); };
-        SwitchRow* netSpeed = appletsCard->addChild<SwitchRow>(tr("Network Speed"));
-        netSpeed->setName("applet:network-speed");
-        auto* intervals = netSpeed->addContent<SegmentedControl>(std::vector<std::string>{"1 s", "2 s"});
-        intervals->setName("applet:network-speed:interval");
-        intervals->setLayoutHints({.preferredWidth = std::max(110.0, intervals->sizeHint().width)});
-        intervals->setCurrentIndex(m_dockSettings.networkSpeedIntervalMs() >= 2000 ? 1 : 0);
-        intervals->setVisible(m_dockSettings.networkSpeedEnabled());
-        intervals->onCurrentChanged = [this](int index) {
-            m_dockSettings.setNetworkSpeedIntervalMs(index == 1 ? 2000 : 1000);
-        };
-        netSpeed->setChecked(m_dockSettings.networkSpeedEnabled());
-        netSpeed->onToggled = [this, intervals](bool checked) {
-            m_dockSettings.setNetworkSpeedEnabled(checked);
-            intervals->setVisible(checked);
-        };
-        SwitchRow* clipboardApplet = appletsCard->addChild<SwitchRow>(tr("Clipboard"));
-        clipboardApplet->setName("applet:clipboard");
-        clipboardApplet->setChecked(m_dockSettings.appletEnabled("clipboard"));
-        clipboardApplet->onToggled = [this](bool checked) { m_dockSettings.setAppletEnabled("clipboard", checked); };
-        SwitchRow* caffeineApplet = appletsCard->addChild<SwitchRow>(tr("Caffeine"));
-        caffeineApplet->setName("applet:caffeine");
-        caffeineApplet->setChecked(m_dockSettings.appletEnabled("caffeine"));
-        caffeineApplet->onToggled = [this](bool checked) { m_dockSettings.setAppletEnabled("caffeine", checked); };
-
         Card* links = content()->addChild<Card>(Card::Style::List);
         const std::array<std::tuple<const char*, const char*, Color, const char*>, 3> pages = {
                 std::tuple{tr("Fonts"), "fonts.svg", Color::rgb(0xFE8433), "fonts"},
@@ -204,7 +297,52 @@ public:
             item->onClicked = [&window, page] { window.pushPage(page); };
         }
 
-        m_subscription = m_appearance.changed.connect([this] { update(); });
+        Section* desktop = content()->addChild<Section>(tr("Desktop layout"));
+        Card* layouts = desktop->addChild<Card>();
+        RowLayout* layoutTiles = layouts->addChild<RowLayout>();
+        layoutTiles->setSpacing(metrics::tileSpacing);
+        const char* const layoutNames[] = {tr("Dock"), tr("Panel")};
+        const char* const layoutPictures[] = {"images/layout_dock.svg", "images/layout_panel.svg"};
+        for (int i = 0; i < 2; ++i) {
+            ImageSelectionItem* tile = layoutTiles->addChild<ImageSelectionItem>(dataPath(layoutPictures[i]),
+                                                                                 layoutNames[i], SizeF{80, 80});
+            tile->onClicked = [this, i] {
+                m_dockSettings.setLayout(i);
+                updateDesktopLayout();
+            };
+            m_layouts.push_back(tile);
+        }
+        Footnote* desktopNote = layoutTiles->addChild<Footnote>(tr("Takes effect right away."));
+        desktopNote->setLayoutHints({.fillWidth = true});
+
+        layouts->addChild<AppearanceDivider>();
+        SwitchRow* panelBackground = layouts->addChild<SwitchRow>(tr("Background bar panel"));
+        panelBackground->setName("panel:background");
+        panelBackground->setChecked(m_dockSettings.panelBackgroundEnabled());
+        panelBackground->onToggled = [this](bool checked) {
+            m_dockSettings.setPanelBackgroundEnabled(checked);
+        };
+        Section* advanced = content()->addChild<Section>(tr("Advanced settings"));
+        Card* advancedLinks = advanced->addChild<Card>(Card::Style::List);
+        NavigationItem* panelSettings = advancedLinks->addChild<NavigationItem>(tr("Panel Settings"));
+        panelSettings->onClicked = [&window] { window.pushPage("panelsettings"); };
+        NavigationItem* dockSettings = advancedLinks->addChild<NavigationItem>(tr("Dock Settings"));
+        dockSettings->onClicked = [&window] { window.pushPage("docksettings"); };
+        NavigationItem* applets = advancedLinks->addChild<NavigationItem>(tr("Applets"));
+        applets->setValue(format(tr("{count} enabled"),
+                                 {{"count", std::to_string(enabledAppletCount())}}));
+        applets->onClicked = [&window] { window.pushPage("applets"); };
+        NavigationItem* hotCorners = advancedLinks->addChild<NavigationItem>(tr("Hot Corners"));
+        hotCorners->onClicked = [&window] { window.pushPage("hotcorners"); };
+        NavigationItem* tiling = advancedLinks->addChild<NavigationItem>(tr("Tiling"));
+        tiling->onClicked = [&window] { window.pushPage("tiling"); };
+
+        m_subscription = m_appearance.changed.connect([this] {
+            update();
+            if (m_glassControls && !m_glassControls->slider()->isPressed())
+                m_glassControls->slider()->setValue(m_appearance.glassOpacity());
+        });
+        updateDesktopLayout();
         update();
     }
 
@@ -217,10 +355,25 @@ protected:
     }
 
 private:
+    void updateDesktopLayout()
+    {
+        for (size_t i = 0; i < m_layouts.size(); ++i)
+            m_layouts[i]->setChecked(m_dockSettings.layout() == int(i));
+    }
+
+    int enabledAppletCount() const
+    {
+        constexpr std::array<const char*, 4> ids = {"system-stats", "network-speed", "clipboard", "caffeine"};
+        return int(std::count_if(ids.begin(), ids.end(), [this](const char* id) {
+            return m_dockSettings.appletEnabled(id);
+        }));
+    }
+
     bool autoDarkMode() const { return m_appearance.darkModeSchedule() == Appearance::SunsetToSunrise; }
 
     void chooseDarkMode(bool dark)
     {
+        m_appearance.setCustomGlass(false);
         m_appearance.setDarkModeSchedule(Appearance::Never);
         m_appearance.setDarkMode(dark);
     }
@@ -229,13 +382,15 @@ private:
     {
         const Theme& theme = Theme::current();
         const bool automatic = autoDarkMode();
-        m_light->setChecked(!automatic && !theme.darkMode);
-        m_dark->setChecked(!automatic && theme.darkMode);
-        m_auto->setChecked(automatic);
+        const bool customGlass = m_appearance.customGlass();
+        m_customGlass->setChecked(customGlass);
+        m_auto->setChecked(!customGlass && automatic);
+        m_glassControls->slider()->setSliderEnabled(customGlass);
+        m_glassControls->setExpanded(customGlass);
+        m_light->setChecked(!customGlass && !automatic && !theme.darkMode);
+        m_dark->setChecked(!customGlass && !automatic && theme.darkMode);
         for (size_t i = 0; i < m_swatches.size(); ++i)
             m_swatches[i]->setChecked(theme.highlight == kAccentColors[i]);
-        if (m_glassOpacity && !m_glassOpacity->isPressed())
-            m_glassOpacity->setValue(m_appearance.glassOpacity());
     }
 
     Appearance m_appearance;
@@ -244,7 +399,9 @@ private:
     ImageSelectionItem* m_light;
     ImageSelectionItem* m_dark;
     ImageSelectionItem* m_auto;
-    SliderRow* m_glassOpacity = nullptr;
+    ImageSelectionItem* m_customGlass;
+    GlassControls* m_glassControls = nullptr;
+    std::vector<ImageSelectionItem*> m_layouts;
     std::vector<AccentSwatch*> m_swatches;
 };
 

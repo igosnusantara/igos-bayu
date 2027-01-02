@@ -521,7 +521,19 @@ void NetworkModel::fillDetails(NetworkItem& item) const
     if (item.gateway.empty())
         item.gateway = toString(m_client->property(ip6, ip6ConfigInterface, "Gateway"));
 
-    item.nameServer = firstAddress(toMapList(m_client->property(ip4, ip4ConfigInterface, "NameserverData")), false);
+    item.nameServers.clear();
+    const auto appendNameServers = [&item](const std::vector<VariantMap> &entries, bool skipLinkLocal) {
+        for (const VariantMap &entry : entries) {
+            const std::string address = toString(value(entry, "address"));
+            if (address.empty() || (skipLinkLocal && inet::isLinkLocal(address))
+                || std::find(item.nameServers.begin(), item.nameServers.end(), address) != item.nameServers.end())
+                continue;
+            item.nameServers.push_back(address);
+        }
+    };
+    appendNameServers(toMapList(m_client->property(ip4, ip4ConfigInterface, "NameserverData")), false);
+    appendNameServers(toMapList(m_client->property(ip6, ip6ConfigInterface, "NameserverData")), true);
+    item.nameServer = item.nameServers.empty() ? std::string() : item.nameServers.front();
     if (item.nameServer.empty()) {
         // Network byte order, as NetworkManager before 1.14 only offered it.
         const std::vector<uint32_t> legacy = toUIntList(m_client->property(ip4, ip4ConfigInterface, "Nameservers"));
@@ -533,6 +545,8 @@ void NetworkModel::fillDetails(NetworkItem& item) const
         if (!servers.empty())
             item.nameServer = inet::formatIpv6Bytes(servers.front());
     }
+    if (item.nameServers.empty() && !item.nameServer.empty())
+        item.nameServers.push_back(item.nameServer);
 
     item.macAddress = toString(m_client->property(device, deviceInterface, "HwAddress"));
 }

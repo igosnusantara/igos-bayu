@@ -239,6 +239,10 @@ msgid "Appearance"
 msgstr "외관"
 
 #: src/pages/appearance/appearancepage.cpp
+msgid "Themes"
+msgstr "테마"
+
+#: src/pages/appearance/appearancepage.cpp
 msgid "Light"
 msgstr "라이트"
 

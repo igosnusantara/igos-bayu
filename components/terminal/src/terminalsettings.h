@@ -31,8 +31,7 @@ public:
     int scrollbackLines() const { return m_scrollbackLines; }
     bool visualBell() const { return m_visualBell; }
     bool confirmMultilinePaste() const { return m_confirmMultilinePaste; }
-    // A bundled colour scheme, by file name; an empty one from before themes
-    // existed reads as TokyoNight.
+    // A bundled colour scheme, by file name, or "Bayu" to follow the desktop.
     const std::string& colorScheme() const { return m_colorScheme; }
     double opacity() const { return m_opacity; }
     bool blur() const { return m_blur; }
@@ -62,7 +61,7 @@ private:
     int m_scrollbackLines = 10000;
     bool m_visualBell = false;
     bool m_confirmMultilinePaste = true;
-    std::string m_colorScheme = "TokyoNight";
+    std::string m_colorScheme = "Bayu";
     double m_opacity = 0.85;
     bool m_blur = true;
 };

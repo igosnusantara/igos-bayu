@@ -12,6 +12,7 @@
 #include "accelerators/accelerator_service.h"
 
 #include <algorithm>
+#include <array>
 
 #include <xkbcommon/xkbcommon.h>
 
@@ -104,6 +105,14 @@ bool AcceleratorService::registerService()
                                                {"result"}});
     object.addMethod("restoreDefault",
                      [this](const std::string &action) { return restoreDefault(action); },
+                     base::dbus::ArgumentNames{{"action"}, {"result"}});
+    object.addMethod("setDeskGroupModifiers",
+                     [this](const std::string &action, uint32_t modifiers) {
+                         return setDeskGroupModifiers(action, modifiers);
+                     },
+                     base::dbus::ArgumentNames{{"action", "modifiers"}, {"result"}});
+    object.addMethod("restoreDeskGroup",
+                     [this](const std::string &action) { return restoreDeskGroup(action); },
                      base::dbus::ArgumentNames{{"action"}, {"result"}});
     object.addMethod("restoreAllDefaults", [this] { return restoreAllDefaults(); });
     object.addMethod("describeKey", [this](uint32_t keycode, uint32_t keysym) {
@@ -389,6 +398,62 @@ std::string AcceleratorService::restoreDefault(const std::string &action)
     if (const auto error = validateAction(action, &id))
         return result(*error);
     return result(m_configuration->restoreDefault(id));
+}
+
+std::string AcceleratorService::setDeskGroupModifiers(const std::string &action, uint32_t modifiers)
+{
+    return updateDeskGroup(action, modifiers);
+}
+
+std::string AcceleratorService::restoreDeskGroup(const std::string &action)
+{
+    return updateDeskGroup(action, std::nullopt);
+}
+
+std::string AcceleratorService::updateDeskGroup(const std::string &action,
+                                                std::optional<uint32_t> modifiers)
+{
+    std::array<AcceleratorActionId, 5> ids;
+    if (action == "desks-activate-range") {
+        ids = {toActionId(AcceleratorAction::DesksActivate0), toActionId(AcceleratorAction::DesksActivate1),
+               toActionId(AcceleratorAction::DesksActivate2), toActionId(AcceleratorAction::DesksActivate3),
+               toActionId(AcceleratorAction::DesksActivate4)};
+    } else if (action == "desks-move-active-item-range") {
+        ids = {toActionId(AcceleratorAction::DesksMoveActiveItem0),
+               toActionId(AcceleratorAction::DesksMoveActiveItem1),
+               toActionId(AcceleratorAction::DesksMoveActiveItem2),
+               toActionId(AcceleratorAction::DesksMoveActiveItem3),
+               toActionId(AcceleratorAction::DesksMoveActiveItem4)};
+    } else {
+        return result(AcceleratorConfigResult::NotFound);
+    }
+
+    if (modifiers && (*modifiers & ~kCustomizationModifierMask))
+        return result(AcceleratorConfigResult::KeyNotAllowed);
+
+    std::vector<AcceleratorReplacement> replacements;
+    replacements.reserve(ids.size());
+    for (const AcceleratorActionId id : ids) {
+        const std::vector<Accelerator> defaults = m_configuration->defaultAcceleratorsForId(id);
+        const std::optional<std::vector<Accelerator>> current = m_configuration->acceleratorsForAction(id);
+        if (defaults.empty() || !current)
+            return result(AcceleratorConfigResult::NotFound);
+        const Accelerator &fallback = defaults.front();
+        const auto active = std::find_if(current->begin(), current->end(), [&](const Accelerator &shortcut) {
+            return shortcut.keysym() == fallback.keysym() && shortcut.keyState() == fallback.keyState();
+        });
+        if (active == current->end())
+            return result(AcceleratorConfigResult::NotFound);
+        const Accelerator next = modifiers
+                ? Accelerator(fallback.keysym(), fallback.evdevCode(), *modifiers, fallback.keyState())
+                : fallback;
+        if (modifiers) {
+            if (const auto error = validateAccelerator(next))
+                return result(*error);
+        }
+        replacements.push_back({id, *active, next});
+    }
+    return result(m_configuration->replaceAccelerators(replacements));
 }
 
 std::string AcceleratorService::restoreAllDefaults()

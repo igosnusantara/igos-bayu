@@ -14,6 +14,8 @@
 #include "shell/controlcenter/panel_style.h"
 #include "shell/controlcenter/tiles.h"
 #include "ui/label.h"
+#include "ui/painter.h"
+#include "ui/segmented_control.h"
 #include "ui/theme.h"
 #include "ui/window.h"
 
@@ -25,6 +27,51 @@ namespace bayu::shell {
 static constexpr double kTitleFontSize = 13.0 * 4 / 3;
 // The slider writes the backlight once the knob rests this long.
 static constexpr std::chrono::milliseconds kBrightnessDelay {100};
+
+class AppearanceTile final : public ui::View
+{
+public:
+    AppearanceTile()
+        : m_title(addChild<ui::Label>(tr("Appearance")))
+        , m_modes(addChild<ui::SegmentedControl>(std::vector<std::string> {
+                  tr("Dark"), tr("Light"), tr("Auto"), tr("Custom")}))
+    {
+        m_modes->setContentHeight(32);
+        m_modes->onCurrentChanged = [this](int index) {
+            if (index >= 0 && index <= static_cast<int>(AppearanceMode::Custom) && onModeChanged)
+                onModeChanged(static_cast<AppearanceMode>(index));
+        };
+    }
+
+    std::function<void(AppearanceMode)> onModeChanged;
+    static constexpr double kHeight = 86;
+
+    void setMode(AppearanceMode mode) { m_modes->setCurrentIndex(static_cast<int>(mode)); }
+
+    void retranslate()
+    {
+        m_title->setText(tr("Appearance"));
+        const int current = m_modes->currentIndex();
+        m_modes->setItems({tr("Dark"), tr("Light"), tr("Auto"), tr("Custom")});
+        m_modes->setCurrentIndex(current);
+    }
+
+protected:
+    void layout() override
+    {
+        const double padding = ui::Theme::current().largeSpacing;
+        const double spacing = ui::Theme::current().smallSpacing;
+        const double titleHeight = m_title->sizeHint().height;
+        m_title->setGeometry({padding, padding, geometry().width - 2 * padding, titleHeight});
+        m_modes->setGeometry({padding, padding + titleHeight + spacing, geometry().width - 2 * padding, 36});
+    }
+
+    void paint(ui::Painter &painter) override { panel::paintTile(painter, localRect()); }
+
+private:
+    ui::Label *m_title;
+    ui::SegmentedControl *m_modes;
+};
 
 static double windowScale(const ui::View *view)
 {
@@ -63,15 +110,15 @@ ControlCenterView::ControlCenterView(ControlCenterServices &services)
         m_services.openSettings({"-m", "bluetooth"});
     };
 
-    m_darkMode = addChild<CardItem>();
-    m_darkMode->setArtwork("dark-mode");
-    m_darkMode->setTitle(tr("Dark Mode"));
-    m_darkMode->onClicked = [this] { m_services.setDarkMode(!ui::Theme::current().darkMode); };
-
     m_doNotDisturb = addChild<CardItem>();
     m_doNotDisturb->setArtwork("do-not-disturb");
     m_doNotDisturb->setTitle(tr("Do Not Disturb"));
     m_doNotDisturb->onClicked = [this] { m_services.setDoNotDisturb(!m_services.doNotDisturb()); };
+
+    m_nightShift = addChild<CardItem>();
+    m_nightShift->setGlyph("night-light-symbolic");
+    m_nightShift->setTitle(tr("Night Shift"));
+    m_nightShift->onClicked = [this] { m_services.setNightLightEnabled(!m_services.nightLightEnabled()); };
 
     m_camera = addChild<CardItem>();
     m_camera->setArtwork("camera");
@@ -82,6 +129,10 @@ ControlCenterView::ControlCenterView(ControlCenterServices &services)
     m_microphone->setArtwork("microphone");
     m_microphone->setTitle(tr("Microphone"));
     m_microphone->onClicked = [this] { m_services.setMicrophoneEnabled(!m_microphone->isChecked()); };
+
+    m_appearance = addChild<AppearanceTile>();
+    m_appearance->setMode(m_services.appearanceMode());
+    m_appearance->onModeChanged = [this](AppearanceMode mode) { m_services.setAppearanceMode(mode); };
 
     m_media = addChild<MediaTile>();
     m_media->onPrevious = [this] { m_services.mediaPrevious(); };
@@ -127,8 +178,9 @@ void ControlCenterView::retranslate()
     m_title->setText(tr("Control Center"));
     m_network->setTitle(tr("Network"));
     m_bluetooth->setTitle(tr("Bluetooth"));
-    m_darkMode->setTitle(tr("Dark Mode"));
     m_doNotDisturb->setTitle(tr("Do Not Disturb"));
+    m_nightShift->setTitle(tr("Night Shift"));
+    m_appearance->retranslate();
     m_camera->setTitle(tr("Camera"));
     m_microphone->setTitle(tr("Microphone"));
     // TRANSLATORS: the title of the screen brightness slider.
@@ -161,16 +213,18 @@ void ControlCenterView::refresh()
     m_bluetooth->setChecked(m_services.bluetoothEnabled());
     m_bluetooth->setStatus(m_bluetooth->isChecked() ? tr("On") : tr("Off"));
 
-    m_darkMode->setChecked(ui::Theme::current().darkMode);
-    m_darkMode->setStatus(m_darkMode->isChecked() ? tr("On") : tr("Off"));
     m_doNotDisturb->setChecked(m_services.doNotDisturb());
     m_doNotDisturb->setStatus(m_doNotDisturb->isChecked() ? tr("On") : tr("Off"));
+    m_nightShift->setVisible(m_services.nightLightAvailable());
+    m_nightShift->setChecked(m_services.nightLightEnabled());
+    m_nightShift->setStatus(m_nightShift->isChecked() ? tr("On") : tr("Off"));
     m_camera->setChecked(m_services.cameraEnabled());
     m_camera->setStatus(m_camera->isChecked() ? tr("On") : tr("Off"));
     m_microphone->setChecked(m_services.microphoneEnabled());
     m_microphone->setStatus(m_microphone->isChecked() ? tr("On") : tr("Off"));
 
     m_media->setState(m_services.media());
+    m_appearance->setMode(m_services.appearanceMode());
 
     m_brightness->setVisible(m_services.brightnessEnabled());
     m_brightness->slider()->setValue(m_services.brightness());
@@ -202,11 +256,12 @@ double ControlCenterView::layoutHeight() const
     if (m_users->isVisible())
         heights.push_back(m_users->heightForWidth(width));
     int cards = 0;
-    for (const CardItem *card : {m_network, m_bluetooth, m_darkMode, m_doNotDisturb, m_camera, m_microphone})
+    for (const CardItem *card : {m_network, m_bluetooth, m_doNotDisturb, m_nightShift, m_camera, m_microphone})
         cards += card->isVisible();
     const int rows = (cards + 1) / 2;
     if (rows > 0)
         heights.push_back(rows * CardItem::kHeight + (rows - 1) * kGap);
+    heights.push_back(AppearanceTile::kHeight);
     heights.push_back(MediaTile::kHeight);
     if (m_brightness->isVisible())
         heights.push_back(m_brightness->heightForWidth(width));
@@ -231,14 +286,6 @@ double ControlCenterView::windowHeight(double scale) const
 
 void ControlCenterView::layout()
 {
-    // A theme change relays the view out: the dark mode card follows it.
-    if (m_darkModeShown != ui::Theme::current().darkMode) {
-        m_darkModeShown = ui::Theme::current().darkMode;
-        m_darkMode->setChecked(m_darkModeShown);
-        m_darkMode->setStatus(m_darkModeShown ? tr("On") : tr("Off"));
-        m_media->setState(m_services.media());
-    }
-
     const double scale = windowScale(this);
     const double width = kWidth - 2 * kGap;
     double y = kGap;
@@ -257,7 +304,7 @@ void ControlCenterView::layout()
 
     const double cellWidth = (width - kGap) / 2;
     int index = 0;
-    for (CardItem *card : {m_network, m_bluetooth, m_darkMode, m_doNotDisturb, m_camera, m_microphone}) {
+    for (CardItem *card : {m_network, m_bluetooth, m_doNotDisturb, m_nightShift, m_camera, m_microphone}) {
         if (!card->isVisible())
             continue;
         const int row = index / 2;
@@ -269,6 +316,9 @@ void ControlCenterView::layout()
     const int rows = (index + 1) / 2;
     if (rows > 0)
         y += rows * CardItem::kHeight + (rows - 1) * kGap + kGap;
+
+    m_appearance->setGeometry({kGap, y, width, AppearanceTile::kHeight});
+    y += AppearanceTile::kHeight + kGap;
 
     m_media->setGeometry({kGap, y, width, MediaTile::kHeight});
     y += MediaTile::kHeight + kGap;

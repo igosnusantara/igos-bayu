@@ -291,15 +291,24 @@ void MenuBarModel::updateRows()
     rows.push_back({Kind::User, {}, -1});
     const std::string &title = m_applicationMenu->title();
     if (!title.empty()) {
-        rows.push_back({Kind::Application, title, -1});
-        // Top-level menus the application hid have no entry.
+        // Some applications export their own application menu as the first
+        // DBusMenu entry (for example Terminal | File | Edit | View). Use it
+        // in place of the generic application row so that the bar does not
+        // show the application name twice.
+        bool titleHasMenu = false;
         if (m_shown) {
             for (int32_t child : m_shown->root().children) {
                 const DBusMenuItem *item = m_shown->item(child);
-                if (item && item->visible)
-                    rows.push_back({Kind::Menu, DBusMenuPopup::plainLabel(item->label), child});
+                if (!item || !item->visible)
+                    continue;
+                const std::string label = DBusMenuPopup::plainLabel(item->label);
+                if (!titleHasMenu && label == title)
+                    titleHasMenu = true;
+                rows.push_back({Kind::Menu, label, child});
             }
         }
+        if (!titleHasMenu)
+            rows.insert(rows.begin() + 1, {Kind::Application, title, -1});
     }
     if (rows == m_rows)
         return;

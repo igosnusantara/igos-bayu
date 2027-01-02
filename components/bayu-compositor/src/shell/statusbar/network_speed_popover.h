@@ -21,7 +21,6 @@ class NetworkSpeedPopover
 {
 public:
     static constexpr int kWidth = 340;
-    static constexpr int kHeight = 316;
 
     explicit NetworkSpeedPopover(NetworkSpeedMonitor &monitor);
     ~NetworkSpeedPopover();

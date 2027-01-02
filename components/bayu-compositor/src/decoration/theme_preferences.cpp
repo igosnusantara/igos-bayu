@@ -49,6 +49,12 @@ ThemePreferences::ThemePreferences(Theme &theme)
                         setGlassOpacity(opacity);
                 }));
         m_signals.push_back(m_appearance.onSignal(
+                "customGlassChanged", [this](const base::dbus::Message &message) {
+                    bool enabled = false;
+                    if (message.read(enabled))
+                        setCustomGlass(enabled);
+                }));
+        m_signals.push_back(m_appearance.onSignal(
                 "systemFontPointSizeChanged",
                 [this](const base::dbus::Message &) { reloadCaptionPointSize(); }));
     }
@@ -62,6 +68,7 @@ void ThemePreferences::reload()
     setContinuousCorners(m_settings.boolValue("Appearance/ContinuousCorners", true));
     setAccentColor(int(m_settings.intValue("Appearance/AccentColor", 0)));
     setGlassOpacity(m_settings.doubleValue("Appearance/GlassOpacity", 0.82));
+    setCustomGlass(m_settings.boolValue("Appearance/CustomGlass", false));
     setCaptionPointSize(m_settings.doubleValue("Appearance/FontSize", 9));
 }
 
@@ -100,6 +107,11 @@ void ThemePreferences::setAccentColor(int index)
 void ThemePreferences::setGlassOpacity(double opacity)
 {
     m_theme.setGlassOpacity(opacity);
+}
+
+void ThemePreferences::setCustomGlass(bool enabled)
+{
+    m_theme.setCustomGlass(enabled);
 }
 
 void ThemePreferences::setDarkMode(bool dark)

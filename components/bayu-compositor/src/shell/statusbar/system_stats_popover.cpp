@@ -8,6 +8,7 @@
 
 #include "core/main_loop.h"
 #include "shell/controlcenter/panel_style.h"
+#include "shell/shell.h"
 #include "shell/shell_window.h"
 #include "toolkit/compositor_colors.h"
 #include "ui/embedded_window.h"
@@ -23,6 +24,12 @@ namespace {
 
 constexpr double kPad = 12.0;
 constexpr double kGap = 10.0;
+constexpr double kCpuHeight = 170.0;
+constexpr double kMemoryHeight = 96.0;
+constexpr double kNetworkHeight = 108.0;
+constexpr double kBatteryHeight = 76.0;
+constexpr double kDiskHeight = 78.0;
+constexpr double kGpuHeight = 62.0;
 ui::Color cardBg()
 {
     return ui::color(toolkit::CompositorColor::NotificationCentreCard);
@@ -58,13 +65,13 @@ public:
     {
         const auto &s = m_monitor.last();
         double h = kPad;
-        h += 170.0 + kGap; // CPU
-        h += 96.0 + kGap;  // Memory
-        h += 108.0 + kGap; // Network
+        h += kCpuHeight + kGap;
+        h += kMemoryHeight + kGap;
+        h += kNetworkHeight + kGap;
         if (s.hasBattery)
-            h += 76.0 + kGap; // Battery
-        h += 78.0 + kGap;  // Disk
-        h += 62.0 + kPad;  // GPU
+            h += kBatteryHeight + kGap;
+        h += kDiskHeight + kGap;
+        h += kGpuHeight + kPad;
         return h;
     }
 
@@ -93,7 +100,7 @@ protected:
 
         // 1. CPU card
         {
-            const ui::RectF card {kPad, y, cardW, 170.0};
+            const ui::RectF card {kPad, y, cardW, kCpuHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 20}, "CPU", text, 13.0, 700, ui::Label::TextAlignment::Left);
             char pctBuf[16];
@@ -150,7 +157,7 @@ protected:
 
         // 2. Memory card
         {
-            const ui::RectF card {kPad, y, cardW, 96.0};
+            const ui::RectF card {kPad, y, cardW, kMemoryHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Memory", text, 13.0, 700, ui::Label::TextAlignment::Left);
             const uint64_t usedKb = s.ramTotalKb > s.ramAvailableKb ? s.ramTotalKb - s.ramAvailableKb : 0;
@@ -178,7 +185,7 @@ protected:
 
         // 3. Network card (with session totals + Reset button)
         {
-            const ui::RectF card {kPad, y, cardW, 108.0};
+            const ui::RectF card {kPad, y, cardW, kNetworkHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Network", text, 13.0, 700, ui::Label::TextAlignment::Left);
 
@@ -207,7 +214,7 @@ protected:
 
         // 4. Battery card (hidden if no battery)
         if (s.hasBattery) {
-            const ui::RectF card {kPad, y, cardW, 76.0};
+            const ui::RectF card {kPad, y, cardW, kBatteryHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 120, 18}, "Battery", text, 13.0, 700, ui::Label::TextAlignment::Left);
             char batBuf[32];
@@ -229,7 +236,7 @@ protected:
 
         // 5. Disk card
         {
-            const ui::RectF card {kPad, y, cardW, 78.0};
+            const ui::RectF card {kPad, y, cardW, kDiskHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 8, card.width - 24, 18}, "Disk (/)", text, 13.0, 700,
                       ui::Label::TextAlignment::Left);
@@ -245,7 +252,7 @@ protected:
 
         // 6. GPU card
         {
-            const ui::RectF card {kPad, y, cardW, 62.0};
+            const ui::RectF card {kPad, y, cardW, kGpuHeight};
             painter.drawRoundedRect(card, {tokens.innerRadius, 0, ui::themeCorners()}, cardBg());
             paintText(painter, {card.x + 12, card.y + 10, 160, 18}, s.gpuName.empty() ? "GPU" : s.gpuName, text, 13.0, 700,
                              ui::Label::TextAlignment::Left);
@@ -300,8 +307,7 @@ void SystemStatsPopover::open(ShellWindow *parent, const base::Point &position)
     m_parent = parent;
     m_monitor.sampleDetailed();
 
-    const int height = std::min(560, int(600));
-    m_geometry = base::Rect(position.x() - kWidth / 2, position.y() + 6, kWidth, height);
+    m_geometry = base::Rect(position.x() - kWidth / 2, position.y() + 6, kWidth, 0);
 
     const base::Rect pr = parent->geometry();
     ui::PopupPlacement popup;
@@ -315,6 +321,15 @@ void SystemStatsPopover::open(ShellWindow *parent, const base::Point &position)
     m_scroll = scroll.get();
     m_scroll->setElastic(false);
     m_content = m_scroll->setContent<ContentView>(m_monitor);
+    const int contentHeight = int(m_content->heightForWidth(kWidth));
+    int availableHeight = contentHeight;
+    if (const Shell::Output *output = parent->shell()->output(parent->outputName())) {
+        const base::Rect workArea = parent->shell()->workArea(*output);
+        const int belowAnchor = workArea.bottom() - m_geometry.y() - int(kPad);
+        if (belowAnchor > 0)
+            availableHeight = std::min(contentHeight, belowAnchor);
+    }
+    m_geometry = base::Rect(m_geometry.x(), m_geometry.y(), kWidth, std::max(1, availableHeight));
     m_window->setContentView(std::move(scroll));
     m_window->resize({double(m_geometry.width()), double(m_geometry.height())});
     m_window->setBackgroundBlur({0, 0, double(m_geometry.width()), double(m_geometry.height())},

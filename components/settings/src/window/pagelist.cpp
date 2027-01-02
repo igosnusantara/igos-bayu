@@ -35,13 +35,11 @@ static std::vector<PageInfo> makePages()
     add({.id = "appearance", .name = "appearance", .title = trNoop("Appearance"), .icon = "appearance.svg",
          .iconColor = Color::rgb(0x03B4CB), .category = trNoop("Desktop"),
          .keywords = trNoop("theme, dark mode, light mode, accent color, dim wallpaper, applets, panel applets, "
-                            "system stats, network speed, clipboard, caffeine")});
+                            "system stats, network speed, clipboard, caffeine, dock, panel, layout, taskbar, "
+                            "start, position, size, auto hide, hot corners, tiling, minimized windows")});
     add({.id = "background", .name = "background", .title = trNoop("Wallpaper"), .icon = "wallpaper.svg",
          .iconColor = Color::rgb(0x34B4A7), .category = trNoop("Desktop"),
          .keywords = trNoop("background, desktop picture, image")});
-    add({.id = "dock", .name = "dock", .title = trNoop("Desktop"), .icon = "dock.svg",
-         .iconColor = Color::rgb(0x8585FC), .category = trNoop("Desktop"),
-         .keywords = trNoop("dock, panel, layout, taskbar, start, position, size, auto hide, glass effect")});
     add({.id = "notifications", .name = "notifications", .title = trNoop("Notifications"),
          .icon = "notifications.svg", .iconColor = Color::rgb(0xF16884), .category = trNoop("Desktop"),
          .keywords = trNoop("do not disturb, banners, alerts")});
@@ -116,14 +114,20 @@ static std::vector<PageInfo> makePages()
          .keywords = trNoop("icons"), .parentId = "appearance"});
     add({.id = "cursortheme", .title = trNoop("Cursor Style"), .icon = "cursor.svg", .iconColor = Color::rgb(0x3385FF),
          .keywords = trNoop("cursor theme, cursor size, pointer"), .parentId = "appearance"});
+    add({.id = "panelsettings", .name = "panelsettings", .title = trNoop("Panel Settings"), .icon = "dock.svg",
+         .iconColor = Color::rgb(0x8585FC), .parentId = "appearance"});
+    add({.id = "docksettings", .name = "docksettings", .title = trNoop("Dock Settings"), .icon = "dock.svg",
+         .iconColor = Color::rgb(0x8585FC), .parentId = "appearance"});
+    add({.id = "applets", .name = "applets", .title = trNoop("Applets"), .icon = "dock.svg",
+         .iconColor = Color::rgb(0x8585FC), .parentId = "appearance"});
     add({.id = "keyboardlayout", .title = trNoop("Keyboard Layout"), .icon = "keyboard.svg",
          .iconColor = Color::rgb(0x5E6AD2), .keywords = trNoop("input source"), .parentId = "keyboard"});
     add({.id = "hotcorners", .name = "hotcorners", .title = trNoop("Hot Corners"), .icon = "dock.svg",
          .iconColor = Color::rgb(0x8585FC), .keywords = trNoop("screen corners, show desktop, show all windows"),
-         .parentId = "dock"});
+         .parentId = "appearance"});
     add({.id = "tiling", .name = "tiling", .title = trNoop("Tiling"), .icon = "dock.svg",
          .iconColor = Color::rgb(0x8585FC), .keywords = trNoop("tile, tiling, split, windows, gaps, float"),
-         .parentId = "dock"});
+         .parentId = "appearance"});
     add({.id = "shortcuts", .title = trNoop("Keyboard Shortcuts"), .icon = "keyboard.svg",
          .iconColor = Color::rgb(0x5E6AD2), .keywords = trNoop("hotkeys, key bindings, window management, virtual desktops, desks"), .parentId = "keyboard"});
     return pages;

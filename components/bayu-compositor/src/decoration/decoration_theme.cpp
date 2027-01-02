@@ -108,6 +108,14 @@ void Theme::setGlassOpacity(double opacity)
     notifyObservers();
 }
 
+void Theme::setCustomGlass(bool enabled)
+{
+    if (enabled == m_customGlass)
+        return;
+    m_customGlass = enabled;
+    notifyObservers();
+}
+
 void Theme::notifyObservers()
 {
     // An observer may unregister while being notified.

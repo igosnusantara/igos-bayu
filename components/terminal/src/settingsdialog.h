@@ -29,12 +29,12 @@ public:
 
     void show();
     void close();
+    // Refresh the visible settings content after window-level settings change.
+    void update();
     // An open dialog takes the new language in place, keeping its window.
     void retranslate();
 
 private:
-    void update();
-
     TerminalWindow* m_window;
     std::unique_ptr<bayu::ui::DialogWindow> m_dialog;
     SettingsContent* m_content = nullptr;

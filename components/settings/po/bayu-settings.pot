@@ -240,6 +240,10 @@ msgid "Appearance"
 msgstr ""
 
 #: src/pages/appearance/appearancepage.cpp
+msgid "Themes"
+msgstr ""
+
+#: src/pages/appearance/appearancepage.cpp
 msgid "Light"
 msgstr ""
 
@@ -782,7 +786,8 @@ msgstr ""
 msgid "Sunset to sunrise"
 msgstr ""
 
-#: src/pages/display/displaypage.cpp src/pages/shortcuts/shortcuteditdialog.cpp
+#: src/pages/appearance/appearancepage.cpp src/pages/display/displaypage.cpp
+#: src/pages/shortcuts/shortcuteditdialog.cpp
 msgid "Custom"
 msgstr ""
 
@@ -829,130 +834,131 @@ msgstr ""
 msgid "Keep"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp src/window/pagelist.cpp
+#: src/window/pagelist.cpp
 msgid "Desktop"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp src/pages/keyboard/keyboardpage.cpp
+#: src/pages/appearance/appearancepage.cpp src/pages/keyboard/keyboardpage.cpp
 #: src/pages/keyboard/layoutpage.cpp
 msgid "Layout"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Dock"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Panel"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Takes effect right away."
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Float when no window is open"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Icon size"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Small"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp src/pages/fonts/fontspage.cpp
+#: src/pages/appearance/appearancepage.cpp src/pages/fonts/fontspage.cpp
 msgid "Medium"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Open applications"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Icons"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Titles"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
-msgid "Glass effect"
+#: src/pages/appearance/appearancepage.cpp
+msgid "Glass effect (Dock, Panel & Popovers)"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
+msgid "Desktop layout"
+msgstr ""
+
+#: src/pages/appearance/appearancepage.cpp
 msgid "More clear"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
-msgid "More tinted"
-msgstr ""
-
-#: src/pages/dock/dockpage.cpp src/pages/hotcorners/hotcornerspage.cpp
+#: src/pages/appearance/appearancepage.cpp
+#: src/pages/appearance/appearancepage.cpp src/pages/hotcorners/hotcornerspage.cpp
 #: src/window/pagelist.cpp
 msgid "Hot Corners"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp src/pages/shortcuts/shortcutsmodel.cpp
+#: src/pages/appearance/appearancepage.cpp src/pages/shortcuts/shortcutsmodel.cpp
 #: src/pages/tiling/tilingpage.cpp src/window/pagelist.cpp
 msgid "Tiling"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "The panel has no top bar, so applications show their menus in their windows. Applications already open may need to be opened again."
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Position on screen"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Left"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Bottom"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Right"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp src/pages/memory/memorypage.cpp
+#: src/pages/appearance/appearancepage.cpp src/pages/memory/memorypage.cpp
 msgid "Size"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Huge"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Display mode"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Always show"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Always hide"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Smart hide"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "Minimized windows area"
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "The panel stands 16 px off the screen's edge with round corners while the desktop is empty, and lies on the edge once a window is open."
 msgstr ""
 
-#: src/pages/dock/dockpage.cpp
+#: src/pages/appearance/appearancepage.cpp
 msgid "The panel always lies on the bottom edge of the screen."
 msgstr ""
 
@@ -2816,7 +2822,7 @@ msgid "background, desktop picture, image"
 msgstr ""
 
 #: src/window/pagelist.cpp
-msgid "dock, panel, layout, taskbar, start, position, size, auto hide, glass effect"
+msgid "theme, dark mode, light mode, accent color, dim wallpaper, applets, panel applets, system stats, network speed, clipboard, caffeine, dock, panel, layout, taskbar, start, position, size, auto hide, hot corners, tiling, minimized windows"
 msgstr ""
 
 #: src/window/pagelist.cpp

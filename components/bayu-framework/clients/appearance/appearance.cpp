@@ -29,6 +29,7 @@ Appearance::Appearance()
                                "userWallpapersChanged", "wallpaperFoldersChanged", "continuousCornersChanged",
                                "accentColorChanged", "backgroundTypeChanged",
                                "glassOpacityChanged",
+                               "customGlassChanged",
                                "backgroundColorChanged", "cursorThemeChanged", "cursorSizeChanged",
                                "iconThemeChanged", "systemFontPointSizeChanged", "systemFontChanged"}) {
         m_matches.push_back(m_service.onSignal(member, [this](const dbus::Message&) { reload(); }));
@@ -123,6 +124,16 @@ double Appearance::glassOpacity() const
 void Appearance::setGlassOpacity(double opacity)
 {
     m_service.send("setGlassOpacity", opacity);
+}
+
+bool Appearance::customGlass() const
+{
+    return value<bool>("customGlass", false);
+}
+
+void Appearance::setCustomGlass(bool enabled)
+{
+    m_service.send("setCustomGlass", enabled);
 }
 
 double Appearance::fontPointSize() const

@@ -31,10 +31,10 @@ using bayu::i18n::tr;
 
 // Bundled schemes, by file name, and their labels.
 static const std::vector<std::string> kThemeNames = {
-    "Catppuccin-Latte", "Catppuccin-Mocha", "Dracula", "Gruvbox-Dark", "Gruvbox-Light", "Nord", "One-Dark",
+    "Bayu", "Catppuccin-Latte", "Catppuccin-Mocha", "Dracula", "Gruvbox-Dark", "Gruvbox-Light", "Nord", "One-Dark",
     "One-Light", "Solarized", "SolarizedLight", "TokyoNight", "TokyoNight-Day", "Tomorrow-Night"};
 static const std::vector<std::string> kThemeLabels = {
-    "Catppuccin Latte", "Catppuccin Mocha", "Dracula", "Gruvbox Dark", "Gruvbox Light", "Nord", "One Dark",
+    "Bayu (System)", "Catppuccin Latte", "Catppuccin Mocha", "Dracula", "Gruvbox Dark", "Gruvbox Light", "Nord", "One Dark",
     "One Light", "Solarized Dark", "Solarized Light", "Tokyo Night", "Tokyo Night Day", "Tomorrow Night"};
 static const std::vector<int> kScrollbackLines = {1000, 10000, 100000, -1};
 
@@ -185,9 +185,10 @@ public:
     void update()
     {
         const TerminalSettings& settings = m_window->settings();
-        const Konsole::ColorSchemeInfo info = Konsole::TerminalView::colorSchemeInfo(settings.colorScheme());
+        const Konsole::ColorSchemeInfo info = Konsole::TerminalView::colorSchemeInfo(m_window->colorScheme());
         m_background = m_window->terminalBackground();
-        const Color text = info.valid ? info.foreground : Theme::current().text;
+        const Color text = settings.colorScheme() == "Bayu" ? Theme::current().text
+                : info.valid ? info.foreground : Theme::current().text;
         const Color green = info.valid ? info.colors[2] : Theme::current().text;
         const Color blue = info.valid ? info.colors[4] : Theme::current().text;
         m_swatches.clear();
@@ -333,7 +334,7 @@ public:
         const TerminalSettings& settings = m_window->settings();
         preview->update();
 
-        const auto scheme = std::find(kThemeNames.begin(), kThemeNames.end(), m_window->colorScheme());
+        const auto scheme = std::find(kThemeNames.begin(), kThemeNames.end(), settings.colorScheme());
         theme->setCurrentIndex(std::max(0, int(scheme - kThemeNames.begin()) % int(kThemeNames.size())));
 
         // Built on first use: checking every family for fixed pitch loads the

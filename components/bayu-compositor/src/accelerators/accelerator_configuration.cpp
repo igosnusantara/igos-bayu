@@ -290,6 +290,50 @@ AcceleratorConfiguration::replaceAccelerator(AcceleratorActionId id,
     return result;
 }
 
+AcceleratorConfigResult
+AcceleratorConfiguration::replaceAccelerators(const std::vector<AcceleratorReplacement> &replacements)
+{
+    for (size_t i = 0; i < replacements.size(); ++i) {
+        const AcceleratorReplacement &replacement = replacements[i];
+        const AcceleratorAction *owner = m_acceleratorToId.find(replacement.oldAccelerator);
+        if (!owner || toActionId(*owner) != replacement.id)
+            return AcceleratorConfigResult::NotFound;
+        for (size_t j = 0; j < i; ++j) {
+            if (replacements[j].newAccelerator == replacement.newAccelerator)
+                return AcceleratorConfigResult::Conflict;
+        }
+        if (const AcceleratorAction *conflict = m_acceleratorToId.find(replacement.newAccelerator)) {
+            const AcceleratorActionId conflictId = toActionId(*conflict);
+            const bool replacedInBatch = std::any_of(
+                    replacements.begin(), replacements.end(), [&](const AcceleratorReplacement &candidate) {
+                        return candidate.id == conflictId && candidate.oldAccelerator == replacement.newAccelerator;
+                    });
+            if (!replacedInBatch && replacement.newAccelerator != replacement.oldAccelerator)
+                return AcceleratorConfigResult::Conflict;
+        }
+    }
+
+    std::vector<size_t> applied;
+    for (size_t i = 0; i < replacements.size(); ++i) {
+        const AcceleratorReplacement &replacement = replacements[i];
+        if (replacement.oldAccelerator == replacement.newAccelerator)
+            continue;
+        const AcceleratorConfigResult result =
+                doReplaceAccelerator(replacement.id, replacement.oldAccelerator, replacement.newAccelerator);
+        if (result != AcceleratorConfigResult::Success) {
+            for (auto it = applied.rbegin(); it != applied.rend(); ++it) {
+                const AcceleratorReplacement &undo = replacements[*it];
+                doReplaceAccelerator(undo.id, undo.newAccelerator, undo.oldAccelerator);
+            }
+            return result;
+        }
+        applied.push_back(i);
+    }
+    if (!applied.empty())
+        updateAndNotifyAccelerators();
+    return AcceleratorConfigResult::Success;
+}
+
 AcceleratorConfigResult AcceleratorConfiguration::restoreDefault(AcceleratorActionId id)
 {
     const auto current = m_idToAccelerators.find(id);

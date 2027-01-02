@@ -17,6 +17,7 @@
 #include "bayu/audio/backend.h"
 #include "bayu/bluez/manager.h"
 #include "bayu/networkmanager/client.h"
+#include "bayu/networkmanager/connections.h"
 #include "bayu/networkmanager/handler.h"
 #include "bayu/networkmanager/hotspot.h"
 #include "bayu/networkmanager/network_model.h"
@@ -58,6 +59,7 @@ public:
         , m_statusBar(statusBar)
         , m_notifications(notifications)
         , m_client(nm::Client::instance())
+        , m_enabledConnections(std::make_unique<nm::EnabledConnections>())
         , m_wireless(std::make_unique<WirelessStatus>())
         , m_handler(&m_wireless->handler())
         , m_networks(std::make_unique<nm::NetworkModel>())
@@ -65,12 +67,50 @@ public:
         , m_audio(std::make_unique<audio::AudioModel>(audio::AudioObject::Sink, audio::Backend::shared()))
         , m_appearance(shell->bus(), "org.bayu.Services", "/org/bayu/Services/Appearance",
                        "org.bayu.Services.Appearance")
+        , m_nightLight(shell->bus(), "org.bayu.Services", "/org/bayu/Services/NightLight",
+                       "org.bayu.Services.NightLight")
         , m_privacy(dbus::Connection::system(), kPrivacyService, kPrivacyPath, kPrivacyInterface)
     {
         const auto notify = [this] { scheduleChanged(); };
         m_changedTimer.setSingleShot(true);
         m_changedTimer.setInterval(std::chrono::milliseconds(0));
         m_changedTimer.onTimeout = [this] { changed(); };
+
+        m_appearanceDarkMode = m_appearance.property<bool>("isDarkMode").value_or(false);
+        m_appearanceDarkModeSchedule = m_appearance.property<int32_t>("darkModeSchedule").value_or(0);
+        m_appearanceCustomGlass = m_appearance.property<bool>("customGlass").value_or(false);
+        m_nightLightAvailable = m_nightLight.property<bool>("available").value_or(false);
+        m_nightLightEnabled = m_nightLight.property<bool>("enabled").value_or(false);
+        m_matches.push_back(m_appearance.onSignal("darkModeChanged", [this](const dbus::Message &message) {
+            if (const auto value = message.argument<bool>()) {
+                m_appearanceDarkMode = *value;
+                scheduleChanged();
+            }
+        }));
+        m_matches.push_back(m_appearance.onSignal("darkModeScheduleChanged", [this](const dbus::Message &message) {
+            if (const auto value = message.argument<int32_t>()) {
+                m_appearanceDarkModeSchedule = *value;
+                scheduleChanged();
+            }
+        }));
+        m_matches.push_back(m_appearance.onSignal("customGlassChanged", [this](const dbus::Message &message) {
+            if (const auto value = message.argument<bool>()) {
+                m_appearanceCustomGlass = *value;
+                scheduleChanged();
+            }
+        }));
+        m_matches.push_back(m_nightLight.onSignal("availableChanged", [this](const dbus::Message &message) {
+            if (const auto value = message.argument<bool>()) {
+                m_nightLightAvailable = *value;
+                scheduleChanged();
+            }
+        }));
+        m_matches.push_back(m_nightLight.onSignal("enabledChanged", [this](const dbus::Message &message) {
+            if (const auto value = message.argument<bool>()) {
+                m_nightLightEnabled = *value;
+                scheduleChanged();
+            }
+        }));
 
         if (m_client) {
             m_subscriptions.push_back(m_client->changed.connect([this] {
@@ -79,6 +119,7 @@ public:
             }));
             m_subscriptions.push_back(m_client->readyChanged.connect(notify));
         }
+        m_subscriptions.push_back(m_enabledConnections->changed.connect(notify));
         m_subscriptions.push_back(m_networks->changed.connect(notify));
         m_subscriptions.push_back(m_wireless->changed.connect([this] {
             settleWireless();
@@ -160,7 +201,57 @@ public:
     std::string wirelessStandard() const override { return m_wireless->network().wirelessStandard; }
     std::string wirelessIcon() const override { return m_wireless->network().wirelessIcon; }
 
+    WirelessLinkDetails wirelessLinkDetails() const override
+    {
+        WirelessLinkDetails details;
+        for (const nm::NetworkItem &item : m_networks->items()) {
+            if (item.type != nm::ConnectionType::Wireless
+                || item.connectionState != nm::ConnectionStatus::Activated)
+                continue;
+            details.interfaceName = item.deviceName;
+            details.ipAddress = item.ipV4Address.empty() ? item.ipV6Address : item.ipV4Address;
+            details.gateway = item.gateway;
+            for (const std::string &server : item.nameServers) {
+                if (!details.dns.empty())
+                    details.dns += ", ";
+                details.dns += server;
+            }
+            details.security = item.securityTypeString;
+            details.macAddress = item.macAddress;
+            details.phyMode = wirelessStandard();
+            if (!item.specificPath.empty()) {
+                details.bssid = m_client->property(item.specificPath, nm::accessPointInterface, "HwAddress")
+                                        .value<std::string>();
+                const uint32_t frequency = m_client->property(item.specificPath, nm::accessPointInterface,
+                                                               "Frequency").value<uint32_t>();
+                std::string band;
+                uint32_t channel = 0;
+                if (frequency >= 5925) {
+                    band = "6 GHz";
+                    channel = (frequency - 5950) / 5;
+                } else if (frequency >= 5000) {
+                    band = "5 GHz";
+                    channel = (frequency - 5000) / 5;
+                } else if (frequency >= 2412) {
+                    band = "2.4 GHz";
+                    channel = (frequency - 2407) / 5;
+                }
+                if (channel) {
+                    details.channel = std::to_string(channel) + " (" + band + ")";
+                }
+                details.signal = std::to_string(item.signal) + "%";
+            }
+            const uint32_t bitrate = m_client->property(item.devicePath, nm::wirelessInterface, "Bitrate")
+                                             .value<uint32_t>();
+            if (bitrate)
+                details.txRate = std::to_string(bitrate / 1000) + " Mbps";
+            break;
+        }
+        return details;
+    }
+
     bool wiredHardwareEnabled() const override { return m_wireless->network().wiredHwEnabled; }
+    bool wiredEnabled() const override { return m_enabledConnections->isWiredEnabled(); }
     bool wiredConnected() const override { return m_wireless->network().wiredConnected; }
     bool wiredPrimary() const override { return m_wireless->network().wiredPrimary; }
     std::string wiredName() const override { return m_wireless->network().wiredName; }
@@ -295,6 +386,7 @@ public:
     }
 
     void requestScan() override { m_handler->requestScan(); }
+    void enableWired(bool enable) override { m_handler->enableWired(enable); }
     void stopHotspot() override { m_handler->stopHotspot(); }
 
     bool activateNetwork(const WirelessNetwork &network) override
@@ -330,6 +422,38 @@ public:
     // --- Switches ---
 
     void setDarkMode(bool dark) override { m_appearance.send("setDarkMode", dark); }
+
+    AppearanceMode appearanceMode() const override
+    {
+        if (m_appearanceCustomGlass)
+            return AppearanceMode::Custom;
+        if (m_appearanceDarkModeSchedule == 1)
+            return AppearanceMode::Auto;
+        return m_appearanceDarkMode ? AppearanceMode::Dark : AppearanceMode::Light;
+    }
+
+    void setAppearanceMode(AppearanceMode mode) override
+    {
+        switch (mode) {
+        case AppearanceMode::Dark:
+        case AppearanceMode::Light:
+            m_appearance.send("setCustomGlass", false);
+            m_appearance.send("setDarkModeSchedule", int32_t(0));
+            m_appearance.send("setDarkMode", mode == AppearanceMode::Dark);
+            break;
+        case AppearanceMode::Auto:
+            m_appearance.send("setCustomGlass", false);
+            m_appearance.send("setDarkModeSchedule", int32_t(1));
+            break;
+        case AppearanceMode::Custom:
+            m_appearance.send("setCustomGlass", true);
+            break;
+        }
+    }
+
+    bool nightLightAvailable() const override { return m_nightLightAvailable; }
+    bool nightLightEnabled() const override { return m_nightLightEnabled; }
+    void setNightLightEnabled(bool enabled) override { m_nightLight.send("setEnabled", enabled); }
 
     bool doNotDisturb() const override { return m_notifications && m_notifications->doNotDisturb(); }
 
@@ -553,17 +677,24 @@ private:
     StatusBar &m_statusBar;
     NotificationSettings *m_notifications;
     nm::Client *m_client;
+    std::unique_ptr<nm::EnabledConnections> m_enabledConnections;
     std::unique_ptr<WirelessStatus> m_wireless;
     nm::Handler *m_handler;
     std::unique_ptr<nm::NetworkModel> m_networks;
     std::shared_ptr<bluez::Manager> m_bluetooth;
     std::unique_ptr<audio::AudioModel> m_audio;
     dbus::Proxy m_appearance;
+    dbus::Proxy m_nightLight;
     dbus::Proxy m_privacy;
     PendingCalls m_calls;
     base::Job m_privacyState;
     bool m_cameraEnabled = true;
     bool m_microphoneEnabled = true;
+    bool m_appearanceDarkMode = false;
+    int32_t m_appearanceDarkModeSchedule = 0;
+    bool m_appearanceCustomGlass = false;
+    bool m_nightLightAvailable = false;
+    bool m_nightLightEnabled = false;
     std::vector<PendingJoin> m_pendingJoins;
     std::optional<bool> m_requestedWireless;
     int m_wirelessRequests = 0;

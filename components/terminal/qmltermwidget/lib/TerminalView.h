@@ -95,6 +95,7 @@ public:
 
     // Bundled schemes, by file name; an unknown one gives the default table.
     void setColorScheme(const std::string& name);
+    void setDefaultColors(bayu::ui::Color foreground, bayu::ui::Color background);
     const std::string& colorScheme() const { return _colorScheme; }
     static ColorSchemeInfo colorSchemeInfo(const std::string& name);
 

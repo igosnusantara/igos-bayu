@@ -553,14 +553,15 @@ void WorldClockWidget::paint(ui::Painter &painter)
         std::snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", local.hour, local.minute);
         paintText(painter, {cellX, dialY + kDialDiameter + 22.0, colW, 14.0}, timeBuf, mutedColor, 10.5, 500,
                   ui::Label::TextAlignment::Center);
+        paintText(painter, {cellX, dialY + kDialDiameter + 36.0, colW, 12.0}, tr("Click to change"),
+                  tokens.accent, 8.5, 500, ui::Label::TextAlignment::Center);
     }
 }
 
 void WorldClockWidget::pointerPress(const ui::PointerEvent &event)
 {
     m_pressedSlot = -1;
-    if (event.button != ui::MouseButton::Left || event.position.y < kPadding + kDialDiameter
-        || event.position.y > kCardHeight)
+    if (event.button != ui::MouseButton::Left || !localRect().contains(event.position))
         return;
     const double colW = (geometry().width - kPadding * 2) / double(m_cities.size());
     const int slot = int((event.position.x - kPadding) / colW);
@@ -572,7 +573,11 @@ void WorldClockWidget::pointerRelease(const ui::PointerEvent &event)
 {
     const int slot = m_pressedSlot;
     m_pressedSlot = -1;
-    if (event.button == ui::MouseButton::Left && slot >= 0 && localRect().contains(event.position))
+    if (event.button != ui::MouseButton::Left || slot < 0 || !localRect().contains(event.position))
+        return;
+    const double colW = (geometry().width - kPadding * 2) / double(m_cities.size());
+    const int releasedSlot = int((event.position.x - kPadding) / colW);
+    if (releasedSlot == slot)
         openCityPicker(size_t(slot));
 }
 
@@ -593,6 +598,8 @@ void WorldClockWidget::openCityPicker(size_t slot)
     placement.gravity = ui::PopupAnchor::TopLeft;
     placement.flipX = placement.flipY = placement.slide = true;
     m_cityPicker = ui::Window::createPopup(window(), placement, true);
+    // Keep city selection consistent with the active Bayu surface tokens.
+    m_cityPicker->setBackgroundColor(toolkit::CompositorColor::PopoverSurface);
     auto content = std::make_unique<CityPickerContent>(this);
     m_cityPickerContent = content.get();
     m_cityPicker->setContentView(std::move(content));

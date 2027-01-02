@@ -5,7 +5,10 @@
 #include "shell/controlcenter/status_panel.h"
 
 #include <cstdlib>
+#include <array>
+#include <cctype>
 #include <fstream>
+#include <utility>
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +17,7 @@
 #include "shell/controlcenter/level_slider.h"
 #include "shell/controlcenter/panel_style.h"
 #include "shell/controlcenter/tiles.h"
+#include "shell/notification/weather_widget.h"
 #include "toolkit/compositor_colors.h"
 #include "ui/animation.h"
 #include "ui/icon.h"
@@ -644,6 +648,192 @@ private:
     double m_height;
 };
 
+class NetworkToggleRow final : public ui::View
+{
+public:
+    NetworkToggleRow(std::string title, std::string detail)
+        : m_title(addChild<ui::Label>(std::move(title)))
+        , m_detail(addChild<ui::Label>(std::move(detail)))
+        , m_switch(addChild<ui::Switch>())
+    {
+        m_title->setWeight(kDemiBold);
+        m_detail->setColor(panel::secondaryTextColor());
+        m_title->setElide(ui::Label::Elide::Right);
+        m_detail->setElide(ui::Label::Elide::Right);
+        m_switch->setPadding({0, 0, 0, 0});
+        m_switch->setLayoutHints({.preferredHeight = kHeaderHeight});
+    }
+
+    ui::Switch *switchButton() const { return m_switch; }
+    void setDetail(std::string detail) { m_detail->setText(std::move(detail)); }
+
+    double heightForWidth(double) const override { return 64; }
+
+protected:
+    void layout() override
+    {
+        const double inset = 14;
+        const double switchWidth = m_switch->sizeHint().width;
+        const double titleHeight = m_title->sizeHint().height;
+        const double detailHeight = m_detail->sizeHint().height;
+        const double textWidth = std::max(0.0, geometry().width - 2 * inset - switchWidth - 12);
+        const double top = (geometry().height - titleHeight - detailHeight - 3) / 2;
+        m_title->setGeometry({inset, top, textWidth, titleHeight});
+        m_detail->setGeometry({inset, top + titleHeight + 3, textWidth, detailHeight});
+        m_switch->setGeometry({geometry().width - inset - switchWidth,
+                               (geometry().height - m_switch->sizeHint().height) / 2,
+                               switchWidth, m_switch->sizeHint().height});
+    }
+
+    void paint(ui::Painter &painter) override
+    {
+        painter.fillRoundedRect(localRect(), 9, panel::statusSurfaceColor());
+    }
+
+private:
+    ui::Label *m_title;
+    ui::Label *m_detail;
+    ui::Switch *m_switch;
+};
+
+class NetworkDisclosure final : public ui::View
+{
+public:
+    explicit NetworkDisclosure(std::string text)
+        : m_label(addChild<ui::Label>(std::move(text)))
+        , m_icon(addChild<ui::Icon>("chevron-down", kGlyphSize))
+    {
+        m_label->setWeight(kDemiBold);
+        m_icon->setColor(panel::secondaryTextColor());
+        setTracksHover(true);
+    }
+
+    std::function<void()> onClicked;
+    void setExpanded(bool expanded)
+    {
+        m_icon->setIconName(expanded ? "chevron-down" : "chevron-right");
+    }
+    double heightForWidth(double) const override { return 32; }
+    bool acceptsPointer() const override { return true; }
+
+protected:
+    void layout() override
+    {
+        const double height = geometry().height;
+        m_icon->setGeometry({geometry().width - kGlyphSize, (height - kGlyphSize) / 2, kGlyphSize, kGlyphSize});
+        m_label->setGeometry({0, (height - m_label->sizeHint().height) / 2,
+                              std::max(0.0, geometry().width - kGlyphSize - 8), m_label->sizeHint().height});
+    }
+
+    void paint(ui::Painter &painter) override
+    {
+        if (isHovered())
+            painter.fillRoundedRect(localRect(), 6, toolkit::BayuSurfaceTokens::current().hoverBg);
+    }
+
+    void pointerPress(const ui::PointerEvent &event) override
+    {
+        m_pressed = event.button == ui::MouseButton::Left;
+    }
+
+    void pointerRelease(const ui::PointerEvent &event) override
+    {
+        const bool clicked = m_pressed && event.button == ui::MouseButton::Left
+                && localRect().contains(event.position);
+        m_pressed = false;
+        if (clicked && onClicked)
+            onClicked();
+    }
+
+private:
+    ui::Label *m_label;
+    ui::Icon *m_icon;
+    bool m_pressed = false;
+};
+
+// Connection information uses two compact columns so the active connection
+// remains readable without pushing the network list below the fold.
+class NetworkDetailsGrid final : public ui::View
+{
+public:
+    explicit NetworkDetailsGrid(const WirelessLinkDetails &link)
+    {
+        const std::array<std::pair<std::string, std::string>, 12> details {{
+                {tr("IP Address"), link.ipAddress}, {tr("Tx Rate"), link.txRate},
+                {tr("Router"), link.gateway}, {tr("RSSI"), link.signal},
+                {tr("Security"), link.security}, {tr("Channel"), link.channel},
+                {tr("BSSID"), link.bssid}, {tr("City"), WeatherWidget::configuredCity()},
+                {tr("MAC"), link.macAddress}, {tr("Device"), link.interfaceName},
+                {tr("Generation"), link.phyMode}, {tr("DNS"), link.dns},
+        }};
+        for (size_t i = 0; i < details.size(); ++i) {
+            const auto &[name, value] = details[i];
+            ui::Label *label = addChild<ui::Label>(name);
+            std::string displayValue = value;
+            if (i == details.size() - 1) {
+                const size_t first = displayValue.find(',');
+                if (first != std::string::npos)
+                    displayValue.erase(first);
+            }
+            ui::Label *val = addChild<ui::Label>(displayValue.empty() ? tr("N/A") : displayValue);
+            val->setColor(panel::secondaryTextColor());
+            label->setElide(ui::Label::Elide::Right);
+            val->setElide(ui::Label::Elide::Right);
+            m_labels.push_back(label);
+            m_values.push_back(val);
+            if (i == details.size() - 1) {
+                m_dnsSecond = addChild<ui::Label>();
+                m_dnsSecond->setColor(panel::secondaryTextColor());
+                m_dnsSecond->setElide(ui::Label::Elide::Right);
+                std::string remaining = value;
+                const size_t first = remaining.find(',');
+                if (first != std::string::npos) {
+                    remaining.erase(0, first + 1);
+                    const size_t start = remaining.find_first_not_of(" \t");
+                    if (start != std::string::npos) {
+                        remaining.erase(0, start);
+                        const size_t next = remaining.find(',');
+                        if (next != std::string::npos)
+                            remaining.erase(next);
+                        m_dnsSecond->setText(remaining);
+                    }
+                }
+            }
+        }
+    }
+
+    double heightForWidth(double) const override
+    {
+        return 6 * kCellHeight;
+    }
+
+protected:
+    void layout() override
+    {
+        const double gap = 12;
+        const double columnWidth = (geometry().width - gap) / 2;
+        for (size_t i = 0; i < m_labels.size(); ++i) {
+            const size_t column = i % 2;
+            const size_t row = i / 2;
+            const double x = column * (columnWidth + gap);
+            const double y = row * kCellHeight;
+            m_labels[i]->setGeometry({x, y, columnWidth, m_labels[i]->sizeHint().height});
+            m_values[i]->setGeometry({x, y + 20, columnWidth, m_values[i]->sizeHint().height});
+        }
+        if (m_dnsSecond && !m_dnsSecond->text().empty()) {
+            const double x = columnWidth + gap;
+            const double y = 5 * kCellHeight;
+            m_dnsSecond->setGeometry({x, y + 38, columnWidth, m_dnsSecond->sizeHint().height});
+        }
+    }
+
+private:
+    static constexpr double kCellHeight = 56;
+    std::vector<ui::Label *> m_labels;
+    std::vector<ui::Label *> m_values;
+    ui::Label *m_dnsSecond = nullptr;
+};
+
 // The networks, laid out in the scroll view edge to edge so its bar sits on
 // the panel's edge. Headings take the panel's text inset; rows reach the
 // background margin.
@@ -654,13 +844,18 @@ public:
     {
         double height = 0;
         int count = 0;
+        const auto add = [&height, &count](double itemHeight) {
+            if (count > 0)
+                height += kListSpacing;
+            height += itemHeight;
+            ++count;
+        };
         for (const auto &child : children()) {
             if (!child->isVisible())
                 continue;
-            height += child->heightForWidth(kWidth);
-            ++count;
+            add(child->heightForWidth(kWidth));
         }
-        return count > 0 ? height + (count - 1) * kListSpacing : 0;
+        return height;
     }
 
 protected:
@@ -670,38 +865,35 @@ protected:
         for (const auto &child : children()) {
             if (!child->isVisible())
                 continue;
-            const double height = child->heightForWidth(kWidth);
-            const bool heading = child->name() == "heading";
-            const bool spacer = child->name() == "spacer";
-            const double x = heading ? kHorizontalPadding : spacer ? 0 : kBackgroundMargin;
-            const double width = heading ? kWidth - 2 * kHorizontalPadding
-                    : spacer             ? kWidth
-                                         : geometry().width - 2 * kBackgroundMargin;
-            child->setGeometry({x, y, width, height});
-            y += height + kListSpacing;
+            place(child.get(), y);
         }
     }
+
+private:
+    void place(ui::View *child, double &y)
+    {
+        const double height = child->heightForWidth(kWidth);
+        const bool heading = child->name() == "heading";
+        const bool spacer = child->name() == "spacer";
+        const double x = heading ? kHorizontalPadding : spacer ? 0 : kBackgroundMargin;
+        const double width = heading ? kWidth - 2 * kHorizontalPadding
+                : spacer             ? kWidth
+                                     : geometry().width - 2 * kBackgroundMargin;
+        child->setGeometry({x, y, width, height});
+        y += height + kListSpacing;
+    }
+
 };
 
 NetworkPanel::NetworkPanel(ControlCenterServices &services)
-    : StatusPanelView(tr("Network"), tr("Network Settings"), "network", services)
+    : StatusPanelView(tr("Network Connections"), tr("Network Settings"), "network", services)
 {
-    m_switch = header()->addChild<ui::Switch>();
-    m_switch->setPadding({0, 0, 0, 0});
-    m_switch->setLayoutHints({.preferredHeight = kHeaderHeight});
-    m_switch->onToggled = [this](bool checked) {
-        this->services().enableWireless(checked);
-        if (checked)
-            this->services().requestScan();
-    };
-    setAccessory(m_switch);
-
     m_scroll = body()->addChild<ui::ScrollView>();
     m_scroll->setScrollDirections(false, true);
     m_list = m_scroll->setContent<List>();
-
     m_scanTimer.setInterval(kScanInterval);
     m_scanTimer.onTimeout = [this] { this->services().requestScan(); };
+    rebuild();
     refresh();
 }
 
@@ -716,7 +908,7 @@ void NetworkPanel::opened()
 
 void NetworkPanel::retranslate()
 {
-    setTitles(tr("Network"), tr("Network Settings"));
+    setTitles(tr("Network Connections"), tr("Network Settings"));
     rebuild();
     contentChanged();
 }
@@ -733,17 +925,19 @@ void NetworkPanel::rebuild()
 {
     while (!m_list->children().empty())
         m_list->takeChild(m_list->children().front().get());
-    m_connectedHeading = nullptr;
-    m_wifiHeading = nullptr;
     m_vpnHeading = nullptr;
     m_hotspot = nullptr;
+    m_detailsToggle = nullptr;
+    m_detailsGrid = nullptr;
+    m_switch = nullptr;
+    m_wiredSwitch = nullptr;
     m_connectedRows.clear();
     m_vpnRows.clear();
     m_rows.clear();
 
-    const auto addHeading = [this](std::string text) {
+    const auto addHeading = [this](std::string text, const char *name = "heading") {
         ui::Label *heading = m_list->addChild<ui::Label>(std::move(text));
-        heading->setName("heading");
+        heading->setName(name);
         heading->setWeight(kDemiBold);
         heading->setColor(panel::secondaryTextColor());
         return heading;
@@ -754,7 +948,19 @@ void NetworkPanel::rebuild()
         return spacer;
     };
 
-    m_connectedHeading = addHeading(tr("Connected"));
+    const bool wiredAvailable = services().wiredHardwareEnabled() || services().wiredConnected();
+    if (wiredAvailable) {
+        std::string wiredDetail = services().wiredConnected() ? tr("Connected") : tr("Disconnected");
+        if (!services().wiredName().empty())
+            wiredDetail += " · " + services().wiredName();
+        NetworkToggleRow *ethernet = m_list->addChild<NetworkToggleRow>(tr("Ethernet"), wiredDetail);
+        ethernet->setName("toggle");
+        m_wiredSwitch = ethernet->switchButton();
+        m_wiredSwitch->setEnabled(services().wiredHardwareEnabled());
+        m_wiredSwitch->setChecked(services().wiredEnabled());
+        m_wiredSwitch->onToggled = [this](bool enabled) { this->services().enableWired(enabled); };
+    }
+
     for (const NetworkConnection &connection : m_connected) {
         PanelRow *row = m_list->addChild<PanelRow>();
         row->setGlyph("network-wired");
@@ -787,10 +993,42 @@ void NetworkPanel::rebuild()
         m_connectedRows.push_back(row);
     }
     const bool connected = !m_connected.empty();
-    m_connectedHeading->setVisible(connected);
 
-    SectionSpacer *wifiSpacer = addSpacer();
-    m_wifiHeading = addHeading(tr("Wi-Fi"));
+    const WirelessLinkDetails link = services().wirelessLinkDetails();
+    const bool wifiConnected = m_wirelessEnabled && !services().wirelessName().empty();
+    if (services().wirelessHardwareEnabled() || m_wirelessEnabled) {
+        std::string wifiDetail = m_wirelessEnabled ? tr("Enabled") : tr("Off");
+        if (wifiConnected) {
+            wifiDetail = tr("Connected") + std::string(" · ") + services().wirelessName();
+        }
+        NetworkToggleRow *wifiToggle = m_list->addChild<NetworkToggleRow>(tr("Wi-Fi"), wifiDetail);
+        wifiToggle->setName("toggle");
+        m_switch = wifiToggle->switchButton();
+        m_switch->setEnabled(services().wirelessHardwareEnabled());
+        m_switch->setChecked(m_wirelessEnabled);
+        m_switch->onToggled = [this](bool enabled) {
+            this->services().enableWireless(enabled);
+            if (enabled)
+                this->services().requestScan();
+        };
+    }
+
+    if (m_wirelessEnabled && !services().wirelessName().empty()) {
+        NetworkDisclosure *details = m_list->addChild<NetworkDisclosure>(
+                std::string(tr("Details")) + " · " + services().wirelessName());
+        details->setName("disclosure");
+        details->setExpanded(true);
+        m_detailsToggle = details;
+        NetworkDetailsGrid *grid = m_list->addChild<NetworkDetailsGrid>(link);
+        m_detailsGrid = grid;
+        details->onClicked = [this, details, grid] {
+            const bool expanded = !grid->isVisible();
+            grid->setVisible(expanded);
+            details->setExpanded(expanded);
+            m_list->requestLayout();
+            contentChanged();
+        };
+    }
 
     m_hotspot = m_list->addChild<PanelRow>();
     m_hotspot->setGlyph("network-wireless-hotspot");
@@ -799,6 +1037,8 @@ void NetworkPanel::rebuild()
     m_hotspot->setDetail(tr("Hotspot"));
     m_hotspot->setText(services().hotspotName());
     m_hotspot->onClicked = [this] { this->services().stopHotspot(); };
+
+    m_networkHeading = addHeading(tr("SSID"), "other-heading");
 
     for (size_t i = 0; i < m_networks.size(); ++i) {
         const WirelessNetwork &network = m_networks[i];
@@ -849,25 +1089,30 @@ void NetworkPanel::rebuild()
         m_vpnRows.push_back(row);
     }
 
-    const bool wifi = m_wirelessEnabled && (!m_networks.empty() || m_hotspotActive);
+    const bool wifi = m_wirelessHardwareEnabled || m_wirelessEnabled;
     const bool vpns = !m_vpns.empty();
-    m_wifiHeading->setVisible(wifi);
     m_hotspot->setVisible(m_hotspotActive);
+    if (m_detailsToggle)
+        m_detailsToggle->setVisible(wifiConnected);
+    if (m_detailsGrid)
+        m_detailsGrid->setVisible(wifiConnected);
+    m_networkHeading->setVisible(wifi && m_wirelessEnabled);
     for (PanelRow *row : m_rows)
-        row->setVisible(wifi);
+        row->setVisible(wifi && m_wirelessEnabled);
     m_vpnHeading->setVisible(vpns);
-    wifiSpacer->setVisible(connected && wifi);
-    vpnSpacer->setVisible(vpns && (connected || wifi));
+    vpnSpacer->setVisible(vpns && (connected || wifi || wiredAvailable));
 
-    setBodyVisible(connected || wifi || vpns);
+    setBodyVisible(wiredAvailable || connected || wifi || vpns);
     m_list->requestLayout();
 }
 
 void NetworkPanel::refresh()
 {
     ControlCenterServices &services = this->services();
-    m_switch->setEnabled(services.wirelessHardwareEnabled());
-    m_switch->setChecked(services.wirelessEnabled());
+    if (m_switch) {
+        m_switch->setEnabled(services.wirelessHardwareEnabled());
+        m_switch->setChecked(services.wirelessEnabled());
+    }
     setShownForScans(isShown());
 
     std::vector<NetworkConnection> connections = services.networkConnections();
@@ -882,15 +1127,26 @@ void NetworkPanel::refresh()
     }
 
     const std::vector<WirelessNetwork> networks = services.wirelessNetworks();
+    const WirelessLinkDetails link = services.wirelessLinkDetails();
+    setTitleDetail(services.wirelessName().empty() && !services.wiredConnected() ? tr("Disconnected") : "");
     const bool hotspot = services.hotspotActive();
     const bool wireless = services.wirelessEnabled();
+    const bool wirelessHardware = services.wirelessHardwareEnabled();
+    const bool wiredEnabled = services.wiredEnabled();
+    const bool wiredHardware = services.wiredHardwareEnabled();
     const bool changed = networks != m_networks || connected != m_connected || vpns != m_vpns
-            || hotspot != m_hotspotActive || wireless != m_wirelessEnabled;
+            || hotspot != m_hotspotActive || wireless != m_wirelessEnabled
+            || wirelessHardware != m_wirelessHardwareEnabled || wiredEnabled != m_wiredEnabled
+            || wiredHardware != m_wiredHardwareEnabled || link != m_linkDetails;
     m_networks = networks;
     m_connected = std::move(connected);
     m_vpns = std::move(vpns);
     m_hotspotActive = hotspot;
     m_wirelessEnabled = wireless;
+    m_wirelessHardwareEnabled = wirelessHardware;
+    m_wiredEnabled = wiredEnabled;
+    m_wiredHardwareEnabled = wiredHardware;
+    m_linkDetails = link;
     if (changed)
         rebuild();
     contentChanged();
@@ -904,6 +1160,7 @@ double NetworkPanel::listHeight() const
 double NetworkPanel::bodyHeight() const
 {
     const bool listed = !m_connected.empty() || !m_vpns.empty()
+            || m_wiredHardwareEnabled || m_wirelessHardwareEnabled
             || (m_wirelessEnabled && (!m_networks.empty() || m_hotspotActive));
     return listed ? std::min(listHeight(), std::max(0.0, bodyMaximumHeight())) : 0;
 }
@@ -911,6 +1168,7 @@ double NetworkPanel::bodyHeight() const
 void NetworkPanel::layoutBody(double top)
 {
     const bool listed = !m_connected.empty() || !m_vpns.empty()
+            || m_wiredHardwareEnabled || m_wirelessHardwareEnabled
             || (m_wirelessEnabled && (!m_networks.empty() || m_hotspotActive));
     m_scroll->setVisible(listed);
     // The list keeps its final height while the panel moves, so no scroll bar

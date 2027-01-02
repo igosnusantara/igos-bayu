@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <map>
+#include <string_view>
 
 #include <xkbcommon/xkbcommon.h>
 
@@ -27,6 +28,7 @@ struct Layout
     const char* name;
     const char* category;
     const char* description;
+    bool modifierOnly = false;
 };
 
 } // namespace
@@ -77,24 +79,8 @@ static const Layout kLayouts[] = {
         {"desks-move-active-item-right", kDesks, trNoop("Move the window to the desk on the right")},
         {"desks-new-desk", kDesks, trNoop("Add a desk")},
         {"desks-remove-current-desk", kDesks, trNoop("Remove the desk")},
-        {"desks-activate-0", kDesks, trNoop("Switch to desk 1")},
-        {"desks-activate-1", kDesks, trNoop("Switch to desk 2")},
-        {"desks-activate-2", kDesks, trNoop("Switch to desk 3")},
-        {"desks-activate-3", kDesks, trNoop("Switch to desk 4")},
-        {"desks-activate-4", kDesks, trNoop("Switch to desk 5")},
-        {"desks-activate-5", kDesks, trNoop("Switch to desk 6")},
-        {"desks-activate-6", kDesks, trNoop("Switch to desk 7")},
-        {"desks-activate-7", kDesks, trNoop("Switch to desk 8")},
-        {"desks-activate-8", kDesks, trNoop("Switch to desk 9")},
-        {"desks-move-active-item-0", kDesks, trNoop("Move the window to desk 1")},
-        {"desks-move-active-item-1", kDesks, trNoop("Move the window to desk 2")},
-        {"desks-move-active-item-2", kDesks, trNoop("Move the window to desk 3")},
-        {"desks-move-active-item-3", kDesks, trNoop("Move the window to desk 4")},
-        {"desks-move-active-item-4", kDesks, trNoop("Move the window to desk 5")},
-        {"desks-move-active-item-5", kDesks, trNoop("Move the window to desk 6")},
-        {"desks-move-active-item-6", kDesks, trNoop("Move the window to desk 7")},
-        {"desks-move-active-item-7", kDesks, trNoop("Move the window to desk 8")},
-        {"desks-move-active-item-8", kDesks, trNoop("Move the window to desk 9")},
+        {"desks-activate-range", kDesks, trNoop("Switch to desk 1 ~ 5"), true},
+        {"desks-move-active-item-range", kDesks, trNoop("Move the window to desk 1 ~ 5"), true},
         {"desks-toggle-assign-to-all-desks", kDesks, trNoop("Show the window on every desk")},
 
         {"take-screenshot", kScreenshots, trNoop("Save a picture of the screen")},
@@ -158,14 +144,60 @@ void ShortcutsModel::reload()
 
     m_actions.clear();
     for (const Layout& layout : kLayouts) {
-        const auto it = published.find(layout.name);
-        // An action the compositor does not publish is one it cannot perform.
-        if (it == published.end())
-            continue;
         Action action;
         action.name = layout.name;
         action.category = layout.category;
         action.description = tr(layout.description);
+        action.modifierOnly = layout.modifierOnly;
+        if (layout.modifierOnly) {
+            const bool moving = std::string_view(layout.name).starts_with("desks-move-active-item-");
+            bool complete = true;
+            bool anyCustom = false;
+            for (int desk = 0; desk < 5; ++desk) {
+                const std::string member = std::string(moving ? "desks-move-active-item-" : "desks-activate-")
+                        + std::to_string(desk);
+                const auto it = published.find(member);
+                if (it == published.end() || it->second["accelerators"].toArray().empty()
+                    || it->second["defaults"].toArray().empty()) {
+                    complete = false;
+                    break;
+                }
+                Accelerator current = acceleratorFromJson(it->second["accelerators"].toArray().front());
+                Accelerator fallback = acceleratorFromJson(it->second["defaults"].toArray().front());
+                anyCustom = anyCustom || current.modifiers != fallback.modifiers;
+                if (desk == 0) {
+                    current.keysym = 0;
+                    current.keyName = "1 ~ 5";
+                    current.parts.pop_back();
+                    current.parts.push_back(current.keyName);
+                    current.text.clear();
+                    for (size_t i = 0; i < current.parts.size(); ++i)
+                        current.text += (i ? " + " : "") + current.parts[i];
+                    action.accelerators.push_back(std::move(current));
+
+                    fallback.keysym = 0;
+                    fallback.keyName = "1 ~ 5";
+                    fallback.parts.pop_back();
+                    fallback.parts.push_back(fallback.keyName);
+                    fallback.text.clear();
+                    for (size_t i = 0; i < fallback.parts.size(); ++i)
+                        fallback.text += (i ? " + " : "") + fallback.parts[i];
+                    action.defaults.push_back(std::move(fallback));
+                }
+            }
+            if (!complete)
+                continue;
+            action.accelerators.front().type = anyCustom ? "user" : "default";
+            m_actions.push_back(std::move(action));
+            continue;
+        }
+
+        const auto it = published.find(layout.name);
+        // An action the compositor does not publish is one it cannot perform.
+        if (it == published.end())
+            continue;
+        action.name = layout.name;
+        action.category = layout.category;
         for (const json::Value& value : it->second["accelerators"].toArray())
             action.accelerators.push_back(acceleratorFromJson(value));
         for (const json::Value& value : it->second["defaults"].toArray())
@@ -331,7 +363,14 @@ ShortcutsModel::Result ShortcutsModel::removeAccelerator(const std::string& acti
 
 ShortcutsModel::Result ShortcutsModel::restoreDefault(const std::string& action)
 {
+    if (action == "desks-activate-range" || action == "desks-move-active-item-range")
+        return call("restoreDeskGroup", action);
     return call("restoreDefault", action);
+}
+
+ShortcutsModel::Result ShortcutsModel::setDeskGroupModifiers(const std::string& action, uint32_t modifiers)
+{
+    return call("setDeskGroupModifiers", action, modifiers);
 }
 
 ShortcutsModel::Result ShortcutsModel::restoreAllDefaults()

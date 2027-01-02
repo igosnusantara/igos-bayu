@@ -4,6 +4,8 @@
 
 #include "shell/statusbar/dbus_menu_popup.h"
 
+#include <cctype>
+
 #include "shell/statusbar/dbus_menu.h"
 #include "ui/icon.h"
 #include "ui/menu.h"
@@ -59,6 +61,28 @@ std::string DBusMenuPopup::plainLabel(const std::string &label)
             continue;
         }
         text += label[i];
+    }
+    return text;
+}
+
+static std::string shortcutText(const std::vector<std::vector<std::string>> &shortcuts)
+{
+    std::string text;
+    for (const auto &chord : shortcuts) {
+        if (!text.empty())
+            text += ", ";
+        for (const std::string &key : chord) {
+            if (!text.empty() && text.back() != ' ')
+                text += '+';
+            if (key == "Control")
+                text += "Ctrl";
+            else if (key == "Super")
+                text += "Super";
+            else if (key.size() == 1 && std::isalpha(static_cast<unsigned char>(key.front())))
+                text += char(std::toupper(static_cast<unsigned char>(key.front())));
+            else
+                text += key;
+        }
     }
     return text;
 }
@@ -129,7 +153,7 @@ void DBusMenuPopup::fill(const std::shared_ptr<State> &state, ui::Menu &menu, in
             menu.addItem(text, [state, rowId] {
                 if (state->dbus)
                     state->dbus->activate(rowId);
-            });
+            }, shortcutText(row->shortcut));
         }
         menu.setItemEnabled(index, row->enabled);
         menu.setItemChecked(index, row->toggle != DBusMenuItem::Toggle::None && row->toggleState == 1);

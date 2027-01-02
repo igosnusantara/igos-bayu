@@ -123,7 +123,9 @@ public:
 
     void setState(bool replacing, const std::vector<std::string>& parts)
     {
-        m_prompt->setText(replacing ? tr("Press the new shortcut…") : tr("Press the shortcut…"));
+        m_prompt->setText(m_dialog.modifierOnly()
+                                  ? tr("Hold the modifiers, then press any key to apply them to 1 ~ 5…")
+                                  : replacing ? tr("Press the new shortcut…") : tr("Press the shortcut…"));
         m_prompt->setVisible(parts.empty());
         m_keys->setParts(parts);
         m_keys->setVisible(!parts.empty());
@@ -179,6 +181,8 @@ ShortcutEditDialog::ShortcutEditDialog(SettingsWindow& parent, ShortcutsModel& m
     , m_model(model)
     , m_action(std::move(action))
 {
+    if (const ShortcutsModel::Action* found = m_model.action(m_action))
+        m_modifierOnly = found->modifierOnly;
     ColumnLayout* column = content();
     m_noShortcut = column->addChild<Label>(tr("No shortcut. Add one below."));
     // The accelerators' rows, spaced as the dialog's own items are.
@@ -255,14 +259,16 @@ void ShortcutEditDialog::update()
         if (!m_recording) {
             LinkLabel* change = row->addChild<LinkLabel>(tr("Change"));
             change->onClicked = [this, accelerator] { startRecording(accelerator); };
-            LinkLabel* remove = row->addChild<LinkLabel>(tr("Remove"));
-            remove->onClicked = [this, accelerator] {
-                const ShortcutsModel::Result result =
-                        m_model.removeAccelerator(m_action, accelerator.keysym, accelerator.modifiers);
-                m_message = result.message;
-                m_messageIsWarning = false;
-                update();
-            };
+            if (!m_modifierOnly) {
+                LinkLabel* remove = row->addChild<LinkLabel>(tr("Remove"));
+                remove->onClicked = [this, accelerator] {
+                    const ShortcutsModel::Result result =
+                            m_model.removeAccelerator(m_action, accelerator.keysym, accelerator.modifiers);
+                    m_message = result.message;
+                    m_messageIsWarning = false;
+                    update();
+                };
+            }
         }
     }
 
@@ -273,6 +279,7 @@ void ShortcutEditDialog::update()
     m_messageLabel->setText(m_message);
     m_messageLabel->setColor(m_messageIsWarning ? ColorRecipe(ColorId::Text) : ColorRecipe(kErrorColor));
 
+    m_add->setVisible(!m_modifierOnly);
     m_add->setEnabled(!m_recording && m_accelerators.size() < 5);
     m_restore->setVisible(!m_isDefault);
     m_restore->setEnabled(!m_recording);
@@ -312,7 +319,33 @@ void ShortcutEditDialog::keyPressed(const KeyEvent& event)
         // The key's own modifier is not in the state yet when it goes down.
         modifiers |= ShortcutsModel::modifierForKey(event.key);
         m_pendingParts = m_model.modifierParts(modifiers);
+        if (m_modifierOnly)
+            m_pendingParts.push_back("1 ~ 5");
         m_metaTapCandidate = isMetaKey(event.key) && modifiers == ShortcutsModel::MetaDown;
+        update();
+        return;
+    }
+    if (m_modifierOnly) {
+        if (event.key == key::Escape && modifiers == 0) {
+            stopRecording();
+            return;
+        }
+        m_metaTapCandidate = false;
+        m_pendingParts = m_model.modifierParts(modifiers);
+        m_pendingParts.push_back("1 ~ 5");
+        if (modifiers == 0) {
+            m_message = tr("Hold at least one modifier key first.");
+            m_messageIsWarning = false;
+            update();
+            return;
+        }
+        const ShortcutsModel::Result result = m_model.setDeskGroupModifiers(m_action, modifiers);
+        m_message = result.message;
+        m_messageIsWarning = false;
+        if (result.result == "success") {
+            stopRecording();
+            return;
+        }
         update();
         return;
     }
@@ -330,6 +363,18 @@ void ShortcutEditDialog::keyReleased(const KeyEvent& event)
     if (!m_metaTapCandidate || !isMetaKey(event.key))
         return;
     m_metaTapCandidate = false;
+    if (m_modifierOnly) {
+        const ShortcutsModel::Result result =
+                m_model.setDeskGroupModifiers(m_action, ShortcutsModel::MetaDown);
+        m_message = result.message;
+        m_messageIsWarning = false;
+        if (result.result == "success") {
+            stopRecording();
+            return;
+        }
+        update();
+        return;
+    }
     submit(event.keycode, ShortcutsModel::serviceKeysym(event.key), 0,
            m_model.modifierParts(ShortcutsModel::MetaDown));
 }

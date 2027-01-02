@@ -19,6 +19,7 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
     src/processhelper.cpp
     src/settingsdialog.cpp
+    src/terminalmenu.cpp
     src/terminalpage.cpp
     src/terminalpane.cpp
     src/terminalsettings.cpp

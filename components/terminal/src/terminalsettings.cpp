@@ -18,7 +18,7 @@ TerminalSettings::TerminalSettings(const std::string& path)
     m_confirmMultilinePaste = m_settings->boolValue("confirmMultilinePaste", m_confirmMultilinePaste);
     m_colorScheme = m_settings->stringValue("colorScheme", m_colorScheme);
     if (m_colorScheme.empty())
-        m_colorScheme = "TokyoNight";
+        m_colorScheme = "Bayu";
     m_opacity = m_settings->doubleValue("opacity", m_opacity);
     m_blur = m_settings->boolValue("blur", m_blur);
 }

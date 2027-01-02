@@ -12,14 +12,15 @@
 namespace bayu::toolkit {
 
 // Semantic surface values shared by compositor panels, applet popovers and
-// Notification Center. Values follow the active UI theme and Appearance's
-// persisted glass opacity.
+// Notification Center. Opacity is solid by default and follows Appearance's
+// saved slider value only while Custom glass is selected.
 struct BayuSurfaceTokens {
     enum class ColorScheme { Light, Dark };
 
     ColorScheme colorScheme = ColorScheme::Light;
     bool dark = false;
-    double glassOpacity = 0.82;
+    bool customGlass = false;
+    double glassOpacity = 0.92;
     ui::Color accent;
     ui::Color popoverBg;
     ui::Color popoverBorder;

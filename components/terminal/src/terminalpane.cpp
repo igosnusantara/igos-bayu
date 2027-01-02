@@ -102,6 +102,8 @@ void TerminalPane::applySettings()
     TerminalWindow* window = terminalWindow();
     const TerminalSettings& settings = window->settings();
     m_terminal->setColorScheme(window->colorScheme());
+    if (settings.colorScheme() == "Bayu")
+        m_terminal->setDefaultColors(Theme::current().text, Theme::current().background);
     m_terminal->setTerminalFont(settings.fontName(), window->fontPointSize());
     m_terminal->setBlinkingCursor(settings.blinkingCursor());
     m_terminal->setTerminalCursorShape(settings.cursorShape());

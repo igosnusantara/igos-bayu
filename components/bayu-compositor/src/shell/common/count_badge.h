@@ -24,7 +24,7 @@ public:
     static constexpr ui::Color kColor {255, 59, 48, 255};
     // Its height as a share of the icon's: the dock's, and the launcher's
     // larger icons'.
-    static constexpr double kDockRatio = 0.34;
+    static constexpr double kDockRatio = 0.408;
     static constexpr double kLauncherRatio = 0.24;
 
     CountBadge();

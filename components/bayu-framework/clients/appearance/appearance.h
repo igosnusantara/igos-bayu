@@ -53,6 +53,8 @@ public:
     void setAccentColor(int index);
     double glassOpacity() const;
     void setGlassOpacity(double opacity);
+    bool customGlass() const;
+    void setCustomGlass(bool enabled);
 
     double fontPointSize() const;
     void setFontPointSize(double size);

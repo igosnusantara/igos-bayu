@@ -367,8 +367,7 @@ void SystemStatsMonitor::sampleDisk()
 void SystemStatsMonitor::sampleGpu()
 {
     m_stats.gpuPercent.reset();
-    if (m_stats.gpuName.empty())
-        m_stats.gpuName = "GPU";
+    m_stats.gpuName = "GPU";
     std::error_code ec;
     const std::filesystem::path drm("/sys/class/drm");
     if (!std::filesystem::exists(drm, ec))
@@ -377,15 +376,38 @@ void SystemStatsMonitor::sampleGpu()
         const std::string name = entry.path().filename().string();
         if (name.rfind("card", 0) != 0 || name.find('-') != std::string::npos)
             continue;
-        const std::filesystem::path busyPath = entry.path() / "device" / "gpu_busy_percent";
-        if (std::filesystem::exists(busyPath, ec)) {
-            const std::string val = readTrimmedFile(busyPath);
-            if (!val.empty()) {
-                m_stats.gpuPercent = std::clamp(std::atof(val.c_str()), 0.0, 100.0);
-                m_stats.gpuName = "DRM " + name;
-                return;
-            }
+
+        const std::filesystem::path devicePath = entry.path() / "device";
+        const std::string productName = readTrimmedFile(devicePath / "product_name");
+        const std::string vendor = readTrimmedFile(devicePath / "vendor");
+        const std::filesystem::path driverLink = devicePath / "driver";
+        const std::filesystem::path driverPath = std::filesystem::read_symlink(driverLink, ec);
+        ec.clear();
+
+        std::string gpuName = productName;
+        if (gpuName.empty()) {
+            if (vendor == "0x8086" || driverPath.filename() == "i915" || driverPath.filename() == "xe")
+                gpuName = "Intel Graphics";
+            else if (vendor == "0x1002" || driverPath.filename() == "amdgpu")
+                gpuName = "AMD Radeon Graphics";
+            else if (vendor == "0x10de" || driverPath.filename() == "nvidia")
+                gpuName = "NVIDIA Graphics";
+            else
+                gpuName = "GPU (" + name + ")";
         }
+
+        const std::filesystem::path busyPath = devicePath / "gpu_busy_percent";
+        const std::string val = readTrimmedFile(busyPath);
+        if (!val.empty()) {
+            m_stats.gpuName = std::move(gpuName);
+            m_stats.gpuPercent = std::clamp(std::atof(val.c_str()), 0.0, 100.0);
+            return;
+        }
+
+        // Keep a useful vendor/model label even when the kernel driver does
+        // not expose utilization through gpu_busy_percent.
+        if (m_stats.gpuName == "GPU")
+            m_stats.gpuName = std::move(gpuName);
     }
 }
 

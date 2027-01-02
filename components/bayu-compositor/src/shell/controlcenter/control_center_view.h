@@ -19,6 +19,7 @@ namespace bayu::shell {
 class CardItem;
 class ControlCenterServices;
 class DeviceUsersTile;
+class AppearanceTile;
 class MediaTile;
 class PowerTile;
 class TileSlider;
@@ -46,7 +47,8 @@ public:
 
     CardItem *networkCard() const { return m_network; }
     CardItem *bluetoothCard() const { return m_bluetooth; }
-    CardItem *darkModeCard() const { return m_darkMode; }
+    CardItem *nightShiftCard() const { return m_nightShift; }
+    AppearanceTile *appearanceTile() const { return m_appearance; }
     CardItem *doNotDisturbCard() const { return m_doNotDisturb; }
     CardItem *cameraCard() const { return m_camera; }
     MediaTile *media() const { return m_media; }
@@ -72,16 +74,16 @@ private:
     DeviceUsersTile *m_users;
     CardItem *m_network;
     CardItem *m_bluetooth;
-    CardItem *m_darkMode;
     CardItem *m_doNotDisturb;
+    CardItem *m_nightShift;
     CardItem *m_camera;
     CardItem *m_microphone;
+    AppearanceTile *m_appearance;
     MediaTile *m_media;
     TileSlider *m_brightness;
     TileSlider *m_sound;
     PowerTile *m_power;
     base::Timer m_brightnessTimer;
-    bool m_darkModeShown = false;
 };
 
 } // namespace bayu::shell

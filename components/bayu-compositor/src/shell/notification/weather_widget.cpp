@@ -427,6 +427,17 @@ std::string WeatherWidget::locationPath()
     return (base / "bayu" / "weather_location.conf").string();
 }
 
+std::string WeatherWidget::configuredCity()
+{
+    std::ifstream file(locationPath());
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.rfind("city=", 0) == 0 && line.size() > 5)
+            return line.substr(5);
+    }
+    return "Jakarta";
+}
+
 void WeatherWidget::loadLocation()
 {
     std::ifstream file(locationPath());
@@ -881,6 +892,9 @@ void WeatherWidget::openLocationPicker()
     placement.gravity = ui::PopupAnchor::TopLeft;
     placement.flipX = placement.flipY = placement.slide = true;
     m_locationPicker = ui::Window::createPopup(window(), placement, true);
+    // Location search is a window, not just a card over the notification
+    // centre. Give its full surface the shared theme-aware popover material.
+    m_locationPicker->setBackgroundColor(toolkit::CompositorColor::PopoverSurface);
     auto content = std::make_unique<LocationPickerContent>(this);
     m_locationPickerContent = content.get();
     m_locationPicker->setContentView(std::move(content));

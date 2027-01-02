@@ -4,6 +4,7 @@
 #pragma once
 
 #include <functional>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -15,6 +16,7 @@
 
 namespace bayu::ui {
 class Animation;
+class AboutDialog;
 class ConfirmDialog;
 class HeaderButton;
 class Label;
@@ -54,9 +56,8 @@ public:
     bayu::ui::Window& window() const { return *m_window; }
     TerminalSettings& settings() const { return m_settings; }
 
-    // The scheme's own background, so cells in the default colour and the
-    // window around the text are one surface; the title bar's text and
-    // buttons follow the scheme rather than the system theme.
+    // The resolved terminal scheme, using the current Bayu theme when the
+    // configured scheme is "Bayu".
     const std::string& colorScheme() const { return m_colorScheme; }
     bayu::ui::Color terminalBackground() const { return m_terminalBackground; }
     bayu::ui::Color chromeForeground() const { return m_chromeForeground; }
@@ -91,6 +92,7 @@ public:
     bool isFullScreen() const;
     void flashBell();
     void showSettings();
+    void showAbout();
     void openLink(const std::string& url);
     void confirmPaste(const std::string& text, std::function<void()> action);
 
@@ -136,6 +138,7 @@ private:
     bayu::ui::Color m_terminalBackground;
     bayu::ui::Color m_chromeForeground;
     bool m_chromeDark = true;
+    uint64_t m_themeGeneration = 0;
     std::vector<bayu::ui::Color> m_schemeColors;
 
     // Each dialog is a window of its own, made the first time it is needed.
@@ -143,6 +146,7 @@ private:
     std::unique_ptr<bayu::ui::ConfirmDialog> m_pasteConfirm;
     std::unique_ptr<bayu::ui::ConfirmDialog> m_linkConfirm;
     std::unique_ptr<SettingsDialog> m_settingsDialog;
+    std::unique_ptr<bayu::ui::AboutDialog> m_aboutDialog;
     std::function<void()> m_pendingAction;
     std::function<void()> m_pendingPaste;
     std::string m_pendingLink;

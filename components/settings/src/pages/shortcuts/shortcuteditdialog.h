@@ -39,6 +39,7 @@ public:
     void startRecording(std::optional<ShortcutsModel::Accelerator> replacing);
     void stopRecording();
     bool isRecording() const { return m_recording; }
+    bool modifierOnly() const { return m_modifierOnly; }
     const std::string& message() const { return m_message; }
 
     // After the dialog closed.
@@ -54,6 +55,7 @@ private:
     bayu::base::Subscription m_modelChanged;
     std::vector<ShortcutsModel::Accelerator> m_accelerators;
     bool m_isDefault = true;
+    bool m_modifierOnly = false;
     bool m_recording = false;
     // The shortcut being replaced while recording; empty when adding.
     std::optional<ShortcutsModel::Accelerator> m_replacing;

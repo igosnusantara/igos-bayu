@@ -192,6 +192,17 @@ void TerminalView::setColorScheme(const std::string& name)
     _colorScheme = name;
 }
 
+void TerminalView::setDefaultColors(Color foreground, Color background)
+{
+    ColorEntry table[TABLE_COLORS];
+    std::copy(_colorTable, _colorTable + TABLE_COLORS, table);
+    table[DEFAULT_FORE_COLOR] = ColorEntry(foreground, false);
+    table[DEFAULT_BACK_COLOR] = ColorEntry(background, false);
+    table[BASE_COLORS + DEFAULT_FORE_COLOR] = ColorEntry(foreground, false);
+    table[BASE_COLORS + DEFAULT_BACK_COLOR] = ColorEntry(background, false);
+    setColorTable(table);
+}
+
 ColorSchemeInfo TerminalView::colorSchemeInfo(const std::string& name)
 {
     ColorSchemeInfo info;

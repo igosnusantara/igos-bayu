@@ -239,6 +239,10 @@ msgid "Appearance"
 msgstr "Apparence"
 
 #: src/pages/appearance/appearancepage.cpp
+msgid "Themes"
+msgstr "Thèmes"
+
+#: src/pages/appearance/appearancepage.cpp
 msgid "Light"
 msgstr "Clair"
 

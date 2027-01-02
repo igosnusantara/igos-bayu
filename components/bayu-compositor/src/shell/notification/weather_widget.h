@@ -45,6 +45,10 @@ public:
     WeatherWidget();
     ~WeatherWidget() override;
 
+    // The last configured or automatically detected location, available
+    // without creating a weather card or performing a network request.
+    static std::string configuredCity();
+
     void setLocation(const std::string &city, double lat, double lon, const std::string &timezone);
     const std::string &city() const { return m_city; }
 

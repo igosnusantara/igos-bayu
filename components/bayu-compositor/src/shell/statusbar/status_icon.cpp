@@ -303,7 +303,9 @@ void CaffeineItem::setStatus(bool active, std::string toolTip)
 
 void CaffeineItem::updateLook()
 {
-    m_icon->setSource(shellDataFile(m_active ? "statusbar/caffeine-on.svg" : "statusbar/caffeine-off.svg"), true);
+    // Keep the green liquid in the active artwork; monochrome tinting would
+    // flatten it into the status bar text colour.
+    m_icon->setSource(shellDataFile(m_active ? "statusbar/caffeine-on.svg" : "statusbar/caffeine-off.svg"));
     m_icon->setColor(bar()->textColor());
     m_icon->setDropShadow(bar()->lightContents());
     barChanged();
